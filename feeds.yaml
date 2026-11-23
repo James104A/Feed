@@ -1,0 +1,79 @@
+# Feed sources, grouped by topic. Edit freely from the GitHub app on your iPad.
+# Each source needs an id (unique, lowercase-with-dashes) and a url.
+# Optional per-source flags:
+#   paywalled: true     headline + publisher teaser only, link out, "paywall" badge
+#   min_score: N        drop Reddit/HN items below this score
+#   max_items: N        keep at most N items from this source per refresh
+#   kind: reddit        use the Reddit adapter (set `subreddit` instead of url)
+#
+# URL status: see docs/architecture.md §10. The "validate feeds" GitHub Action checks every URL live.
+
+settings:
+  window_hours: 36        # only items newer than this are eligible
+  quality_floor: 35       # Claude quality score (0-100) needed to appear
+  max_items: 60           # the feed's bottom: never more than this many items
+  timezone: America/New_York
+  active_hours: [6, 24]   # refresh between 6am and midnight local time
+
+ai:
+  model: claude-haiku-5-5 # see docs/adr/0007; claude-opus-5-5 is higher quality but ~$20/month here
+  max_items_per_run: 150
+  max_items_per_day: 600
+
+topics:
+  - id: steelers
+    label: Steelers
+    sources:
+      - { id: reddit-steelers, kind: reddit, subreddit: steelers, min_score: 50 }
+      - { id: steelers-depot, url: "https://steelersdepot.com/feed/", max_items: 10 }
+      - { id: athletic-steelers, url: "https://www.nytimes.com/athletic/rss/nfl/steelers/", paywalled: true }
+      - { id: dk-pittsburgh, url: "https://www.dkpittsburghsports.com/rss", paywalled: true }
+
+  - id: nfl
+    label: NFL
+    sources:
+      - { id: reddit-nfl, kind: reddit, subreddit: nfl, min_score: 500 }
+      - { id: athletic-nfl, url: "https://www.nytimes.com/athletic/rss/nfl/", paywalled: true, max_items: 15 }
+      - { id: go-long, url: "https://www.golongtd.com/feed" }
+
+  - id: fantasy
+    label: Fantasy
+    sources:
+      - { id: reddit-dynastyff, kind: reddit, subreddit: DynastyFF, min_score: 50 }
+      - { id: reddit-fantasyfootball, kind: reddit, subreddit: fantasyfootball, min_score: 200 }
+      - { id: stealing-signals, url: "https://bengretch.substack.com/feed" }
+
+  - id: ai
+    label: AI
+    sources:
+      - { id: reddit-claudeai, kind: reddit, subreddit: ClaudeAI, min_score: 100 }
+      - { id: simon-willison, url: "https://simonwillison.net/atom/everything/", max_items: 10 }
+      - { id: one-useful-thing, url: "https://www.oneusefulthing.org/feed" }
+      - { id: hacker-news, url: "https://hnrss.org/frontpage?points=150", min_score: 150, max_items: 15 }
+
+  - id: markets
+    label: Markets
+    sources:
+      - { id: economist-latest, url: "https://www.economist.com/latest/rss.xml", paywalled: true, max_items: 10 }
+      - { id: economist-finance, url: "https://www.economist.com/finance-and-economics/rss.xml", paywalled: true }
+      - { id: economist-business, url: "https://www.economist.com/business/rss.xml", paywalled: true }
+      - { id: clouded-judgement, url: "https://cloudedjudgement.substack.com/feed" }
+      - { id: net-interest, url: "https://www.netinterest.co/feed" }
+      - { id: fintech-business-weekly, url: "https://fintechbusinessweekly.substack.com/feed" }
+      - { id: fabricated-knowledge, url: "https://www.fabricatedknowledge.com/feed" }
+
+  - id: dc
+    label: DC
+    sources:
+      - { id: reddit-washingtondc, kind: reddit, subreddit: washingtondc, min_score: 100 }
+
+  - id: wot
+    label: Wheel of Time
+    sources:
+      - { id: reddit-wheeloftime, kind: reddit, subreddit: wheeloftime, min_score: 50 }
+
+  - id: culture
+    label: Culture
+    sources:
+      - { id: vittles, url: "https://www.vittlesmagazine.com/feed" }
+      - { id: craig-mod, url: "https://craigmod.com/index.xml" }
