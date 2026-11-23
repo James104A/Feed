@@ -1,0 +1,31 @@
+# mach:begin
+# MACH factory: cells, raw inbound payloads, archives and the local ticket queue stay local.
+# Stations update tickets as they work; tracking them would leave the main checkout permanently modified.
+# To share tickets with a team, set tickets.provider to a tracker in .factory/config.json.
+.factory/tickets/
+.factory/worktrees/
+.factory/inbox/
+.factory/archive/
+.factory/tmp/
+.factory/holdouts/
+.factory/audit-report.json
+.factory/observations/
+# What /mach adr baseline found in the repository: a working record on this machine. The ADRs drafted from it are shared.
+.factory/adr-baseline.json
+# Machine-local Factory authorization. It must never travel by Git: a clone always starts disabled.
+.factory/local/
+# Product Studio drafts: a product manager's unpublished work stays on their machine.
+.factory/studio/
+# The Factory's intake ledger and event log: execution state, never shared by Git.
+.factory/intake/
+# Factory evals: each run's results and comparisons stay on this machine. The cases (.factory/evals/cases/) are shared.
+.factory/evals/runs/
+.factory/mach-backup-*/
+# Python's cache, written when a MACH script runs.
+.claude/skills/mach-*/scripts/__pycache__/
+.factory/bin/__pycache__/
+# The visual Product Studio's host program: built for one machine, fetched by the installer.
+.factory/bin/mach-studio
+# The Factory Floor's read-only observer: built for one machine, fetched by the installer.
+.factory/bin/mach-observer
+# mach:end

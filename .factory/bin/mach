@@ -1,0 +1,776 @@
+#!/usr/bin/env python3
+"""MACH installer: put the factory into a project, and take it out again.
+
+    mach install    copy the skills and agents into .claude/ and scaffold the factory files
+    mach scaffold   scaffold the factory files only (for projects that use the MACH plugin)
+    mach uninstall  remove everything this tool installed and has not been changed since
+    mach status     show what is installed and what has been changed
+
+It never overwrites a file it did not install, and never deletes a file that was changed after
+it was installed, unless --force is given, which backs the file up first. Tickets, specs, cells
+and archives are your project's data and are never touched. Standard library only.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
+
+MANIFEST = ".factory/.mach-manifest.json"
+BLOCK_START = "mach:begin"
+BLOCK_END = "mach:end"
+BLOCKS = {
+    # file -> (comment prefix, comment suffix, template that holds the block's body)
+    "CLAUDE.md": ("<!-- ", " -->", "claude-block.md"),
+    ".gitignore": ("# ", "", "gitignore-block"),
+}
+SEEDS = {
+    # project file -> template; created only when absent, never overwritten
+    ".factory/config.json": "config.json",
+    "REVIEW.md": "REVIEW.md",
+    "AGENTS.md": "AGENTS.md",
+}
+MANAGED_TEMPLATES = {".factory/mach.mk": "mach.mk"}
+DATA_DIRS = (".factory/tickets", ".factory/inbox", ".factory/worktrees", ".factory/archive", "specs/slices")
+PLUGIN_ONLY_SKILLS = {"init"}
+SKIP_NAMES = {"__pycache__", ".DS_Store"}
+MAKEFILE_NAMES = ("Makefile", "makefile", "GNUmakefile")
+NAME_LINE_RE = re.compile(r"^name:\s*(\S+)\s*$", re.MULTILINE)
+# The visual Product Studio's host: one prebuilt program per platform, attached to each MACH release.
+STUDIO_DEST = ".factory/bin/mach-studio"
+STUDIO_LOCAL_BUILD = "apps/studio/bin/mach-studio"
+STUDIO_REPO = "swiftj/mach-harness"
+STUDIO_SUMS = "SHA256SUMS"
+STUDIO_SYSTEMS = {"darwin": "darwin", "linux": "linux"}
+STUDIO_MACHINES = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "amd64", "amd64": "amd64"}
+# What each release publishes. Intel Macs and Windows have no build.
+STUDIO_BUILDS = ("darwin-arm64", "linux-arm64", "linux-amd64")
+STUDIO_MAX_BYTES = 200 * 1024 * 1024
+# The Factory Floor's read-only observer: published beside mach-studio, for the same machines, in
+# the same SHA256SUMS. Releases before it have no such file; that is never an error.
+FLOOR_DEST = ".factory/bin/mach-observer"
+FLOOR_LOCAL_BUILD = "apps/observer/bin/mach-observer"
+SKIP_WORDS = ("skip", "off", "0", "no")
+# The oldest Python the scripts are written for (the skills' "compatibility: python3 >= 3.8").
+MIN_PYTHON = (3, 8)
+# After the checksum, a program from the project's GitHub release is checked for build provenance
+# with the GitHub CLI, when it is installed and signed in. MACH_REQUIRE_PROVENANCE=1 refuses a program
+# whose provenance cannot be verified. A release fetched from MACH_STUDIO_URL / MACH_FLOOR_URL (a
+# mirror or a local folder) carries no attestation, so it is checked against its checksum only.
+REQUIRE_PROVENANCE_ENV = "MACH_REQUIRE_PROVENANCE"
+RELEASE_WORKFLOW = ".github/workflows/release.yml"
+GH_AUTH_REQUIRED = 4  # gh's exit status when it is not signed in
+GH_TIMEOUT = 120
+NO_GH = "GitHub CLI not available"
+# The same words Product Studio uses when Git is missing.
+GIT_MISSING = ("MACH needs Git, and Git is not installed on this computer. On a Mac, open Terminal, run  xcode-select --install  "
+               "and click Install in the window that appears (it installs Apple's command line tools, which include Git); "
+               "on Linux, install the 'git' package. Then run this again.")
+
+
+class Program(NamedTuple):
+    """A prebuilt program the installer fetches from the release into .factory/bin/."""
+    name: str          # file name prefix in the release: <name>-<os>-<arch>
+    title: str         # how the installer's notes name it
+    dest: str          # where it goes in the project
+    local: str         # module global naming a copy built in this MACH checkout (read at call time)
+    flag: str          # argparse attribute that skips it
+    env: str           # environment variable that skips it (MACH_STUDIO=skip)
+    url_env: str       # environment variable naming another place to fetch the release's files
+    without: str       # what still works without it
+    optional: bool     # a release that does not list it is normal, not a failure (it came later)
+
+
+STUDIO = Program("mach-studio", "The visual Product Studio app", STUDIO_DEST, "STUDIO_LOCAL_BUILD", "no_studio", "MACH_STUDIO", "MACH_STUDIO_URL",
+                 "Everything else works without it, including Product Studio in the terminal.", False)
+FLOOR = Program("mach-observer", "The Factory Floor", FLOOR_DEST, "FLOOR_LOCAL_BUILD", "no_floor", "MACH_FLOOR", "MACH_FLOOR_URL",
+                "Everything else works without it; the Factory Floor only watches the Factory.", True)
+PROGRAMS = (STUDIO, FLOOR)
+
+
+class Item(NamedTuple):
+    dest: str          # path relative to the project
+    data: bytes
+    kind: str          # "managed": owned and updated by MACH; "seed": yours after it is created
+    executable: bool = False
+
+
+class Fail(Exception):
+    pass
+
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def source_root() -> Path:
+    return Path(__file__).resolve().parent.parent
+
+
+def source_version(root: Path) -> Optional[str]:
+    try:
+        return json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def require_source(root: Path) -> str:
+    version = source_version(root)
+    if version is None or not (root / "templates").is_dir():
+        raise Fail(
+            "This copy of 'mach' can only report status and uninstall. To install or update, run it from the MACH "
+            "repository (bin/mach) or use the one-line installer."
+        )
+    return version
+
+
+def project_name(skill: str) -> str:
+    """A skill's name in a project: the run skill is the factory's one command, /mach; every other is /mach-<station>."""
+    return "mach" if skill == "run" else f"mach-{skill}"
+
+
+def prefixed(text: str, name: str, installed: Optional[str] = None) -> str:
+    """Rename a plugin component ('intent') to its project name ('mach-intent', or 'mach' for the run skill) in its front matter."""
+    if not text.startswith("---\n"):
+        return text
+    end = text.find("\n---", 4)
+    head = NAME_LINE_RE.sub(f"name: {installed or 'mach-' + name}", text[:end], count=1)
+    return head + text[end:]
+
+
+def skill_items(root: Path) -> List[Item]:
+    items: List[Item] = []
+    for skill in sorted(p for p in (root / "skills").iterdir() if p.is_dir() and p.name not in PLUGIN_ONLY_SKILLS):
+        for path in sorted(skill.rglob("*")):
+            if not path.is_file() or SKIP_NAMES & set(path.relative_to(skill).parts):
+                continue
+            relative = path.relative_to(skill)
+            data = path.read_bytes()
+            if relative.as_posix() == "SKILL.md":
+                data = prefixed(data.decode("utf-8"), skill.name, project_name(skill.name)).encode("utf-8")
+            items.append(Item(f".claude/skills/{project_name(skill.name)}/{relative.as_posix()}", data, "managed", path.suffix == ".py"))
+    agents = root / "agents"
+    for path in sorted(agents.glob("*.md")) if agents.is_dir() else []:
+        items.append(Item(f".claude/agents/mach-{path.name}", prefixed(path.read_text(encoding="utf-8"), path.stem).encode("utf-8"), "managed"))
+    workflows = root / "workflows"
+    for path in sorted(workflows.glob("*.js")) if workflows.is_dir() else []:
+        # As a plugin the workflow is mach:<name> and the skills /mach:<station>; in a project they are mach-<name> and /mach-<station>,
+        # and the run skill is /mach, in the folder .claude/skills/mach/.
+        text = re.sub(r"/mach:run\b", "/mach", path.read_text(encoding="utf-8")).replace("/mach:", "/mach-").replace(f"  name: '{path.stem}',", f"  name: 'mach-{path.stem}',", 1)
+        items.append(Item(f".claude/workflows/mach-{path.name}", text.encode("utf-8"), "managed"))
+    return items
+
+
+def program_asset(program: Program) -> Optional[str]:
+    """The release file for this machine, or None when no build is published for it."""
+    system = STUDIO_SYSTEMS.get(platform.system().lower())
+    machine = STUDIO_MACHINES.get(platform.machine().lower())
+    return f"{program.name}-{system}-{machine}" if f"{system}-{machine}" in STUDIO_BUILDS else None
+
+
+def program_override(program: Program) -> Optional[str]:
+    """The environment variable that points this program's release somewhere else, if one is set."""
+    return next((name for name in (program.url_env, STUDIO.url_env) if os.environ.get(name)), None)
+
+
+def release_repo() -> str:
+    """The GitHub repository whose release the programs come from (MACH_REPO, as install.sh uses it)."""
+    return os.environ.get("MACH_REPO") or STUDIO_REPO
+
+
+def program_base(program: Program, version: str) -> str:
+    """Where a version's release files are. MACH_STUDIO_URL (or MACH_FLOOR_URL for the Factory Floor)
+    replaces it: a mirror, or a folder as file://... The Factory Floor falls back to MACH_STUDIO_URL,
+    since both programs are files of the same release."""
+    override = program_override(program)
+    if override:
+        return os.environ[override].rstrip("/")
+    return f"https://github.com/{release_repo()}/releases/download/v{version}"
+
+
+def studio_asset() -> Optional[str]:
+    return program_asset(STUDIO)
+
+
+def studio_base(version: str) -> str:
+    return program_base(STUDIO, version)
+
+
+def floor_asset() -> Optional[str]:
+    return program_asset(FLOOR)
+
+
+def floor_base(version: str) -> str:
+    return program_base(FLOOR, version)
+
+
+class NotPublished(Fail):
+    """The release exists but does not carry this program: an older release, before the program shipped."""
+
+
+def fetch(url: str) -> bytes:
+    if not url.startswith(("https://", "file://")):
+        raise Fail(f"refusing to download from {url}: only https:// (or a local file://) is used")
+    request = urllib.request.Request(url, headers={"User-Agent": "mach-installer"})
+    with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 - scheme checked above
+        data = response.read(STUDIO_MAX_BYTES + 1)
+    if len(data) > STUDIO_MAX_BYTES:
+        raise Fail(f"{url} is larger than expected")
+    return data
+
+
+def missing_file(exc: Exception) -> bool:
+    """A file:// release folder without the file (urllib raises the OS error, sometimes wrapped)."""
+    reason = getattr(exc, "reason", exc)
+    return isinstance(reason, FileNotFoundError) or isinstance(exc, FileNotFoundError)
+
+
+def fetch_release_file(base: str, name: str, version: str) -> bytes:
+    """One file of the release, with a plain one-line reason when it cannot be had."""
+    absent = (f"release v{version} was not found, or it has no checksum file ({name})" if name == STUDIO_SUMS
+              else f"release v{version} does not have the file {name}")
+    try:
+        return fetch(f"{base}/{name}")
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            raise Fail(absent)
+        raise Fail(f"the release's server refused the download of {name} (HTTP {exc.code})")
+    except (urllib.error.URLError, OSError) as exc:
+        if missing_file(exc):
+            raise Fail(absent)
+        raise Fail(f"{name} could not be downloaded; check the internet connection")
+
+
+def check_provenance(program: Program, asset: str, data: bytes) -> str:
+    """After the checksum passed: verify the program's build provenance, or say plainly why it was not.
+
+    Returns the words for what was checked. Raises Fail when the verification ran and failed, or when
+    MACH_REQUIRE_PROVENANCE=1 and it could not run."""
+    required = os.environ.get(REQUIRE_PROVENANCE_ENV, "").strip().lower() in ("1", "yes", "true", "on")
+    override = program_override(program)
+    if override:
+        reason = f"{override} points at a local or mirrored release, which carries no attestation"
+    else:
+        reason = verify_attestation(asset, data)
+        if reason is None:
+            return (f"checked against the release's checksum and its build provenance was verified with the GitHub CLI "
+                    f"(gh attestation verify, {release_repo()})")
+    if required:
+        raise Fail(f"its build provenance could not be verified ({reason}) and {REQUIRE_PROVENANCE_ENV}=1 requires it, so it was refused")
+    return f"checked against the release's checksum; its build provenance was not verified ({reason})"
+
+
+def verify_attestation(asset: str, data: bytes) -> Optional[str]:
+    """None when `gh attestation verify` passed; the reason it could not run otherwise. Raises Fail when it ran and failed."""
+    gh = shutil.which("gh")
+    if gh is None:
+        return NO_GH
+    repo = release_repo()
+    with tempfile.TemporaryDirectory(prefix="mach-provenance-") as folder:
+        path = Path(folder) / asset
+        path.write_bytes(data)
+        command = [gh, "attestation", "verify", str(path), "--repo", repo, "--signer-workflow", f"{repo}/{RELEASE_WORKFLOW}"]
+        try:
+            done = subprocess.run(command, capture_output=True, text=True, timeout=GH_TIMEOUT, check=False)
+        except (OSError, subprocess.SubprocessError):
+            return NO_GH
+    if done.returncode == 0:
+        return None
+    if done.returncode == GH_AUTH_REQUIRED:
+        return NO_GH
+    raise Fail(f"{asset} matched the release's checksum, but its build provenance did not verify "
+               f"(gh attestation verify, {repo}), so it was refused and removed")
+
+
+def download_program(program: Program, version: str) -> Tuple[bytes, str]:
+    """This machine's build of a program for this version, checked against the release's published
+    SHA-256 and then, when it can be, its build provenance. Returns the program and what was checked."""
+    asset = program_asset(program)
+    if asset is None:
+        raise Fail(f"no build is published for {platform.system()} {platform.machine()}")
+    base = program_base(program, version)
+    sums = fetch_release_file(base, STUDIO_SUMS, version).decode("utf-8", "replace")
+    expected = {parts[1].lstrip("*"): parts[0].lower() for parts in (line.split() for line in sums.splitlines()) if len(parts) == 2}
+    if asset not in expected:
+        if program.optional and not any(name.startswith(f"{program.name}-") for name in expected):
+            raise NotPublished(f"MACH {version}'s release does not include it; it is published from a later release")
+        raise Fail(f"release v{version} does not list {asset}")
+    data = fetch_release_file(base, asset, version)
+    if sha(data) != expected[asset]:
+        raise Fail(f"{asset} does not match the release's published checksum, so it was refused")
+    return data, check_provenance(program, asset, data)
+
+
+def download_studio(version: str) -> bytes:
+    return download_program(STUDIO, version)[0]
+
+
+def program_item(program: Program, root: Path, project: Path, version: str, args: argparse.Namespace) -> Tuple[Optional[Item], str, Optional[Dict[str, str]]]:
+    """A prebuilt program for this project, a note saying what happened, and what the manifest records
+    about it (None: keep what it already records).
+
+    A copy built in this MACH checkout is used as it is. Otherwise the release's build for this
+    machine is downloaded and checked. A failure never fails the install: the rest of MACH does not
+    need the program. A copy already installed is kept when a newer one cannot be fetched.
+    """
+    current = project / program.dest
+    kept = Item(program.dest, current.read_bytes(), "managed", True) if current.is_file() else None
+    lower = program.title[0].lower() + program.title[1:]
+    if getattr(args, program.flag, False) or os.environ.get(program.env, "").lower() in SKIP_WORDS:
+        return kept, f"{program.title} was not installed (skipped).", None
+    local = root / globals()[program.local]
+    if local.is_file():
+        return (Item(program.dest, local.read_bytes(), "managed", True), f"{program.title} was installed from this MACH checkout's own build.",
+                {"version": version, "source": "this MACH checkout's own build", "checked": "not checked (built here)"})
+    if args.dry_run:
+        return kept, f"Would download {lower} ({program_asset(program) or 'no build for this machine'}) from {program_base(program, version)}.", None
+    try:
+        data, checked = download_program(program, version)
+    except NotPublished as exc:
+        tail = " The copy already installed was kept." if kept else ""
+        return kept, f"{program.title} was not installed: {exc}.{tail} {program.without}", None
+    except Fail as exc:
+        tail = " The copy already installed was kept." if kept else ""
+        return kept, f"{program.title} was not installed: {exc}.{tail}\n{program.without} Run the installer again to retry.", None
+    override = program_override(program)
+    source = f"{override} (a mirror or local folder)" if override else f"github.com/{release_repo()} release v{version}"
+    record = {"version": version, "asset": program_asset(program) or "", "source": source, "checked": checked}
+    return Item(program.dest, data, "managed", True), f"{program.title} was downloaded and {checked} ({program_asset(program)}, MACH {version}).", record
+
+
+def studio_item(root: Path, project: Path, version: str, args: argparse.Namespace) -> Tuple[Optional[Item], str]:
+    return program_item(STUDIO, root, project, version, args)[:2]
+
+
+def program_items(root: Path, project: Path, version: str, args: argparse.Namespace) -> Tuple[List[Item], str, Dict[str, Dict[str, str]]]:
+    """Every prebuilt program (the visual Product Studio app, the Factory Floor), their notes, and
+    what the manifest records about each one installed now (which release, from where, what was checked)."""
+    items: List[Item] = []
+    notes: List[str] = []
+    records: Dict[str, Dict[str, str]] = {}
+    for program in PROGRAMS:
+        item, note, record = program_item(program, root, project, version, args)
+        items += [item] if item else []
+        notes.append(note)
+        if record:
+            records[program.dest] = record
+    return items, "\n".join(notes), records
+
+
+def scaffold_items(root: Path, project: Path) -> List[Item]:
+    templates = root / "templates"
+    items = [Item(".factory/bin/mach", Path(__file__).resolve().read_bytes(), "managed", True)]
+    items += [Item(dest, (templates / name).read_bytes(), "managed") for dest, name in MANAGED_TEMPLATES.items()]
+    items += [Item(dest, (templates / name).read_bytes(), "seed") for dest, name in SEEDS.items()]
+    if not any((project / name).exists() for name in MAKEFILE_NAMES):
+        items.append(Item("Makefile", (templates / "Makefile").read_bytes(), "seed"))
+    return items
+
+
+def load_manifest(project: Path) -> Dict:
+    path = project / MANIFEST
+    if not path.is_file():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise Fail(f"{path} is not valid JSON ({exc}). Fix or delete it, then run again.")
+
+
+def block_markers(name: str) -> Tuple[str, str]:
+    prefix, suffix, _ = BLOCKS[name]
+    return f"{prefix}{BLOCK_START}{suffix}", f"{prefix}{BLOCK_END}{suffix}"
+
+
+def strip_block(text: str, name: str) -> str:
+    start, end = block_markers(name)
+    pattern = re.compile(r"\n*" + re.escape(start) + r".*?" + re.escape(end) + r"\n?", re.DOTALL)
+    stripped = pattern.sub("\n", text)
+    return stripped.lstrip("\n") if text.startswith(start) or not stripped.strip() else stripped
+
+
+def with_block(text: str, name: str, body: str) -> str:
+    start, end = block_markers(name)
+    block = f"{start}\n{body.strip()}\n{end}\n"
+    base = strip_block(text, name).rstrip("\n")
+    return f"{base}\n\n{block}" if base else block
+
+
+def backup(project: Path, relative: str, stamp: str, dry: bool) -> str:
+    target = Path(".factory") / f"mach-backup-{stamp}" / relative
+    if not dry:
+        (project / target).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(project / relative, project / target)
+    return target.as_posix()
+
+
+def write(project: Path, item: Item) -> None:
+    path = project / item.dest
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # A new file moved into place, never the old one rewritten: macOS remembers a program's code
+    # signature by file, and stops a program whose file was overwritten ("Code Signature Invalid").
+    handle, name = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
+    try:
+        with os.fdopen(handle, "wb") as out:
+            out.write(item.data)
+        os.chmod(name, 0o755 if item.executable else 0o644)
+        os.replace(name, path)
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
+
+
+def apply(project: Path, items: Sequence[Item], components: Sequence[str], version: str, args: argparse.Namespace,
+          programs: Optional[Dict[str, Dict[str, str]]] = None) -> int:
+    manifest = load_manifest(project)
+    recorded: Dict[str, str] = dict(manifest.get("files", {}))
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    log: List[str] = []
+    conflicts: List[str] = []
+    wanted = {item.dest for item in items}
+
+    for item in items:
+        path = project / item.dest
+        new = sha(item.data)
+        if not path.exists():
+            log.append(f"  create   {item.dest}")
+            recorded[item.dest] = new
+            if not args.dry_run:
+                write(project, item)
+            continue
+        current = sha(path.read_bytes())
+        if item.kind == "seed":
+            if item.dest not in recorded:
+                log.append(f"  keep     {item.dest} (already exists; yours)")
+            continue
+        if current == new:
+            recorded[item.dest] = new
+            continue
+        if recorded.get(item.dest) == current:
+            log.append(f"  update   {item.dest}")
+        elif args.force:
+            log.append(f"  replace  {item.dest} (your version saved to {backup(project, item.dest, stamp, args.dry_run)})")
+        else:
+            conflicts.append(item.dest)
+            log.append(f"  SKIP     {item.dest} (changed since it was installed, or not installed by MACH)")
+            continue
+        recorded[item.dest] = new
+        if not args.dry_run:
+            write(project, item)
+
+    # Files an earlier version installed that this version no longer ships.
+    scopes = [prefix for prefix, on in ((".claude/", "skills" in components), (".factory/", "scaffold" in components)) if on]
+    for dest in sorted(set(recorded) - wanted):
+        path = project / dest
+        if not any(dest.startswith(scope) for scope in scopes) or dest in SEEDS:
+            continue
+        if path.is_file() and sha(path.read_bytes()) != recorded[dest]:
+            log.append(f"  keep     {dest} (no longer shipped, but you changed it)")
+        else:
+            log.append(f"  remove   {dest} (no longer shipped)")
+            if not args.dry_run and path.is_file():
+                path.unlink()
+        del recorded[dest]
+
+    blocks: Dict[str, Dict[str, bool]] = dict(manifest.get("blocks", {}))
+    if "scaffold" in components:
+        for name, (_, _, template) in BLOCKS.items():
+            path = project / name
+            existed = path.is_file()
+            old = path.read_text(encoding="utf-8") if existed else ""
+            new_text = with_block(old, name, (source_root() / "templates" / template).read_text(encoding="utf-8"))
+            if new_text != old:
+                log.append(f"  {'update' if existed else 'create'}   {name} (MACH section between '{BLOCK_START}' and '{BLOCK_END}' markers)")
+                if not args.dry_run:
+                    path.write_text(new_text, encoding="utf-8")
+            blocks.setdefault(name, {"created": not existed})
+        for folder in DATA_DIRS:
+            if not (project / folder).is_dir():
+                log.append(f"  create   {folder}/")
+                if not args.dry_run:
+                    (project / folder).mkdir(parents=True)
+
+    earlier_programs = manifest.get("programs", {})
+    manifest = {
+        "version": version,
+        "installed_at": manifest.get("installed_at") or datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "components": sorted(set(manifest.get("components", [])) | set(components)),
+        "files": dict(sorted(recorded.items())),
+        "blocks": blocks,
+    }
+    manifest["source"] = install_source()
+    # Which release each prebuilt program came from: a copy kept from an earlier install keeps its record.
+    installed = {dest: info for dest, info in {**earlier_programs, **(programs or {})}.items() if dest in recorded}
+    if installed:
+        manifest["programs"] = dict(sorted(installed.items()))
+    if not args.dry_run:
+        (project / MANIFEST).parent.mkdir(parents=True, exist_ok=True)
+        (project / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    title = "Would install" if args.dry_run else "Installed"
+    print(f"{title} MACH {version} in {project}")
+    print("\n".join(log) if log else "  Everything is already up to date.")
+    if conflicts:
+        print(f"\n{len(conflicts)} file(s) were skipped. Rerun with --force to replace them; your versions are backed up first.")
+    if "scaffold" in components and "Makefile" not in recorded and not args.dry_run:
+        print("\nYour Makefile was left alone. To get the 'make mach-*' targets, add this line to it:\n  include .factory/mach.mk")
+    if not args.dry_run:
+        print("\nNext: restart Claude Code in this project, then run  /mach doctor  to check the setup" if "skills" in components
+              else "\nNext: run  /mach:intent <your feature idea>")
+        print("Remove with:  python3 .factory/bin/mach uninstall")
+    return 1 if conflicts else 0
+
+
+def install_source() -> Dict[str, str]:
+    """Where this MACH source came from and how it was checked, for the manifest. install.sh says so in
+    MACH_INSTALL_SOURCE / MACH_INSTALL_CHECKED (never a local path); bin/mach run directly says that."""
+    source, checked = os.environ.get("MACH_INSTALL_SOURCE"), os.environ.get("MACH_INSTALL_CHECKED")
+    if source and checked:
+        return {"from": source, "checked": checked}
+    return {"from": "a MACH copy (bin/mach run directly)", "checked": "not verified (bin/mach was run directly, not through install.sh)"}
+
+
+def require_git() -> None:
+    """MACH's scripts run Git for everything they keep; say so before installing rather than fail later.
+    On a Mac without Apple's command line tools /usr/bin/git exists but does not run, so it is run, not just found."""
+    try:
+        done = subprocess.run(["git", "--version"], capture_output=True, timeout=60, check=False)
+    except (OSError, subprocess.SubprocessError):
+        raise Fail(GIT_MISSING)
+    if done.returncode != 0:
+        raise Fail(GIT_MISSING)
+
+
+def cmd_install(args: argparse.Namespace) -> int:
+    root = source_root()
+    version = require_source(root)
+    require_git()
+    project = args.project.resolve()
+    if not project.is_dir():
+        raise Fail(f"{project} is not a folder.")
+    if project == root:
+        raise Fail("Run this from the project you want MACH in, or pass --project. This folder is the MACH repository itself.")
+    items = skill_items(root)
+    components = ["skills"]
+    note = ""
+    records: Dict[str, Dict[str, str]] = {}
+    if not args.no_scaffold:
+        items += scaffold_items(root, project)
+        components.append("scaffold")
+        programs, note, records = program_items(root, project, version, args)
+        items += programs
+    code = apply(project, items, components, version, args, records)
+    print(f"\n{note}" if note else "", end="\n" if note else "")
+    return code
+
+
+def cmd_scaffold(args: argparse.Namespace) -> int:
+    root = source_root()
+    version = require_source(root)
+    require_git()
+    project = args.project.resolve()
+    if not project.is_dir():
+        raise Fail(f"{project} is not a folder.")
+    programs, note, records = program_items(root, project, version, args)
+    code = apply(project, scaffold_items(root, project) + programs, ["scaffold"], version, args, records)
+    print(f"\n{note}")
+    return code
+
+
+def remove_caches(project: Path, scripts: Sequence[Path], dry: bool) -> List[str]:
+    """Python's compiled copies of the scripts uninstall removed (__pycache__/<name>.*.pyc), which
+    running them leaves beside them. Nothing else in a __pycache__ folder is touched."""
+    log: List[str] = []
+    for cache in sorted({script.parent / "__pycache__" for script in scripts}):
+        stems = {script.stem for script in scripts if script.parent / "__pycache__" == cache}
+        compiled = [path for path in sorted(cache.glob("*.pyc")) if path.name.split(".", 1)[0] in stems] if cache.is_dir() else []
+        if not compiled:
+            continue
+        log.append(f"  remove   {cache.relative_to(project).as_posix()}/ ({len(compiled)} compiled cop{'y' if len(compiled) == 1 else 'ies'} of the scripts above)")
+        if not dry:
+            for path in compiled:
+                path.unlink()
+            if not any(cache.iterdir()):
+                cache.rmdir()
+    return log
+
+
+def prune(project: Path, folders: Sequence[Path], dry: bool) -> None:
+    for folder in sorted(set(folders), key=lambda p: len(p.parts), reverse=True):
+        while folder != project and project in folder.parents:
+            if not folder.is_dir() or any(folder.iterdir()):
+                break
+            if not dry:
+                folder.rmdir()
+            folder = folder.parent
+
+
+def cmd_uninstall(args: argparse.Namespace) -> int:
+    project = args.project.resolve()
+    manifest = load_manifest(project)
+    if not manifest:
+        print(f"MACH is not installed in {project} (no {MANIFEST}).")
+        return 0
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    log: List[str] = []
+    kept: List[str] = []
+    remaining: Dict[str, str] = {}
+    parents: List[Path] = []
+    scripts: List[Path] = []
+    own = ".factory/bin/mach"
+    files = dict(manifest.get("files", {}))
+    for dest in sorted(files, key=lambda d: d == own):  # remove this script last
+        path = project / dest
+        if not path.is_file():
+            continue
+        if sha(path.read_bytes()) != files[dest]:
+            if not args.force:
+                kept.append(dest)
+                remaining[dest] = files[dest]
+                log.append(f"  keep     {dest} (you changed it)")
+                continue
+            log.append(f"  remove   {dest} (your version saved to {backup(project, dest, stamp, args.dry_run)})")
+        else:
+            log.append(f"  remove   {dest}")
+        parents.append(path.parent)
+        if path.suffix == ".py":
+            scripts.append(path)
+        if not args.dry_run:
+            path.unlink()
+    log += remove_caches(project, scripts, args.dry_run)
+
+    for name, info in manifest.get("blocks", {}).items():
+        path = project / name
+        if not path.is_file() or name not in BLOCKS:
+            continue
+        old = path.read_text(encoding="utf-8")
+        new = strip_block(old, name)
+        if new == old:
+            continue
+        if info.get("created") and not new.strip():
+            log.append(f"  remove   {name}")
+            if not args.dry_run:
+                path.unlink()
+        else:
+            log.append(f"  edit     {name} (MACH section removed)")
+            if not args.dry_run:
+                path.write_text(new, encoding="utf-8")
+
+    data = [folder for folder in DATA_DIRS if (project / folder).is_dir() and any((project / folder).iterdir())]
+    if not args.dry_run:
+        if remaining:
+            manifest["files"] = remaining
+            (project / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        else:
+            (project / MANIFEST).unlink()
+    prune(project, parents + [project / folder for folder in DATA_DIRS] + [project / ".factory"], args.dry_run)
+
+    print(f"{'Would remove' if args.dry_run else 'Removed'} MACH from {project}")
+    print("\n".join(log) if log else "  Nothing to remove.")
+    if kept:
+        print(f"\n{len(kept)} changed file(s) were kept. Rerun with --force to remove them; they are backed up first.")
+    if data:
+        print("\nLeft in place because it is your project's data: " + ", ".join(f"{folder}/" for folder in data))
+        if ".factory/worktrees" in data:
+            print("Open cells are git worktrees. List them with 'git worktree list'; remove one with 'git worktree remove <path>'.")
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    project = args.project.resolve()
+    manifest = load_manifest(project)
+    if not manifest:
+        print(f"MACH is not installed in {project}.")
+        print("If you use the MACH plugin instead, its skills come from the plugin: check with  claude plugin list")
+        return 1
+    files = manifest.get("files", {})
+    changed = [d for d, digest in files.items() if (project / d).is_file() and sha((project / d).read_bytes()) != digest]
+    missing = [d for d in files if not (project / d).is_file()]
+    skills = sorted({d.split("/")[2] for d in files if d.startswith(".claude/skills/")})
+    cells = sorted((project / ".factory" / "worktrees").glob("*/cell.json"))
+    latest = source_version(source_root())
+    print(f"MACH {manifest.get('version')} in {project}")
+    if latest and latest != manifest.get("version"):
+        print(f"  This installer is version {latest}: run 'install' again to update.")
+    print(f"  Components: {', '.join(manifest.get('components', [])) or 'none'}")
+    print(f"  Skills:     {', '.join('/' + s for s in skills) or 'none (using the plugin?)'}")
+    print(f"  Files:      {len(files)} installed, {len(changed)} changed by you, {len(missing)} missing")
+    for dest in changed:
+        print(f"    changed  {dest}")
+    for dest in missing:
+        print(f"    missing  {dest}")
+    for program in PROGRAMS:
+        path = project / program.dest
+        if program.dest not in files:
+            state = "present, not installed by MACH" if path.is_file() else "not installed"
+        elif not path.is_file():
+            state = "missing"
+        else:
+            state = "installed" if sha(path.read_bytes()) == files[program.dest] else "installed, changed since"
+        print(f"  {program.name + ':':<15} {state} ({program.dest})")
+    print(f"  Cells:      {len(cells)}")
+    for path in cells:
+        try:
+            cell = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        print(f"    {cell.get('ticket_id')}  {cell.get('slice_id') or '-'}  {cell.get('stage')}  {cell.get('title') or ''}".rstrip())
+    return 0
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(prog="mach", description="Install, update, inspect or remove the MACH software factory in a project.")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    def common(p: argparse.ArgumentParser, changes: bool = True) -> None:
+        p.add_argument("--project", type=Path, default=Path.cwd(), help="the project folder (default: the current folder)")
+        if changes:
+            p.add_argument("--dry-run", action="store_true", help="show what would change without changing anything")
+            p.add_argument("--force", action="store_true", help="also replace or remove files you changed, after backing them up")
+
+    p = sub.add_parser("install", help="install or update the skills, agents and factory files in a project")
+    common(p)
+    p.add_argument("--no-scaffold", action="store_true", help="install only the skills and agents")
+    p.add_argument("--no-studio", action="store_true", help="do not download the visual Product Studio app")
+    p.add_argument("--no-floor", action="store_true", help="do not download the Factory Floor (the Factory's read-only observer)")
+    p.set_defaults(func=cmd_install)
+    p = sub.add_parser("scaffold", help="create only the factory files (for projects that use the MACH plugin)")
+    common(p)
+    p.add_argument("--no-studio", action="store_true", help="do not download the visual Product Studio app")
+    p.add_argument("--no-floor", action="store_true", help="do not download the Factory Floor (the Factory's read-only observer)")
+    p.set_defaults(func=cmd_scaffold)
+    p = sub.add_parser("uninstall", help="remove what MACH installed; your tickets, specs and cells are kept")
+    common(p)
+    p.set_defaults(func=cmd_uninstall)
+    p = sub.add_parser("status", help="show what is installed, what you changed, and the open cells")
+    common(p, changes=False)
+    p.set_defaults(func=cmd_status)
+
+    args = parser.parse_args(argv)
+    if sys.version_info < MIN_PYTHON:
+        print(f"error: MACH needs Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or later; this is Python {platform.python_version()}. "
+              "Install a newer Python 3 and run this again.", file=sys.stderr)
+        return 2
+    try:
+        return args.func(args)
+    except Fail as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    import contextlib as _c, os as _o, runpy as _r  # MACH records an internal error for /mach report (skills/intent/scripts/faults.py)
+    with _c.suppress(Exception): _r.run_path(next(p for p in (_o.path.join(_o.path.abspath(__file__).rsplit(_o.sep, 2)[0], *d, "scripts", "faults.py") for d in (("skills", "intent"), ("..", ".claude", "skills", "mach-intent"))) if _o.path.isfile(p)))["install"](__file__)
+    sys.exit(main())
