@@ -29,3 +29,13 @@
 # The Factory Floor's read-only observer: built for one machine, fetched by the installer.
 .factory/bin/mach-observer
 # mach:end
+
+# Feed
+.env
+.env.*
+engine/.venv/
+**/__pycache__/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+site/

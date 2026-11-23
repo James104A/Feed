@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feed.local/contracts/feed.schema.json",
+  "title": "Feed data file (feed.json)",
+  "description": "The one contract between the engine and the web app (ADR-0010). Change additively only.",
+  "type": "object",
+  "required": ["version", "generated_at", "status", "topics", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "next_refresh_at": { "type": ["string", "null"], "format": "date-time" },
+    "status": {
+      "type": "object",
+      "required": ["item_count", "source_count", "sources_failing", "ai"],
+      "additionalProperties": false,
+      "properties": {
+        "item_count": { "type": "integer", "minimum": 0 },
+        "source_count": { "type": "integer", "minimum": 0 },
+        "sources_failing": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "error"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "error": { "type": "string", "maxLength": 300 },
+              "since": { "type": ["string", "null"], "format": "date-time" }
+            }
+          }
+        },
+        "ai": { "enum": ["on", "off"] },
+        "ai_note": { "type": ["string", "null"], "maxLength": 200 },
+        "config_note": { "type": ["string", "null"], "maxLength": 200 }
+      }
+    },
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "label": { "type": "string", "maxLength": 40 }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "url", "source", "topic", "published_at", "summary", "paywalled", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-f0-9]{16}$" },
+          "title": { "type": "string", "maxLength": 300 },
+          "url": { "type": "string", "pattern": "^https?://" },
+          "source": {
+            "type": "object",
+            "required": ["id", "name"],
+            "additionalProperties": false,
+            "properties": { "id": { "type": "string" }, "name": { "type": "string", "maxLength": 80 } }
+          },
+          "topic": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "published_at": { "type": "string", "format": "date-time" },
+          "summary": { "type": "string", "maxLength": 600 },
+          "why": { "type": ["string", "null"], "maxLength": 140 },
+          "image": { "type": ["string", "null"], "pattern": "^https?://" },
+          "paywalled": { "type": "boolean" },
+          "kind": { "enum": ["link", "text"] },
+          "body": { "type": ["string", "null"], "maxLength": 4000 },
+          "thread_url": { "type": ["string", "null"], "pattern": "^https?://" },
+          "also_covered_by": { "type": "array", "items": { "type": "string", "maxLength": 80 } },
+          "engagement": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "properties": {
+              "score": { "type": ["integer", "null"] },
+              "comments": { "type": ["integer", "null"] }
+            }
+          },
+          "rank_score": { "type": "number" }
+        }
+      }
+    }
+  }
+}
