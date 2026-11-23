@@ -1,0 +1,18 @@
+{
+ "answers": [
+  {
+   "question": "During the day, should a banner appear when the feed is more than 3 hours old, saying when it last updated?",
+   "answer": "Yes.",
+   "cites": [
+    "98"
+   ]
+  },
+  {
+   "question": "Should the failing-sources count be tappable to list each failing source and its last error?",
+   "answer": "Yes.",
+   "cites": [
+    "99"
+   ]
+  }
+ ]
+}

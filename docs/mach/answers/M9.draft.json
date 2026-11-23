@@ -1,0 +1,18 @@
+{
+ "answers": [
+  {
+   "question": "After reading an article and coming back, even if the phone reloaded Feed, should the same topic, opened items and position in the list come back?",
+   "answer": "Yes, anchored to the item the reader was on.",
+   "cites": [
+    "89"
+   ]
+  },
+  {
+   "question": "If that item has since left the feed, should Feed open at the top without errors?",
+   "answer": "Yes.",
+   "cites": [
+    "90"
+   ]
+  }
+ ]
+}

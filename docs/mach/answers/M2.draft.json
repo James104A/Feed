@@ -1,0 +1,50 @@
+{
+ "answers": [
+  {
+   "question": "On a phone-width screen, should each item show as a card with its title, source, topic, how long ago it was posted and a short summary, with no sideways scrolling?",
+   "answer": "Yes.",
+   "cites": [
+    "27"
+   ]
+  },
+  {
+   "question": "Should tapping a card open the original article in a new tab?",
+   "answer": "Yes.",
+   "cites": [
+    "28"
+   ]
+  },
+  {
+   "question": "Should paywalled items show a Paywall badge and only the publisher's teaser?",
+   "answer": "Yes.",
+   "cites": [
+    "29"
+   ]
+  },
+  {
+   "question": "At the bottom, should the page say 'That's everything worth your time right now' with the next refresh time, and load nothing more?",
+   "answer": "Yes.",
+   "cites": [
+    "30"
+   ]
+  },
+  {
+   "question": "Should a status line show when the feed was updated, how many items and sources there are, and how many sources are failing?",
+   "answer": "Yes.",
+   "cites": [
+    "31"
+   ]
+  },
+  {
+   "question": "Should the page stay small enough to load fast on a phone and never show item text as page markup?",
+   "answer": "Yes: under the size budget, text only.",
+   "cites": [
+    "32"
+   ]
+  },
+  {
+   "question": "If the feed file can't be loaded at all, should the page show a friendly 'couldn't load your feed' message instead of a blank page?",
+   "kind": "not_settled"
+  }
+ ]
+}

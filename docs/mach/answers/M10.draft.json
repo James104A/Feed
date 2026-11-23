@@ -1,0 +1,25 @@
+{
+ "answers": [
+  {
+   "question": "Should a sideways-scrolling row of chips show 'All' and each topic that has items, with counts?",
+   "answer": "Yes.",
+   "cites": [
+    "93"
+   ]
+  },
+  {
+   "question": "Should tapping a chip show only that topic, with the seen divider and bottom message still correct, and 'All' bring everything back?",
+   "answer": "Yes.",
+   "cites": [
+    "94"
+   ]
+  },
+  {
+   "question": "Should the chosen chip be remembered for the next visit?",
+   "answer": "Yes.",
+   "cites": [
+    "95"
+   ]
+  }
+ ]
+}

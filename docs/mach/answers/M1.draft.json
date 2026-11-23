@@ -1,0 +1,43 @@
+{
+ "answers": [
+  {
+   "question": "Should every source on the reader's list, of both common feed formats, end up in one combined feed file the page reads?",
+   "answer": "Yes: all listed sources are combined into one feed file in the agreed published format.",
+   "cites": [
+    "19"
+   ]
+  },
+  {
+   "question": "Should anything older than a day and a half (36 hours) be left out?",
+   "answer": "Yes: items older than the window are excluded.",
+   "cites": [
+    "20"
+   ]
+  },
+  {
+   "question": "Should the feed stop at 60 items, keeping the newest when there are more?",
+   "answer": "Yes: at most 60 items, newest first, until quality ranking arrives.",
+   "cites": [
+    "21"
+   ]
+  },
+  {
+   "question": "If one source is broken or returns nonsense, should the rest of the feed still be built and the broken source be named?",
+   "answer": "Yes: other sources still appear and the broken one is listed as failing.",
+   "cites": [
+    "22"
+   ]
+  },
+  {
+   "question": "Should each item's teaser be cleaned to plain text and kept short (at most 600 characters)?",
+   "answer": "Yes: plain text only, at most 600 characters.",
+   "cites": [
+    "23"
+   ]
+  },
+  {
+   "question": "Should two items with the same link from the same source count as one?",
+   "kind": "not_settled"
+  }
+ ]
+}

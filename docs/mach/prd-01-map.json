@@ -1,0 +1,27 @@
+{
+  "epics": [
+    {"key": "E1", "title": "A live feed on my phone", "criteria": ["The reader can open a home-screen icon and see a fresh, readable feed of recent items from their non-Reddit sources", "The feed has a clear bottom", "It refreshes itself about every 30 minutes during the day at no hosting cost"]},
+    {"key": "E2", "title": "The best stuff rises to the top", "criteria": ["Duplicates and junk are gone", "Each item carries a one-line reason to read it", "Order reflects quality and freshness and reshuffles every refresh"]},
+    {"key": "E3", "title": "It feels like an app, not a web page", "criteria": ["Each visit leads with unseen items", "The reader never loses their place after reading an article", "The reader can narrow the feed to one topic", "Breakage is visible on the page"]},
+    {"key": "E4", "title": "Reddit, safely", "criteria": ["The reader's subreddits' best posts appear", "No Reddit item opens the Reddit app", "Config mistakes cannot break the feed"]},
+    {"key": "E5", "title": "Polish", "criteria": ["Cards show pictures without layout jumps", "Dark mode and on-device visit stats"]}
+  ],
+  "slices": [
+    {"key": "M1", "title": "Recent items from my sources become one feed file", "scope": "The engine reads the source list and writes one ordered list of recent items, tolerating broken sources.", "epic": "E1", "depends_on": [], "cites": ["17-24"]},
+    {"key": "M2", "title": "A phone-first feed page I enjoy opening", "scope": "The reader sees the feed as readable cards that open the original, with a status line and a clear end.", "epic": "E1", "depends_on": [], "cites": ["25-33"]},
+    {"key": "M3", "title": "Feed installs on my home screen like an app", "scope": "The reader adds Feed to the home screen; it opens full screen, works offline with the last data and picks up new data.", "epic": "E1", "depends_on": ["M2"], "cites": ["34-39"]},
+    {"key": "M4", "title": "The feed refreshes and publishes itself", "scope": "The feed is rebuilt about every 30 minutes during the reader's day and published for free, without the reader doing anything.", "epic": "E1", "depends_on": ["M1", "M2"], "cites": ["40-48"]},
+    {"key": "M5", "title": "No duplicates and no junk", "scope": "The same story appears once with a note of other sources, and junk or low-score posts are dropped.", "epic": "E2", "depends_on": ["M1"], "cites": ["55-61"]},
+    {"key": "M6", "title": "Each new item gets a one-line reason to read it", "scope": "Every new item is judged once against the reader's interests and given a short reason, within a cost cap, with a fallback when judging is off.", "epic": "E2", "depends_on": ["M1"], "cites": ["62-69"]},
+    {"key": "M7", "title": "The feed reshuffles by what is good and fresh", "scope": "Order combines quality and freshness with small boosts, below-floor items are left out, and older items sink.", "epic": "E2", "depends_on": ["M6"], "cites": ["70-76"]},
+    {"key": "M8", "title": "New things first, seen things sink", "scope": "Items the reader has seen sink below a divider, and items new since the last visit are marked.", "epic": "E3", "depends_on": ["M2"], "cites": ["82-87"]},
+    {"key": "M9", "title": "I never lose my place", "scope": "After the reader leaves to read an article and returns, the topic, expanded items and scroll position are restored.", "epic": "E3", "depends_on": ["M8"], "cites": ["88-91"]},
+    {"key": "M10", "title": "Narrow the feed to one topic", "scope": "A row of topic chips filters the feed to one topic and remembers the choice.", "epic": "E3", "depends_on": ["M2"], "cites": ["92-96"]},
+    {"key": "M11", "title": "I am told when the feed is broken or stale", "scope": "A banner appears when the feed is stale during the day, and failing sources can be listed.", "epic": "E3", "depends_on": ["M2"], "cites": ["97-101"]},
+    {"key": "M12", "title": "My subreddits' best posts are in the feed", "scope": "Top-of-day posts from the reader's subreddits are fetched, with a fallback and graceful failure.", "epic": "E4", "depends_on": ["M1"], "cites": ["107-111"]},
+    {"key": "M13", "title": "Reddit items never open the Reddit app", "scope": "Link posts open the article, text posts expand in the page, and only web links are ever rendered.", "epic": "E4", "depends_on": ["M12", "M2"], "cites": ["112-116"]},
+    {"key": "M14", "title": "Config mistakes cannot break my feed", "scope": "Edits to the source list and interests are checked with plain-English errors, refreshes fall back to the last good config, and feed links are checked weekly.", "epic": "E4", "depends_on": ["M1"], "cites": ["117-122"]},
+    {"key": "M15", "title": "Cards show pictures", "scope": "Cards show a thumbnail from the feed or the article's preview picture, fetched once, with a placeholder otherwise.", "epic": "E5", "depends_on": ["M2"], "cites": ["126-130"]},
+    {"key": "M16", "title": "Dark mode and my visit stats", "scope": "The page follows the system dark mode and quietly shows on-device visit stats.", "epic": "E5", "depends_on": ["M2"], "cites": ["131-135"]}
+  ]
+}

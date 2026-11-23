@@ -1,0 +1,25 @@
+{
+ "answers": [
+  {
+   "question": "When the source list or interests file is edited, should it be checked automatically with a plain-English error naming the problem?",
+   "answer": "Yes.",
+   "cites": [
+    "118"
+   ]
+  },
+  {
+   "question": "If the config is broken at rebuild time, should Feed use the last good config and say so?",
+   "answer": "Yes.",
+   "cites": [
+    "119"
+   ]
+  },
+  {
+   "question": "Should every feed link be checked live once a week and on demand, with a report?",
+   "answer": "Yes.",
+   "cites": [
+    "120"
+   ]
+  }
+ ]
+}
