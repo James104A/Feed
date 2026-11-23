@@ -1,12 +1,13 @@
 # Feed: Product Brief
 
-> BMAD phase: **Analysis** · Role: Analyst · Status: Draft v2 for approval · Date: 2026-11-23
+> BMAD phase: **Analysis** · Role: Analyst · Status: v3 · Date: 2026-11-23
 >
-> v2 changes: the **web page experience is the product**, and email is dropped. The repo is private, the page is public.
+> - v2: the **web page experience is the product**, and email is dropped.
+> - v3: **a living feed for spare minutes, not a daily edition.** It reshuffles continuously from all sources. Repo is public (free GitHub Pages), with no secrets in it.
 
 ## 1. One-liner
 
-Feed is a home-screen web app that I open instead of Instagram or Reddit. It shows today's best items from sources I already trust, it's fast and pleasant to use, and it has a clear end.
+Feed is a home-screen web app that I open instead of Instagram or Reddit. Every time I open it, the best and newest items from sources I trust are at the top. It's a better way to kill a few minutes, it's fast and pleasant to use, and it has a bottom.
 
 ## 2. Problem
 
@@ -30,24 +31,22 @@ Not a target: other people, teams, or a general audience.
 
 ### The experience (primary)
 A **mobile-first web page** saved to the home screen as an app icon (a PWA: it opens full screen with no browser bars). When I tap it:
-1. It **loads instantly** (static page, no spinner) and opens on **Today**.
-2. **Top picks** come first: a short, ranked set of the best items across everything, each with a one-line "why read this" summary from Claude.
-3. **By topic** comes below: the rest of today's worthwhile items grouped by topic, easy to scan and expand.
-4. Every item opens the original article in one tap. Paywalled sources (The Athletic, The Economist) show headline + teaser only and link out.
-5. It **ends**: a clear "You're caught up" state at the bottom, with no infinite loading.
-6. A short **archive** (previous days) is one tap away for when I miss a morning.
+1. It **loads instantly** (static page, no spinner).
+2. A single **live feed**, continuously reshuffled by quality × freshness across all sources. What's new and best *right now* is at the top. Morning content shows up only if I open it in the morning.
+3. Things I've **already seen sink** below a divider, so every visit leads with something new.
+4. **Topic chips** (Steelers, NFL, AI, Markets…) narrow the feed when I want one thing.
+5. Every item has a one-line "why read this" from Claude and opens the original in one tap. Paywalled sources show headline + teaser only. Reddit links never open the Reddit app.
+6. It **has a bottom**: only good items from roughly the last day and a half, then "that's everything worth your time right now."
 
-The ranking and summary "digest" is one *ingredient* of this page, not a separate product. **Its quality matters, but the page experience comes first**, because that's what changes the behavior.
+Ranking and summaries are *ingredients* of this experience. **The page experience comes first**, because that's what changes the behavior.
 
 ### The engine (supporting)
-Each morning (~7:00am ET, possibly refreshed a few times a day), a scheduled job pulls every feed in `feeds.yaml`, removes duplicates and junk, uses Claude to rank items and write the one-liners, and publishes the static page. Ranking combines:
+About every 30 minutes during the day, a scheduled job pulls every feed in `feeds.yaml`, removes duplicates and junk, has Claude score and summarize each *new* item once, re-ranks everything, and publishes the static page. Scoring combines:
 - **A written profile** (`interests.md`): plain English, editable from the iPad.
 - **Inferred signals**: Reddit score/comments, HN points, how many sources cover the same story, recency, and source reputation.
 
 ### Hosting
-- **Private** GitHub repo (code, `feeds.yaml`, `interests.md`, and keys in GitHub Secrets).
-- **Public** page. It's fine if someone stumbles on it, as long as the URL isn't advertised.
-- Note for Architecture: GitHub Pages from a *private* repo needs a paid GitHub plan (~$4/mo), which would use most of the budget. Free options include Cloudflare Pages or publishing the built page to a small separate public repo. Architecture will pick one.
+- **Public** GitHub repo + GitHub Pages (free). Code, `feeds.yaml` and `interests.md` are visible; keys live only in GitHub Secrets, with push protection on.
 
 ## 5. Goals
 
@@ -76,12 +75,12 @@ Measured over the first 4 weeks after the MVP ships.
 
 | Metric | Target | How measured |
 |--------|--------|--------------|
-| **Habit replacement** (primary) | I open Feed instead of Instagram/Reddit on **≥5 of 7 mornings** | Privacy-friendly page analytics (visits per day), plus a weekly self-check |
+| **Habit replacement** (primary) | I reach for Feed instead of Instagram/Reddit on **≥5 of 7 days** | On-device visit stats + weekly self-check |
 | Social-app time | **−50%** combined Instagram + Reddit daily time by week 4 | iOS Screen Time weekly report |
 | Feels good to use | Loads in **< 1 second** on phone; I'd rather open it than Reddit | Lighthouse/perf check + weekly gut check |
 | Finite session | Typical visit **≤ 10 minutes** and ends at "caught up" | Analytics session length (if available) + self-report |
 | Content quality | Most top picks are "glad I saw it" | Spot-check ratings in weeks 1–2 |
-| Freshness / reliability | Today's page is published by **7:15am ET** on **≥95%** of days | GitHub Actions run history |
+| Freshness / reliability | During 6am–midnight ET, data normally **< 60 min old**, never silently stale | GitHub Actions run history + stale banner |
 | Cost | **< $5/month** total | Anthropic console + hosting bills |
 | Maintenance | **≤ 15 min/week** | Self-report |
 
@@ -90,7 +89,7 @@ Measured over the first 4 weeks after the MVP ships.
 1. **The experience is the whole bet.** If the page feels like a plain list of links, I'll go back to Instagram. *Mitigation:* treat look and feel (layout, images, speed, PWA install) as first-class requirements, and try it on my phone early and often.
 2. **Quiet topics may vanish from Top picks.** "Best overall" ranking will favor high-volume topics. *Mitigation:* the "By topic" section below Top picks keeps every topic reachable, and the written profile can boost niche interests.
 3. **Reddit blocks cloud IPs.** *Mitigation:* the official Reddit API (free personal OAuth app) or RSSHub, decided in Architecture.
-4. **Hosting a public page from a private repo** needs either a paid GitHub plan or a free third-party host. Decided in Architecture.
+4. **Public repo** exposes code and interests, not secrets. *Accepted*; push protection and secret scanning guard against leaked keys.
 5. **Paywalled feeds** (Athletic Steelers feed, Economist sections) may not exist or may move. URLs get verified in Architecture.
 6. **Read/saved state on a static page** has to live somewhere. Browser storage is simplest but doesn't sync between iPhone and iPad. Decided in PRD/Architecture.
 7. **LLM cost.** Pre-filtering plus a small, fast Claude model should keep this at cents per day.
@@ -106,5 +105,4 @@ Measured over the first 4 weeks after the MVP ships.
 
 - Which experience features make the MVP cut: images/cards, read state, saved list?
 - How many Top picks before "By topic" (5? 10?), and how many items per topic?
-- How often to refresh: once a morning, or several times a day?
-- How long should the archive go back (7 or 14 days)?
+- *(Resolved in PRD v1.2: refresh ~every 30 min; no daily archive in MVP.)*

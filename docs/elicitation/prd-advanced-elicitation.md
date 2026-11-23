@@ -44,3 +44,9 @@
 
 - **16 accepted** (E1–E15, E23), **4 deferred** (E16–E18, E22), **3 rejected** (E19–E21).
 - Biggest changes: Reddit links never open the Reddit app (E1). Scroll and state survive leaving and returning (E6). Top picks stay stable through the day (E7). The schedule can't silently die (E2, E3). Config typos can't break runs (E8).
+
+## Addendum: product owner decision after elicitation (PRD v1.2)
+
+- **E7 reversed by owner decision.** Stable morning Top picks and "Since this morning" are dropped. Feed reshuffles continuously by quality × freshness, because the goal is killing a few minutes, not reading a newsletter.
+- **Risk introduced by that change:** Feed could become its own endless scroll. Mitigated in PRD v1.2 by a quality bar, a ~36h window, a real bottom (FR-6), and unseen-first ordering (FR-5).
+- **Cost impact handled:** Claude scores each item once, so frequent refreshes don't multiply AI cost (FR-25, FR-30).
