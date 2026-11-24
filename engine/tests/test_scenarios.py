@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
+from collections.abc import Callable, Mapping
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,28 @@ from feed_engine.cli import main
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
+
+
+def write_workspace(tmp_path: Path, samples: Mapping[str, bytes]) -> tuple[Path, Path]:
+    """Write a source list naming each sample's source id (topic `ai`) and the saved samples.
+
+    Returns the source list path and the sample-feeds folder.
+    """
+    lines = [
+        "settings: { window_hours: 36, max_items: 60 }",
+        "topics:",
+        "  - id: ai",
+        "    label: AI",
+        "    sources:",
+        *(f'      - {{ id: {sid}, url: "https://example.com/{sid}.xml" }}' for sid in samples),
+    ]
+    config = tmp_path / "feeds.yaml"
+    config.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    sample_dir = tmp_path / "samples"
+    sample_dir.mkdir()
+    for source_id, data in samples.items():
+        (sample_dir / f"{source_id}.xml").write_bytes(data)
+    return config, sample_dir
 
 
 def run_refresh_command(
@@ -87,3 +110,28 @@ def test_ac02_a_broken_source_does_not_stop_the_feed(
     assert failing["error"].strip()
     assert "\n" not in failing["error"]
     assert summary["sources_failing"] == ["broken-feed"]
+
+
+def test_ac03_old_items_are_left_out(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], rss: Callable[..., bytes]
+) -> None:
+    """AC-03 (INV-02): of an entry 2 hours old and one 40 hours old, only the 2-hour-old item is kept."""
+    entries = [
+        {
+            "title": "Two hours old",
+            "link": "https://example.com/recent",
+            "published": NOW - timedelta(hours=2),
+            "description": "Recent.",
+        },
+        {
+            "title": "Forty hours old",
+            "link": "https://example.com/old",
+            "published": NOW - timedelta(hours=40),
+            "description": "Old.",
+        },
+    ]
+    config, samples = write_workspace(tmp_path, {"example-blog": rss("Example Blog", entries)})
+
+    feed, _ = run_refresh_command(config, samples, tmp_path / "feed.json", capsys)
+
+    assert [item["title"] for item in feed["items"]] == ["Two hours old"]
