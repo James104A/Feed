@@ -141,3 +141,42 @@ def test_ac04_the_largest_settings_give_the_60_newest_items_in_a_valid_feed(
     assert exit_code == 0
     assert [item["title"] for item in feed["items"]] == [f"Story {n:02d}" for n in range(60)]
     assert_valid_feed(feed)
+
+
+def test_ac05_the_smallest_settings_give_only_the_newest_item_inside_the_hour(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rss: Callable[..., bytes],
+) -> None:
+    """AC-05 (INV-01, INV-02): window_hours 1 and max_items 1 keep only the 10-minute-old entry."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "1", "1")
+    now = datetime.fromisoformat(NOW)
+    entries = [
+        {
+            "title": title,
+            "link": f"https://example.com/{slug}",
+            "published": now - age,
+            "description": "Teaser.",
+        }
+        for title, slug, age in [
+            ("Ten minutes old", "ten", timedelta(minutes=10)),
+            ("Twenty minutes old", "twenty", timedelta(minutes=20)),
+            ("Thirty minutes old", "thirty", timedelta(minutes=30)),
+            ("Two hours old", "two-hours", timedelta(hours=2)),
+        ]
+    ]
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", entries))
+    out = tmp_path / "feed.json"
+
+    exit_code = main(
+        ["refresh", "--config", "feeds.yaml", "--sample-feeds", str(samples), "--out", str(out), "--now", NOW]
+    )
+
+    capsys.readouterr()
+    feed = json.loads(out.read_text(encoding="utf-8"))
+    assert exit_code == 0
+    assert [item["title"] for item in feed["items"]] == ["Ten minutes old"]
