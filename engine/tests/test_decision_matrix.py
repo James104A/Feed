@@ -37,9 +37,7 @@ CASES = [
 ]
 
 
-def under_test_bytes(
-    rss: Callable[..., bytes], readable: str, has_title_and_link: str, age: str
-) -> bytes:
+def under_test_bytes(rss: Callable[..., bytes], readable: str, has_title_and_link: str, age: str) -> bytes:
     if readable == "No":
         return b"This is unreadable text, not a feed."
     published = NOW - (timedelta(hours=2) if age == "Within 36 hours" else timedelta(hours=40))

@@ -12,9 +12,7 @@ WINDOW_HOURS = 36
 MAX_ITEMS = 60
 
 
-def make_item(
-    link: str, age: timedelta, source_id: str = "example-blog", title: str = "A story"
-) -> Item:
+def make_item(link: str, age: timedelta, source_id: str = "example-blog", title: str = "A story") -> Item:
     return Item(
         id="0123456789abcdef",
         title=title,
