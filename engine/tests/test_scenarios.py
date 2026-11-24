@@ -160,3 +160,31 @@ def test_ac04_the_feed_stops_at_60_items(
     assert [item["title"] for item in feed["items"]] == [f"Story {n:02d}" for n in range(60)]
     assert feed["status"]["item_count"] == 60
     assert summary["item_count"] == 60
+
+
+def test_ac05_teasers_are_plain_and_short(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], rss: Callable[..., bytes]
+) -> None:
+    """AC-05 (INV-03): a teaser with markup, a script and 2,000 characters becomes short plain text."""
+    teaser = (
+        '<div class="lead"><p>Opening <a href="https://example.com/x">paragraph</a>.</p></div>'
+        "<script>document.location='https://evil.example.com/'</script>" + "abcdefghi " * 200
+    )
+    assert len(teaser) > 2000
+    entry = {
+        "title": "Long teaser",
+        "link": "https://example.com/long-teaser",
+        "published": NOW - timedelta(hours=1),
+        "description": teaser,
+    }
+    config, samples = write_workspace(tmp_path, {"example-blog": rss("Example Blog", [entry])})
+
+    feed, _ = run_refresh_command(config, samples, tmp_path / "feed.json", capsys)
+
+    (item,) = feed["items"]
+    assert item["summary"].startswith("Opening paragraph. abcdefghi")
+    assert "<" not in item["summary"]
+    assert ">" not in item["summary"]
+    assert "evil" not in item["summary"]
+    assert "document" not in item["summary"]
+    assert len(item["summary"]) <= 600
