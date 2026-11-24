@@ -1,0 +1,61 @@
+"""The settings of the source list stay inside their ranges (SLICE-026)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from feed_engine.config import ConfigError, load_config
+
+SOURCES = """\
+topics:
+  - id: ai
+    label: AI
+    sources:
+      - { id: example-blog, url: "https://example.com/feed.xml" }
+"""
+
+
+def write_config(tmp_path: Path, window_hours: str, max_items: str) -> Path:
+    """Write a source list whose settings are the given YAML scalars, exactly as written."""
+    path = tmp_path / "feeds.yaml"
+    path.write_text(
+        f"settings:\n  window_hours: {window_hours}\n  max_items: {max_items}\n{SOURCES}",
+        encoding="utf-8",
+    )
+    return path
+
+
+@pytest.mark.parametrize(
+    ("written", "shown"),
+    [
+        ("0", "0"),
+        ("169", "169"),
+        ("-1", "-1"),
+        ("36.5", "36.5"),
+        ('"36"', "36"),
+        ("true", "true"),
+    ],
+    ids=["zero", "too-large", "negative", "fraction", "text", "boolean"],
+)
+def test_fr01_inv02_inv05_window_hours_outside_1_to_168_is_refused_in_one_line(
+    tmp_path: Path, written: str, shown: str
+) -> None:
+    """FR-01, INV-02, INV-05: a window_hours that is not a whole number from 1 to 168 is refused."""
+    path = write_config(tmp_path, written, "60")
+
+    with pytest.raises(ConfigError) as error:
+        load_config(path)
+
+    assert str(error.value) == (
+        f"The source list {path} is not usable: window_hours must be a whole number from 1 to 168, not {shown}"
+    )
+
+
+@pytest.mark.parametrize("window_hours", [1, 168])
+def test_fr01_inv02_window_hours_at_the_edges_is_accepted(tmp_path: Path, window_hours: int) -> None:
+    """FR-01, INV-02: window_hours of 1 and of 168 are accepted."""
+    config = load_config(write_config(tmp_path, str(window_hours), "60"))
+
+    assert config.window_hours == window_hours
