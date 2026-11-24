@@ -59,3 +59,37 @@ def test_fr01_inv02_window_hours_at_the_edges_is_accepted(tmp_path: Path, window
     config = load_config(write_config(tmp_path, str(window_hours), "60"))
 
     assert config.window_hours == window_hours
+
+
+@pytest.mark.parametrize(
+    ("written", "shown"),
+    [
+        ("0", "0"),
+        ("61", "61"),
+        ("-5", "-5"),
+        ("60.5", "60.5"),
+        ('"60"', "60"),
+        ("false", "false"),
+    ],
+    ids=["zero", "too-large", "negative", "fraction", "text", "boolean"],
+)
+def test_fr02_inv01_inv05_max_items_outside_1_to_60_is_refused_in_one_line(
+    tmp_path: Path, written: str, shown: str
+) -> None:
+    """FR-02, INV-01, INV-05: a max_items that is not a whole number from 1 to 60 is refused."""
+    path = write_config(tmp_path, "36", written)
+
+    with pytest.raises(ConfigError) as error:
+        load_config(path)
+
+    assert str(error.value) == (
+        f"The source list {path} is not usable: max_items must be a whole number from 1 to 60, not {shown}"
+    )
+
+
+@pytest.mark.parametrize("max_items", [1, 60])
+def test_fr02_inv01_max_items_at_the_edges_is_accepted(tmp_path: Path, max_items: int) -> None:
+    """FR-02, INV-01: max_items of 1 and of 60 are accepted."""
+    config = load_config(write_config(tmp_path, "36", str(max_items)))
+
+    assert config.max_items == max_items
