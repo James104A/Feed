@@ -93,3 +93,17 @@ def test_fr02_inv01_max_items_at_the_edges_is_accepted(tmp_path: Path, max_items
     config = load_config(write_config(tmp_path, "36", str(max_items)))
 
     assert config.max_items == max_items
+
+
+def test_fr03_inv05_two_bad_settings_are_refused_in_one_line_window_hours_first(tmp_path: Path) -> None:
+    """FR-03, INV-05: both bad settings are named in a single line, window_hours first."""
+    path = write_config(tmp_path, "200", "-5")
+
+    with pytest.raises(ConfigError) as error:
+        load_config(path)
+
+    assert str(error.value) == (
+        f"The source list {path} is not usable: "
+        "window_hours must be a whole number from 1 to 168, not 200; "
+        "max_items must be a whole number from 1 to 60, not -5"
+    )
