@@ -68,7 +68,8 @@
     "pr": {
       "inline_findings": true
     },
-    "revalidate_overlap": true
+    "revalidate_overlap": true,
+    "into": "claude/magical-wright-tqv6w8"
   },
   "records": {
     "enabled": true,
