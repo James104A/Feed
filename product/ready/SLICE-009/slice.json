@@ -1,0 +1,15 @@
+{
+  "dependencies": [
+    "SLICE-008"
+  ],
+  "epic": {
+    "epic_id": "EPIC-003",
+    "title": "It feels like an app, not a web page"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-009",
+  "spec_sha256": "487cfedac9ca3c1683ca89850e2c0313c6df653503892f02c9e66698d24072cc",
+  "title": "I never lose my place",
+  "why_sha256": "bab6fb7b1fe14f1f85e82884b1d447459b99b641b388e98cd4e17e63174b08cc"
+}

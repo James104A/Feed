@@ -1,0 +1,15 @@
+{
+  "dependencies": [
+    "SLICE-001"
+  ],
+  "epic": {
+    "epic_id": "EPIC-004",
+    "title": "Reddit, safely"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-012",
+  "spec_sha256": "2ecbc262fc42f6f8efd61c417c9b44b9aaa2e4332ba45503e4e4a0abf90725b9",
+  "title": "My subreddits' best posts are in the feed",
+  "why_sha256": "25175a6cdb2cfbaec56fa1a7c37ec2e9c340abb975443de1727a029556c221ef"
+}

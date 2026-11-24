@@ -1,0 +1,15 @@
+{
+  "dependencies": [
+    "SLICE-002"
+  ],
+  "epic": {
+    "epic_id": "EPIC-005",
+    "title": "Polish"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-016",
+  "spec_sha256": "a2c2b6a52811181513ca34cdcf4a55b9b0e9a84cc770afb6604e1d77b89bd5bc",
+  "title": "Dark mode and my visit stats",
+  "why_sha256": "d97249035f3b98beee8ad5fed1620f59c71f4779994639499ca04107c132b1ac"
+}

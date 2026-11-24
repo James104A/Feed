@@ -1,0 +1,15 @@
+{
+  "dependencies": [
+    "SLICE-006"
+  ],
+  "epic": {
+    "epic_id": "EPIC-002",
+    "title": "The best stuff rises to the top"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-007",
+  "spec_sha256": "985e8ccd0e596546c343b4975b875d822e9c5473aa9b1f4366b35d79c3a9a36b",
+  "title": "The feed reshuffles by what is good and fresh",
+  "why_sha256": "ece53199351a2110aa01656cb63653be5f7348637a84e3fe23345fcd11928b34"
+}
