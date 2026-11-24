@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { loadFeed, type Feed, type FetchFeedFile } from "./feed"
 import { FeedCard } from "./FeedCard"
+import { FeedEnd } from "./FeedEnd"
 import { formatClock } from "./format"
 import { StatusLine } from "./StatusLine"
 
@@ -71,6 +72,7 @@ export function FeedPage({ fetchFeedFile, now }: FeedPageProps) {
           </li>
         ))}
       </ul>
+      <FeedEnd nextRefresh={nextRefresh} />
     </>
   )
 }
