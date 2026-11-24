@@ -77,3 +77,28 @@ def test_ac02_zero_hours_in_the_settings_is_refused(
     )
     assert captured.out == ""
     assert not out.exists()
+
+
+def test_ac03_two_bad_settings_are_named_in_one_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-03 (FR-03, INV-01, INV-02, INV-05): window_hours 200 and max_items -5 give one line naming both."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "200", "-5")
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    out = tmp_path / "feed.json"
+
+    exit_code = main(
+        ["refresh", "--config", "feeds.yaml", "--sample-feeds", str(samples), "--out", str(out), "--now", NOW]
+    )
+
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert captured.err == (
+        "The source list feeds.yaml is not usable: "
+        "window_hours must be a whole number from 1 to 168, not 200; "
+        "max_items must be a whole number from 1 to 60, not -5\n"
+    )
+    assert captured.out == ""
+    assert not out.exists()
