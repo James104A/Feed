@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "generated_at": "2026-11-24T19:00:00Z",
+  "next_refresh_at": "2026-11-25T12:00:00Z",
+  "status": {
+    "item_count": 3,
+    "source_count": 3,
+    "sources_failing": [],
+    "ai": "off"
+  },
+  "topics": [
+    { "id": "nfl", "label": "NFL" },
+    { "id": "tech", "label": "Tech" }
+  ],
+  "items": [
+    {
+      "id": "aaaaaaaaaaaaaaa1",
+      "title": "Steelers sign a new kicker",
+      "url": "https://example.com/steelers-kicker",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T18:22:00Z",
+      "summary": "Pittsburgh added a kicker on a one-year deal after a rough month on special teams.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "aaaaaaaaaaaaaaa2",
+      "title": "A new phone chip promises a full day of battery",
+      "url": "https://example.com/phone-chip",
+      "source": { "id": "example-tech", "name": "Example Tech" },
+      "topic": "tech",
+      "published_at": "2026-11-24T16:04:00Z",
+      "summary": "The chip trades a little speed for a lot of battery life.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "aaaaaaaaaaaaaaa3",
+      "title": "ABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJ",
+      "url": "https://example.com/long-title",
+      "source": { "id": "example-tech", "name": "Example Tech" },
+      "topic": "tech",
+      "published_at": "2026-11-24T10:04:00Z",
+      "summary": "A title with no spaces at all must wrap instead of widening the page.",
+      "paywalled": false,
+      "kind": "link"
+    }
+  ]
+}
