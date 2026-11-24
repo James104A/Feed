@@ -1,5 +1,6 @@
 ---
-status: proposed
+status: accepted
+decision-makers: James (Feed owner)
 date: 2026-11-24
 applies-to:
   - path:web/src/test/**
