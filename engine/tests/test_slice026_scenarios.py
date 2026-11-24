@@ -180,3 +180,42 @@ def test_ac05_the_smallest_settings_give_only_the_newest_item_inside_the_hour(
     feed = json.loads(out.read_text(encoding="utf-8"))
     assert exit_code == 0
     assert [item["title"] for item in feed["items"]] == ["Ten minutes old"]
+
+
+def test_ac12_an_entry_older_than_the_window_is_left_out(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rss: Callable[..., bytes],
+) -> None:
+    """AC-12 (INV-02): with window_hours 36, only the entry 2 hours old is kept, not the one 40 hours old."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "36", "60")
+    now = datetime.fromisoformat(NOW)
+    entries = [
+        {
+            "title": "Two hours old",
+            "link": "https://example.com/recent",
+            "published": now - timedelta(hours=2),
+            "description": "Recent.",
+        },
+        {
+            "title": "Forty hours old",
+            "link": "https://example.com/old",
+            "published": now - timedelta(hours=40),
+            "description": "Old.",
+        },
+    ]
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", entries))
+    out = tmp_path / "feed.json"
+
+    exit_code = main(
+        ["refresh", "--config", "feeds.yaml", "--sample-feeds", str(samples), "--out", str(out), "--now", NOW]
+    )
+
+    capsys.readouterr()
+    feed = json.loads(out.read_text(encoding="utf-8"))
+    assert exit_code == 0
+    assert [item["title"] for item in feed["items"]] == ["Two hours old"]
