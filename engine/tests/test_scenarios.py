@@ -70,3 +70,20 @@ def test_ac01_recent_items_from_two_sources_become_one_newest_first_feed(
     assert feed["status"]["source_count"] == 2
     assert feed["status"]["sources_failing"] == []
     assert (summary["item_count"], summary["source_count"], summary["sources_failing"]) == (6, 2, [])
+
+
+def test_ac02_a_broken_source_does_not_stop_the_feed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-02: the unreadable "Broken Feed" is listed as failing; the items of "Example Blog" are kept."""
+    feed, summary = run_refresh_command(
+        FIXTURES / "sources-with-broken.yaml", FIXTURES / "feeds", tmp_path / "feed.json", capsys
+    )
+
+    assert [item["title"] for item in feed["items"]] == ["Blog post one", "Blog post two", "Blog post three"]
+    assert {item["source"]["id"] for item in feed["items"]} == {"example-blog"}
+    (failing,) = feed["status"]["sources_failing"]
+    assert failing["id"] == "broken-feed"
+    assert failing["error"].strip()
+    assert "\n" not in failing["error"]
+    assert summary["sources_failing"] == ["broken-feed"]
