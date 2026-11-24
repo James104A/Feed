@@ -3,6 +3,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { loadFeed, type Feed, type FetchFeedFile } from "./feed"
 import { FeedCard } from "./FeedCard"
 import { formatClock } from "./format"
+import { StatusLine } from "./StatusLine"
 
 interface FeedPageProps {
   fetchFeedFile: FetchFeedFile
@@ -47,10 +48,13 @@ export function FeedPage({ fetchFeedFile, now }: FeedPageProps) {
 
   if (feed.items.length === 0) {
     return (
-      <div className="text-muted-foreground mt-4">
-        <p>Nothing new worth your time right now</p>
-        {nextRefresh === null ? null : <p>{nextRefresh}</p>}
-      </div>
+      <>
+        <StatusLine feed={feed} />
+        <div className="text-muted-foreground mt-4">
+          <p>Nothing new worth your time right now</p>
+          {nextRefresh === null ? null : <p>{nextRefresh}</p>}
+        </div>
+      </>
     )
   }
 
@@ -58,12 +62,15 @@ export function FeedPage({ fetchFeedFile, now }: FeedPageProps) {
   const reference = now()
 
   return (
-    <ul className="mt-4 flex min-w-0 flex-col gap-3">
-      {feed.items.map((item) => (
-        <li key={item.id} className="min-w-0">
-          <FeedCard item={item} topicLabel={topicLabels.get(item.topic) ?? item.topic} now={reference} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <StatusLine feed={feed} />
+      <ul className="mt-4 flex min-w-0 flex-col gap-3">
+        {feed.items.map((item) => (
+          <li key={item.id} className="min-w-0">
+            <FeedCard item={item} topicLabel={topicLabels.get(item.topic) ?? item.topic} now={reference} />
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
