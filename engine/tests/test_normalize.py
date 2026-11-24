@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -139,6 +140,21 @@ def test_fr03_an_entry_with_no_publish_time_is_left_out(
     data = build("Example Blog", [without(entry(), "published")])
 
     assert normalize_source(SOURCE, data) == []
+
+
+def test_fr04_a_body_that_is_the_path_of_a_local_file_is_not_read_as_that_file(
+    rss: Builder, tmp_path: Path
+) -> None:
+    """FR-04: feed bytes never select a local file to open; such a body is an unreadable source.
+
+    (The revision task for this test cites INV-05; the spec defines no such ID, so FR-04 is the
+    requirement this test proves.)
+    """
+    local_feed = tmp_path / "local-feed.xml"
+    local_feed.write_bytes(rss("Local File", [entry()]))
+
+    with pytest.raises(SourceUnreadable):
+        normalize_source(SOURCE, str(local_feed).encode("utf-8"))
 
 
 @pytest.mark.parametrize(
