@@ -214,3 +214,28 @@ def test_ac06_repeated_links_from_one_source_appear_once(
 
     assert [item["url"] for item in feed["items"]] == ["https://example.com/story"]
     assert [item["title"] for item in feed["items"]] == ["Story, first listing"]
+
+
+def test_ac07_entries_without_a_title_or_web_link_are_skipped(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], rss: Callable[..., bytes]
+) -> None:
+    """AC-07 (FR-05, INV-04): an entry with no title and one with a mailto: link are both left out."""
+    entries = [
+        {
+            "link": "https://example.com/untitled",
+            "published": NOW - timedelta(hours=1),
+            "description": "No title.",
+        },
+        {
+            "title": "Write to the editor",
+            "link": "mailto:editor@example.com",
+            "published": NOW - timedelta(hours=1),
+            "description": "Not a web link.",
+        },
+    ]
+    config, samples = write_workspace(tmp_path, {"example-blog": rss("Example Blog", entries)})
+
+    feed, _ = run_refresh_command(config, samples, tmp_path / "feed.json", capsys)
+
+    assert feed["items"] == []
+    assert feed["status"]["sources_failing"] == []
