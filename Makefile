@@ -15,6 +15,7 @@ build:
 test:
 	cd engine && uv run --frozen pytest
 	cd web && npm test
+	cd web && npm run build && npm run e2e
 
 lint:
 	cd engine && uv run --frozen ruff check . && uv run --frozen ruff format --check . && uv run --frozen mypy
