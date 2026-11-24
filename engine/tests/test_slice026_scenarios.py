@@ -1,0 +1,56 @@
+"""Acceptance scenarios for SLICE-026, run through the `feed-engine refresh` command in sample-feeds mode."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from feed_engine.cli import main
+
+NOW = "2026-11-24T12:00:00+00:00"
+EARLIER_FEED = b'{"earlier": "feed file"}\n'
+
+
+def write_source_list(folder: Path, window_hours: str, max_items: str) -> Path:
+    """Write `feeds.yaml` with one source and the given settings, exactly as written."""
+    path = folder / "feeds.yaml"
+    path.write_text(
+        "\n".join(
+            [
+                f"settings: {{ window_hours: {window_hours}, max_items: {max_items} }}",
+                "topics:",
+                "  - id: ai",
+                "    label: AI",
+                "    sources:",
+                '      - { id: example-blog, url: "https://example.com/example-blog.xml" }',
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_ac01_too_many_items_in_the_settings_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-01 (FR-02, INV-01, INV-05, INV-06): max_items 61 is refused in one line; the earlier feed stays."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "36", "61")
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    out = tmp_path / "feed.json"
+    out.write_bytes(EARLIER_FEED)
+
+    exit_code = main(
+        ["refresh", "--config", "feeds.yaml", "--sample-feeds", str(samples), "--out", str(out), "--now", NOW]
+    )
+
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert captured.err == (
+        "The source list feeds.yaml is not usable: max_items must be a whole number from 1 to 60, not 61\n"
+    )
+    assert captured.out == ""
+    assert out.read_bytes() == EARLIER_FEED
