@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feed.local/contracts/cli/feed-engine-refresh.schema.json",
+  "title": "feed-engine refresh: command-line contract",
+  "description": "The command a scheduled job or a person runs to build feed.json from the reader's source list (SLICE-001: FR-01, FR-02, FR-07, FR-08). The file it writes is described by contracts/feed.schema.json (ADR-0010), unchanged by this slice. This schema describes the summary object printed on stdout as one JSON line when the feed file is written; 'x-arguments' and 'x-exit-codes' document the invocation. Change additively only.",
+  "x-command": "feed-engine refresh [--config PATH] [--out PATH] [--sample-feeds DIR] [--now ISO-8601]",
+  "x-arguments": {
+    "--config": {
+      "description": "The reader's source list. Settings 'window_hours' (36) and 'max_items' (60) are read from it (INV-01, INV-02). Precondition: it exists and names at least one source, each under a topic.",
+      "default": "feeds.yaml (in the current directory)"
+    },
+    "--out": {
+      "description": "Where the one feed file is written, replacing any earlier file (FR-02).",
+      "default": "site/data/feed.json"
+    },
+    "--sample-feeds": {
+      "description": "Sample-feeds mode (FR-08): read <DIR>/<source-id>.xml instead of the internet. A source with no saved sample is listed as failing (FR-04).",
+      "default": null
+    },
+    "--now": {
+      "description": "The refresh time, as an ISO 8601 date-time with offset. Defaults to the current time. The 36-hour window is measured from it (INV-02).",
+      "default": "the current time"
+    }
+  },
+  "x-exit-codes": {
+    "0": "The feed file was written. Failing sources do not change the exit code; they are listed in the file and in the summary (FR-04).",
+    "2": "Nothing was written: bad arguments, or the source list is missing, unreadable or names no sources (precondition). A one-line reason is printed on stderr."
+  },
+  "type": "object",
+  "required": ["path", "generated_at", "item_count", "source_count", "sources_failing"],
+  "additionalProperties": false,
+  "properties": {
+    "path": {
+      "description": "The feed file that was written (FR-02).",
+      "type": "string"
+    },
+    "generated_at": {
+      "description": "The build time recorded in the feed file (FR-07).",
+      "type": "string",
+      "format": "date-time"
+    },
+    "item_count": {
+      "description": "Items in the feed file (FR-07). Never more than 60 (INV-01).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "source_count": {
+      "description": "Sources the refresh read, failing ones included (FR-07).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "sources_failing": {
+      "description": "Ids of the sources that could not be read; each is listed with its one-line reason in the feed file (FR-04, FR-07).",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

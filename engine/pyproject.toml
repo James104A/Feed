@@ -44,3 +44,7 @@ python_version = "3.12"
 strict = true
 mypy_path = "src"
 packages = ["feed_engine"]
+
+[[tool.mypy.overrides]]
+module = ["feedparser"]
+ignore_missing_imports = true
