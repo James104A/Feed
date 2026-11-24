@@ -1,0 +1,15 @@
+{
+  "dependencies": [
+    "SLICE-001"
+  ],
+  "epic": {
+    "epic_id": "EPIC-002",
+    "title": "The best stuff rises to the top"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-006",
+  "spec_sha256": "6a03f19d6e1bc13b67a863dfc0b2aff87bb192020961e57fd7ec93a5c096c58f",
+  "title": "Each new item gets a one-line reason to read it",
+  "why_sha256": "387e51f3ff779e6d814c5e9719da705cbcae00a0f1c1218eff5eec5eb057bf48"
+}

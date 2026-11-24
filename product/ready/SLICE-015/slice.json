@@ -1,0 +1,15 @@
+{
+  "dependencies": [
+    "SLICE-002"
+  ],
+  "epic": {
+    "epic_id": "EPIC-005",
+    "title": "Polish"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-015",
+  "spec_sha256": "4d67975aaa0d10222e57e130db1590648de298518916221c3ee682013a1f7258",
+  "title": "Cards show pictures",
+  "why_sha256": "8c116f4bd184490732bbfd5f5d84cab7a1141b09a6c05c1ceda35c88d3849ec1"
+}
