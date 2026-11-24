@@ -1,0 +1,70 @@
+"""Build the feed file's dictionary (contracts/feed.schema.json, ADR-0010) and write it atomically."""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+from collections.abc import Sequence
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from feed_engine.config import Config
+from feed_engine.normalize import Item
+
+FEED_VERSION = 1
+MAX_ERROR_CHARS = 300
+
+
+def build_feed(
+    config: Config, now: datetime, items: Sequence[Item], failing: Sequence[tuple[str, str]]
+) -> dict[str, Any]:
+    """Return the feed dictionary for the selected `items` and the `failing` (source id, reason) pairs."""
+    paywalled = {source.id: source.paywalled for source in config.sources}
+    return {
+        "version": FEED_VERSION,
+        "generated_at": now.isoformat(),
+        "next_refresh_at": None,
+        "status": {
+            "item_count": len(items),
+            "source_count": len(config.sources),
+            "sources_failing": [
+                {"id": source_id, "error": reason[:MAX_ERROR_CHARS]} for source_id, reason in failing
+            ],
+            "ai": "off",
+        },
+        "topics": [{"id": topic.id, "label": topic.label} for topic in config.topics],
+        "items": [
+            {
+                "id": item.id,
+                "title": item.title,
+                "url": item.url,
+                "source": {"id": item.source_id, "name": item.source_name},
+                "topic": item.topic,
+                "published_at": item.published_at.isoformat(),
+                "summary": item.summary,
+                "paywalled": paywalled[item.source_id],
+                "kind": "link",
+            }
+            for item in items
+        ],
+    }
+
+
+def write_feed(feed: dict[str, Any], path: Path) -> None:
+    """Write `feed` as JSON to `path`, creating parent folders and replacing any earlier file.
+
+    The JSON goes to a temporary file in the same folder and is renamed into place, so a reader never
+    sees a half-written feed.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as file:
+            json.dump(feed, file, ensure_ascii=False, indent=2)
+            file.write("\n")
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
