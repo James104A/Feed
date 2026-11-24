@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import Callable
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -102,3 +105,39 @@ def test_ac03_two_bad_settings_are_named_in_one_line(
     )
     assert captured.out == ""
     assert not out.exists()
+
+
+def test_ac04_the_largest_settings_give_the_60_newest_items_in_a_valid_feed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rss: Callable[..., bytes],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-04 (INV-01, INV-02): window_hours 168, max_items 60 and 75 recent entries give the 60 newest."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "168", "60")
+    now = datetime.fromisoformat(NOW)
+    entries = [
+        {
+            "title": f"Story {n:02d}",
+            "link": f"https://example.com/story-{n:02d}",
+            "published": now - timedelta(minutes=79 * n + 5),
+            "description": "Teaser.",
+        }
+        for n in range(75)
+    ]
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", entries))
+    out = tmp_path / "feed.json"
+
+    exit_code = main(
+        ["refresh", "--config", "feeds.yaml", "--sample-feeds", str(samples), "--out", str(out), "--now", NOW]
+    )
+
+    capsys.readouterr()
+    feed = json.loads(out.read_text(encoding="utf-8"))
+    assert exit_code == 0
+    assert [item["title"] for item in feed["items"]] == [f"Story {n:02d}" for n in range(60)]
+    assert_valid_feed(feed)
