@@ -135,3 +135,28 @@ def test_ac03_old_items_are_left_out(
     feed, _ = run_refresh_command(config, samples, tmp_path / "feed.json", capsys)
 
     assert [item["title"] for item in feed["items"]] == ["Two hours old"]
+
+
+def test_ac04_the_feed_stops_at_60_items(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], rss: Callable[..., bytes]
+) -> None:
+    """AC-04 (INV-01, FR-02): 75 entries across three sources give exactly the 60 newest items."""
+    source_ids = ["source-a", "source-b", "source-c"]
+    entries: dict[str, list[dict[str, Any]]] = {source_id: [] for source_id in source_ids}
+    for n in range(75):
+        entries[source_ids[n % 3]].append(
+            {
+                "title": f"Story {n:02d}",
+                "link": f"https://example.com/story-{n:02d}",
+                "published": NOW - timedelta(minutes=10 * n + 5),
+                "description": "Teaser.",
+            }
+        )
+    samples = {source_id: rss(source_id, listed) for source_id, listed in entries.items()}
+    config, sample_dir = write_workspace(tmp_path, samples)
+
+    feed, summary = run_refresh_command(config, sample_dir, tmp_path / "feed.json", capsys)
+
+    assert [item["title"] for item in feed["items"]] == [f"Story {n:02d}" for n in range(60)]
+    assert feed["status"]["item_count"] == 60
+    assert summary["item_count"] == 60
