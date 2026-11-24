@@ -54,3 +54,26 @@ def test_ac01_too_many_items_in_the_settings_is_refused(
     )
     assert captured.out == ""
     assert out.read_bytes() == EARLIER_FEED
+
+
+def test_ac02_zero_hours_in_the_settings_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-02 (FR-01, INV-02, INV-05, INV-06): window_hours 0 is refused in one line; no feed file is made."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "0", "60")
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    out = tmp_path / "feed.json"
+
+    exit_code = main(
+        ["refresh", "--config", "feeds.yaml", "--sample-feeds", str(samples), "--out", str(out), "--now", NOW]
+    )
+
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert captured.err == (
+        "The source list feeds.yaml is not usable: window_hours must be a whole number from 1 to 168, not 0\n"
+    )
+    assert captured.out == ""
+    assert not out.exists()
