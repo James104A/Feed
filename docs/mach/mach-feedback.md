@@ -114,3 +114,11 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 - **What:** Studio drafts (`.factory/studio/`), tickets, the intake ledger and archives (`.factory/archive/*.tar.gz`, `runs.jsonl`) are all git-ignored. In a reclaimed cloud container they're gone.
 - **Workaround:** committed the ready folders (`product/ready/`) and a script that recreates the Studio drafts.
 - **Suggestion:** add a documented "ephemeral machine" mode that commits archives and run records, or a `records.publish_command` recipe for that case.
+
+### 17. A merged dependency change makes the main checkout audit as "not ready"
+- **What:** LOCAL-002 merged a lockfile change (a new devDependency). The main checkout's installed packages weren't refreshed, so the next readiness check failed the build and tests (Bronze, "BLOCKED"). That held every ticket until a person reinstalled.
+- **Workaround:** ran `make setup` in the main checkout, then re-ran the audit (Gold again).
+- **Suggestion:** after a merge that changes a manifest or lockfile, have the merge station (or the audit) run the configured setup command before judging the repository. At least say "dependencies changed since install" instead of "the build fails".
+
+### 18. Headless grooming can't start the contract engineer either
+- **What:** like item 9, the headless intent worker wrote contracts and plan itself, because it couldn't start `mach-contract-engineer`. Starting the contract engineer directly from the supervisor (as the agent type for the `plan` step) worked as a workaround for the next tickets.
