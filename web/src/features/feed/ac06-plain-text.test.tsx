@@ -9,9 +9,7 @@ const MARKUP_TITLE = "<b>Bold</b> <script>alert(1)</script>"
 test("AC-06 INV-01: a title with markup shows those characters as text and nothing runs", async () => {
   const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {})
   const feed = makeFeed({ items: [makeItem({ title: MARKUP_TITLE })] })
-  const fetchFeedFile = vi.fn(() =>
-    Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })),
-  )
+  const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
 
   render(<App fetchFeedFile={fetchFeedFile} now={() => NOW} />)
 

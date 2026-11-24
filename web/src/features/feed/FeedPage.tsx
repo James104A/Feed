@@ -37,9 +37,7 @@ export function FeedPage({ fetchFeedFile, now }: FeedPageProps) {
   if (state.phase === "failed") {
     return (
       <Alert variant="destructive" className="mt-4">
-        <AlertDescription>
-          Couldn't load your feed. Pull down or reopen Feed to try again.
-        </AlertDescription>
+        <AlertDescription>Couldn't load your feed. Pull down or reopen Feed to try again.</AlertDescription>
       </Alert>
     )
   }

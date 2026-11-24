@@ -8,9 +8,7 @@ const NOW = new Date(2026, 10, 24, 6, 0, 0)
 test("AC-08 FR-08: an empty feed shows the empty message and the next refresh time", async () => {
   // 7:00am local, built from local components so the test passes in any time zone.
   const feed = makeFeed({ items: [], next_refresh_at: new Date(2026, 10, 24, 7, 0, 0).toISOString() })
-  const fetchFeedFile = vi.fn(() =>
-    Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })),
-  )
+  const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
 
   const { container } = render(<App fetchFeedFile={fetchFeedFile} now={() => NOW} />)
 

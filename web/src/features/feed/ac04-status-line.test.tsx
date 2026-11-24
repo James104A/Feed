@@ -23,9 +23,7 @@ function feedWithFailing(failing: number) {
 }
 
 function renderFeed(feed: ReturnType<typeof feedWithFailing>) {
-  const fetchFeedFile = vi.fn(() =>
-    Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })),
-  )
+  const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
   render(<App fetchFeedFile={fetchFeedFile} now={() => NOW} />)
 }
 
@@ -34,9 +32,7 @@ describe("AC-04 FR-05: the status line", () => {
   test("shows the failing count when sources failed", async () => {
     renderFeed(feedWithFailing(2))
 
-    expect(
-      await screen.findByText("Updated 2:04pm · 42 items · 27 sources · 2 failing"),
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Updated 2:04pm · 42 items · 27 sources · 2 failing")).toBeInTheDocument()
   })
 
   test("has no failing part when no source failed", async () => {

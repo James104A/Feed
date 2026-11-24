@@ -17,9 +17,7 @@ test("AC-03 FR-04 INV-04: a paywalled card shows the badge and only the teaser",
       }),
     ],
   })
-  const fetchFeedFile = vi.fn(() =>
-    Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })),
-  )
+  const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
 
   render(<App fetchFeedFile={fetchFeedFile} now={() => NOW} />)
 

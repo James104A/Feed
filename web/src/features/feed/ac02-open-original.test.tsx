@@ -9,9 +9,7 @@ test("AC-02 FR-03: tapping a card opens the original link in a new tab", async (
   const feed = makeFeed({
     items: [makeItem({ title: "A story worth opening", url: "https://example.com/story" })],
   })
-  const fetchFeedFile = vi.fn(() =>
-    Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })),
-  )
+  const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
 
   render(<App fetchFeedFile={fetchFeedFile} now={() => NOW} />)
 

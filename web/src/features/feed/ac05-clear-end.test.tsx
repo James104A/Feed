@@ -15,9 +15,7 @@ test("AC-05 FR-06: after the fifth card the page says it is the end and loads no
     next_refresh_at: new Date(2026, 10, 24, 14, 30, 0).toISOString(),
     items: Array.from({ length: 5 }, (_, index) => makeItem({ title: `Story number ${index + 1}` })),
   })
-  const fetchFeedFile = vi.fn(() =>
-    Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })),
-  )
+  const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
   vi.spyOn(window, "scrollTo").mockImplementation(() => {})
 
   const { container } = render(<App fetchFeedFile={fetchFeedFile} now={() => NOW} />)
