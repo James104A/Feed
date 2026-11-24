@@ -1,0 +1,15 @@
+{
+  "dependencies": [
+    "SLICE-001"
+  ],
+  "epic": {
+    "epic_id": "EPIC-004",
+    "title": "Reddit, safely"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-014",
+  "spec_sha256": "671acc8c526954795fe12e673aef2740707427d7f8ee9431cd24dd9a1c252111",
+  "title": "Config mistakes cannot break my feed",
+  "why_sha256": "207d35242a8a3c1a1dba1a034dc1c9aa88f0c67438b65d89bf1eea649db380ca"
+}

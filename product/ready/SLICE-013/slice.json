@@ -1,0 +1,16 @@
+{
+  "dependencies": [
+    "SLICE-012",
+    "SLICE-002"
+  ],
+  "epic": {
+    "epic_id": "EPIC-004",
+    "title": "Reddit, safely"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-013",
+  "spec_sha256": "794940f417647ee8450a514b62aaf9640d11ad227ebbeb4885e38e74373f140e",
+  "title": "Reddit items never open the Reddit app",
+  "why_sha256": "357f135ec7b66284b932eb74e2b72bee64340b9204f4cb9cfc0f47ac710f552d"
+}

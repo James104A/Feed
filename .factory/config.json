@@ -9,7 +9,7 @@
     "provider": null
   },
   "models": {
-    "planning": "fable",
+    "planning": "opus",
     "contracts": "opus",
     "build": "sonnet",
     "utility": "haiku"

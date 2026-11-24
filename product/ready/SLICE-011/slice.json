@@ -1,0 +1,15 @@
+{
+  "dependencies": [
+    "SLICE-002"
+  ],
+  "epic": {
+    "epic_id": "EPIC-003",
+    "title": "It feels like an app, not a web page"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-011",
+  "spec_sha256": "db65c191e3ed78517d5c355c3837edf19d27f4a4a5fb5c7fb24ca0ccc3c57080",
+  "title": "I am told when the feed is broken or stale",
+  "why_sha256": "71d364ba65b0ba0ef835f98684a666716161cea4ad070532a64f3f0912363168"
+}
