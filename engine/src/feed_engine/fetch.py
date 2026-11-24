@@ -1,0 +1,62 @@
+"""Fetching one source's bytes: over HTTP, or from saved sample feeds (sample-feeds mode)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Protocol
+
+import httpx
+
+from feed_engine import __version__
+from feed_engine.config import Source
+
+TIMEOUT_SECONDS = 15.0
+USER_AGENT = f"feed-engine/{__version__} (personal feed reader)"
+
+
+class FetchError(Exception):
+    """A source could not be fetched; the message is a one-line reason of at most 300 characters."""
+
+
+class Fetcher(Protocol):
+    def fetch(self, source: Source) -> bytes:
+        """Return the source's feed bytes, or raise `FetchError`."""
+        ...
+
+
+class SampleFeedFetcher:
+    """Reads `<directory>/<source-id>.xml` instead of the internet."""
+
+    def __init__(self, directory: Path) -> None:
+        self._directory = directory
+
+    def fetch(self, source: Source) -> bytes:
+        try:
+            return (self._directory / f"{source.id}.xml").read_bytes()
+        except OSError as error:
+            raise FetchError("No sample feed saved for this source") from error
+
+
+class HttpFetcher:
+    """Fetches a source's url with a 15-second timeout, following redirects."""
+
+    def __init__(self, client: httpx.Client | None = None) -> None:
+        self._client = client if client is not None else httpx.Client()
+
+    def fetch(self, source: Source) -> bytes:
+        try:
+            response = self._client.get(
+                source.url,
+                headers={"User-Agent": USER_AGENT},
+                timeout=TIMEOUT_SECONDS,
+                follow_redirects=True,
+            )
+        except httpx.TimeoutException as error:
+            raise FetchError(f"The source timed out after {TIMEOUT_SECONDS:.0f} seconds") from error
+        except httpx.ConnectError as error:
+            raise FetchError("Could not connect to the source") from error
+        except httpx.HTTPError as error:
+            raise FetchError(f"The source could not be fetched ({type(error).__name__})") from error
+        if response.status_code != 200:
+            raise FetchError(f"The source answered with HTTP status {response.status_code}")
+        return response.content

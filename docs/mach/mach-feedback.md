@@ -1,0 +1,116 @@
+# MACH feedback log
+
+Hiccups found while using MACH 0.19.0 (script install) to build Feed, written up for the MACH maintainer.
+
+**Setup:** Claude Code cloud session (Linux container, iPad-only owner), one person acting as both product manager and engineer on the same machine, local ticket provider, GitHub repo reachable but `gh` restricted by the sandbox (REST search only; GraphQL and attestation refused), no Fable credits on the account.
+
+Each entry: what happened → impact → workaround used → suggestion. Newest at the bottom; add more as they come up.
+
+---
+
+## Install and setup
+
+### 1. Installer can't find the newest release when the GitHub API is rate-limited
+- **What:** `install.sh` failed with "the newest MACH release … could not be found".
+- **Workaround:** `MACH_VERSION=0.19.0`.
+- **Suggestion:** fall back to the `releases/latest` redirect (no API quota), or print the exact `MACH_VERSION=<latest known>` line to copy.
+
+### 2. A restricted `gh` makes provenance verification refuse the whole install
+- **What:** the checksum matched, but `gh attestation verify` failed because the sandboxed `gh` can't call the attestation API. The installer treated this as a failed verification and refused.
+- **Impact:** an install that would have succeeded with no `gh` at all was refused because `gh` was present.
+- **Workaround:** ran the installer with `gh` removed from `PATH`, which took the documented "provenance not verified (GitHub CLI not available)" path.
+- **Suggestion:** distinguish "could not verify (gh can't reach the API / not authorized)" from "verified and failed". Treat the first like no `gh`, unless `MACH_REQUIRE_PROVENANCE=1` is set.
+
+### 3. Script install needs a Claude Code restart before `/mach` commands exist
+- **What:** cloud sessions can't restart mid-conversation, so `/mach doctor` and the other skills weren't available in the installing session.
+- **Workaround:** ran `.claude/skills/*/scripts/*.py` directly until a new session picked the skills up.
+- **Suggestion:** mention in the install output that the scripts can be run directly, with the doctor command line.
+
+### 4. The default planning model (Fable) fails with no fallback
+- **What:** `models.planning: fable` failed: "Fable 5.2 requires usage credits" (HTTP 429). The grooming worker died.
+- **Workaround:** set `models.planning` to `opus`.
+- **Suggestion:** have `doctor` check that each configured model tier is usable, or fall back one tier with a note.
+
+## GitHub detection
+
+### 5. A partly working `gh` blocks Product Studio and intake instead of falling back to folders
+- **What:** `studio.py slice ready` refused with "GitHub GraphQL is not available from Claude Code sessions". It did not use the documented ready-folder path. `run.py pull` also reported "GitHub could not be read (forbidden)" on every run.
+- **Workaround:** ran Studio and intake with `gh` hidden from `PATH`, then used `product import <folder>`.
+- **Suggestion:** when `gh` is installed but GitHub refuses (403, GraphQL blocked, or not authorized), offer or auto-select the folder handoff, with a setting such as `tickets.github.enabled: false` to force it.
+
+## Integration branch
+
+### 6. Integration-branch settings are split and mostly undocumented
+- **What:** the owner can't push to `main`, so the factory had to integrate on a development branch.
+  - Dispatch refused with "The main checkout is not on 'main'…".
+  - Intake honours `factory.integration_branch` (found by reading `intake.py`).
+  - The merge station only reads `merge.into`, and refused with "The main checkout is not on main" until that was set too.
+- **Workaround:** set both `factory.integration_branch` and `merge.into` to the development branch.
+- **Suggestion:** use one setting read by every station (intake, dispatch, build `update_from_main`, merge, cleanup, release), and list it in the README's Settings table.
+
+## Product Studio and factory on one machine
+
+### 7. Spec file names clash between Studio drafts and cells (`duplicate-slice-id`)
+- **What:** Studio lets the agent choose `SLICE-NNN-<name>.md`. Dispatch writes the cell's copy as `spec_name()`, the first 8 words of the title. `cell.py registries()` includes the Studio draft folder, and the sibling check only skips files with the same name. Dispatch of SLICE-001 was refused because the same slice existed under two names.
+- **Workaround:** renamed the Studio draft specs to the `spec_name()` form and updated `spec_path` in the four Studio slice records (content and SHA unchanged).
+- **Suggestion:** pick one rule.
+  - Studio could enforce `spec_name()` itself, or
+  - dispatch could reuse the Studio file name, or
+  - the duplicate check could ignore a sibling with the same slice ID and the same spec SHA-256.
+
+### 8. Intake reports already-imported folders as "not accepted"
+- **What:** after `product import`, every later `pull` lists each imported slice under "Not accepted, never built: … already taken in from its import". It reads like a failure.
+- **Suggestion:** list these as "already taken in (LOCAL-00N)" or leave them out.
+
+## Grooming and planning
+
+### 9. The contract engineer can't be started from inside the intent skill's sub-agent
+- **What:** the `plan` step's worker reported "no way to start a separate contract-engineer agent here" and wrote contracts and plan itself. This happened on both tickets.
+- **Suggestion:** have `RUN next` name `mach-contract-engineer` as the `agent_type` for `plan`, so the supervisor starts it directly, not nested.
+
+### 10. A plan's test command can disagree with the build station's
+- **What:**
+  - The plan said the suite was `make test e2e`.
+  - `build.py start` recorded `make test`, picked up by the audit from the Makefile, and ignored the plan.
+  - The test-first task for a Playwright test could then never be seen failing.
+  - The recorded `test_cmd` can't be changed after start.
+- **Workaround:** made the project's `make test` include e2e, then merged the integration branch into the cell so the recorded command ran it. No replan was needed.
+- **Suggestion:** at `start`, warn or refuse when the plan's declared test command differs from the one recorded. Or let a person change `test_cmd` on a started cell.
+
+## Build station
+
+### 11. Fresh cells have no installed dependencies, and the error blames the plan
+- **What:** every new worktree lacks `node_modules`, so the baseline run fails with `vitest: not found` (exit 127). The station's message suggested re-planning or abandoning the ticket.
+- **Workaround:** a person runs `make setup` in each new cell.
+- **Suggestion:** add an optional `build.commands.setup`, run once when a cell is created or before the baseline. Diagnose exit 127 ("command not found") as an environment problem, not a grooming problem.
+
+### 12. Builders can't install a dependency their plan adds
+- **What:** a plan task added `ajv@8.17.1` as a devDependency (with a proposed ADR). The builder may only run `BUILD` commands, so it stopped and asked a person to run `npm install`.
+- **Suggestion:** let the build station install exactly the dependencies the plan declares (pinned), recorded for the security reviewer like other dependency changes.
+
+### 13. Formatting can't be fixed inside the station (happened on 2 of 2 tickets)
+- **What:**
+  - Per-task `red`/`green` gates run the tests but not the formatter.
+  - `finish` runs `make lint` (ruff format check, Prettier check) and refused on formatting of committed test files.
+  - The builder can't amend done tasks, `add-task` works only in a revision round, and `finish` refuses uncommitted changes.
+  - So no in-station path existed.
+- **Workaround:** the owner approved a standing rule. When the formatter is the only failing check, a person commits its output, labelled formatting-only.
+- **Suggestion:** run the formatter check (or auto-format) at each `red`/`green`. Or allow one `[style]` commit at `finish` that the station checks is formatter-only.
+
+### 14. A mistaken requirement ID in a revision task's text can't be removed
+- **What:** a builder typed "(FR-04, INV-05)" into a revision task, but INV-05 doesn't exist. `red` required every ID in the task text to appear in the test, and there was no way to edit the task text. A wrong trace ended up in a test docstring.
+- **Suggestion:** validate IDs in `add-task` against `spec.json`, or allow correcting a pending task's text.
+
+## Review and ADRs
+
+### 15. A Medium-risk ticket's proposed ADR can't be accepted after it's built
+- **What:** `cell.py adr-accept LOCAL-002 --adr ADR-0011` refused with "accepted after its plan is checked and before it is built; LOCAL-002 is 'built'". Medium-risk builds don't wait for acceptance, so by the time the owner decides, the ticket is usually built.
+- **Workaround:** let it land as proposed, then accept on the integration branch with `run.py adr accept`.
+- **Suggestion:** allow `adr-accept` on the ticket branch until merge, for tickets whose builds didn't wait on it.
+
+## Cloud and ephemeral environments
+
+### 16. Important records live in git-ignored folders that a cloud container loses
+- **What:** Studio drafts (`.factory/studio/`), tickets, the intake ledger and archives (`.factory/archive/*.tar.gz`, `runs.jsonl`) are all git-ignored. In a reclaimed cloud container they're gone.
+- **Workaround:** committed the ready folders (`product/ready/`) and a script that recreates the Studio drafts.
+- **Suggestion:** add a documented "ephemeral machine" mode that commits archives and run records, or a `records.publish_command` recipe for that case.
