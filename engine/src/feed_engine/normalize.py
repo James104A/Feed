@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from time import struct_time
@@ -70,7 +71,8 @@ def normalize_source(source: Source, data: bytes) -> list[Item]:
     Entries with no title, no http(s) link or no publish time are left out. Raises `SourceUnreadable`
     when `data` is not a readable RSS or Atom feed.
     """
-    parsed = feedparser.parse(data)
+    # A stream, never the bytes themselves: feedparser opens a bytes argument as a local file path first.
+    parsed = feedparser.parse(io.BytesIO(data))
     if not parsed.get("version"):
         raise SourceUnreadable("The source did not return a readable RSS or Atom feed")
     source_name = to_plain_text(parsed.feed.get("title") or "", MAX_SOURCE_NAME_CHARS) or source.id
