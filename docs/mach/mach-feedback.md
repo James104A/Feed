@@ -122,3 +122,8 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 
 ### 18. Headless grooming can't start the contract engineer either
 - **What:** like item 9, the headless intent worker wrote contracts and plan itself, because it couldn't start `mach-contract-engineer`. Starting the contract engineer directly from the supervisor (as the agent type for the `plan` step) worked as a workaround for the next tickets.
+
+### 19. Parallel tickets collide on shared local resources (a fixed test-server port)
+- **What:** with 3 tickets building at once, two cells ran the Playwright suite at the same time. Both previews used port 4173, so one baseline failed with "port already used". The station read it as a grooming problem and suggested re-planning.
+- **Workaround:** changed the project's Playwright config so each checkout gets its own port, derived from a hash of the working directory.
+- **Suggestion:** have `audit` warn about fixed ports or shared temp paths in test configs when `factory.max_parallel` > 1. Expose the cell index as an environment variable (for example `MACH_CELL_INDEX`) that projects can use to pick ports.
