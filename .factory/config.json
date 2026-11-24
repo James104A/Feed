@@ -18,15 +18,34 @@
     "max_loops": 3,
     "nit_cap": 5,
     "security_exception_by": [],
-    "high": { "approvals": 3, "reviewers": 3, "human_approval": true },
-    "medium": { "approvals": 2, "reviewers": 3, "human_approval": false },
-    "low": { "approvals": 1, "reviewers": 1, "human_approval": false }
+    "high": {
+      "approvals": 3,
+      "reviewers": 3,
+      "human_approval": true
+    },
+    "medium": {
+      "approvals": 2,
+      "reviewers": 3,
+      "human_approval": false
+    },
+    "low": {
+      "approvals": 1,
+      "reviewers": 1,
+      "human_approval": false
+    }
   },
   "security": {
-    "scan": { "enabled": true }
+    "scan": {
+      "enabled": true
+    }
   },
   "intent": {
-    "small_change": { "requirements": 3, "scenarios": 4, "questions": 5, "changed_shipped_rules": 1 }
+    "small_change": {
+      "requirements": 3,
+      "scenarios": 4,
+      "questions": 5,
+      "changed_shipped_rules": 1
+    }
   },
   "verify": {
     "neighbours": 2
@@ -41,8 +60,14 @@
   "merge": {
     "mode": "auto",
     "method": "local",
-    "auto": { "low": true, "medium": true, "high": true },
-    "pr": { "inline_findings": true },
+    "auto": {
+      "low": true,
+      "medium": true,
+      "high": true
+    },
+    "pr": {
+      "inline_findings": true
+    },
     "revalidate_overlap": true
   },
   "records": {
@@ -56,9 +81,34 @@
       "window": 30,
       "min_sample": 20,
       "recent": 8,
-      "measures": ["average_rounds", "first_pass_rate", "escalation_rate", "abandonment_rate", "tests_failing_first_share", "deviations_per_ticket"],
-      "rules": { "1": 2, "2": 2, "3": 3, "4": 3 },
-      "tiers": { "1": ["record"], "2": ["record", "say"], "3": ["record", "say", "observe-pass"] }
+      "measures": [
+        "average_rounds",
+        "first_pass_rate",
+        "escalation_rate",
+        "abandonment_rate",
+        "tests_failing_first_share",
+        "deviations_per_ticket"
+      ],
+      "rules": {
+        "1": 2,
+        "2": 2,
+        "3": 3,
+        "4": 3
+      },
+      "tiers": {
+        "1": [
+          "record"
+        ],
+        "2": [
+          "record",
+          "say"
+        ],
+        "3": [
+          "record",
+          "say",
+          "observe-pass"
+        ]
+      }
     }
   },
   "report": {
@@ -68,7 +118,14 @@
   "adr": {
     "dir": "docs/adr",
     "landing": "pull-request",
-    "required_topics": ["language", "framework", "storage", "testing", "deployment", "coding-standards"]
+    "required_topics": [
+      "language",
+      "framework",
+      "storage",
+      "testing",
+      "deployment",
+      "coding-standards"
+    ]
   },
   "policies": {
     "dir": "policies",
@@ -76,7 +133,8 @@
   },
   "factory": {
     "max_parallel": 3,
-    "max_parallel_high": 1
+    "max_parallel_high": 1,
+    "integration_branch": "claude/magical-wright-tqv6w8"
   },
   "git": {
     "auto_commit": true
