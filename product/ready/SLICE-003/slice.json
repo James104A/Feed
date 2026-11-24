@@ -1,0 +1,15 @@
+{
+  "dependencies": [
+    "SLICE-002"
+  ],
+  "epic": {
+    "epic_id": "EPIC-001",
+    "title": "A live feed on my phone"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-003",
+  "spec_sha256": "bd29bb56c203456ac2a6d2f7141d6f05d870fe0eb21fc96b8fe94425b666c38b",
+  "title": "Feed installs on my home screen like an app",
+  "why_sha256": "76023466d9779fb3ed2fac102e524677d5121d40838e8266845a120cb5df2576"
+}

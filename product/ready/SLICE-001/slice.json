@@ -1,0 +1,13 @@
+{
+  "dependencies": [],
+  "epic": {
+    "epic_id": "EPIC-001",
+    "title": "A live feed on my phone"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-001",
+  "spec_sha256": "30aaee4f07a4d9094d998c6ff97925eec4e288a181bbe2f845721e7c41f30d0b",
+  "title": "Recent items from my sources become one feed file",
+  "why_sha256": "d379f65d7af78a53174858072c8c6553e3d5393da0f0e791b9e79f4f4393f2fa"
+}

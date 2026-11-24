@@ -1,0 +1,16 @@
+{
+  "dependencies": [
+    "SLICE-001",
+    "SLICE-002"
+  ],
+  "epic": {
+    "epic_id": "EPIC-001",
+    "title": "A live feed on my phone"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-004",
+  "spec_sha256": "e820cbd3c49ea09b6b9353de9d29d5a7b7537fa0afd536dbcd54cbe94ec15091",
+  "title": "The feed refreshes and publishes itself",
+  "why_sha256": "df92c91ba85223e52d6e91556963221107ff75b5f3c832d7d2639719af2860b5"
+}
