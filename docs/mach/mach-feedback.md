@@ -143,3 +143,8 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 - **What:** the cloud session's worker restarted twice. Background builders and planners that finished just before were reported only as "completed", with their transcripts cut off before the final message.
 - **Workaround:** read `build.py status` and `run.py next` for each ticket. MACH's own records were complete and correct, which is the design working as intended ("believe the records, not the reports").
 - **Suggestion:** none needed for MACH. One idea: a `run.py status --since <time>` that summarises what each station recorded recently, for catching up after interruptions.
+
+### 22. Web verification depends on the verifier finding a browser route by itself
+- **What:** the station's Python had no `playwright` module. LOCAL-002's and LOCAL-003's verifiers worked around this by driving the project's Node Playwright from a Python driver. LOCAL-005's verifier decided that wasn't allowed and returned INCOMPLETE_EVIDENCE: no browser proof for the card's "+1 sources".
+- **Workaround:** a fresh verifier was told the machine fact (Node Playwright is available) and re-ran.
+- **Suggestion:** have `verify start` report the browser tooling it detected (Python or Node Playwright, browser path) and the sanctioned way to call it. Then every verifier takes the same route.
