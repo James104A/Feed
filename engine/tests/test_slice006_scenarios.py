@@ -243,3 +243,28 @@ def test_ac06_usage_is_recorded_every_refresh(rss: Callable[..., bytes], fake_fe
     assert state.budget.items_scored == 35
     assert (state.budget.input_tokens, state.budget.output_tokens) == (17_000, 4_000)
     assert state.budget.est_usd == pytest.approx(0.001 + cost)
+
+
+def test_ac07_a_bad_result_for_one_item_does_not_stop_the_others(
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[..., Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-07: with no result for 1 of 3 items, 2 show reasons and the third its teaser (FR-05)."""
+    titles = ["First item", "Second item", "Third item"]
+    judge = StandInJudge({"First item": (80, "First reason"), "Third item": (60, "Third reason")})
+
+    feed = run_refresh(
+        CONFIG,
+        fake_fetcher({BLOG.id: blog_feed(rss, titles)}),
+        NOW,
+        judging=Judging(judge=judge, interests=INTERESTS, state=empty_state()),
+    )
+
+    assert_valid_feed(feed)
+    by_title = {item["title"]: item for item in feed["items"]}
+    assert by_title["First item"]["why"] == "First reason"
+    assert by_title["Third item"]["why"] == "Third reason"
+    assert "why" not in by_title["Second item"]
+    assert by_title["Second item"]["summary"] == "Teaser for Second item."
+    assert feed["status"]["ai"] == "on"
