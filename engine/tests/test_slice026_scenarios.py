@@ -393,3 +393,42 @@ def test_ac11_the_documented_module_start_gives_the_same_summary_and_feed_file(
     assert result.returncode == 0
     assert result.stdout == expected_summary
     assert out.read_bytes() == expected_bytes
+
+
+def test_ac08_upper_and_mixed_case_schemes_are_written_in_lower_case(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rss: Callable[..., bytes],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-08 (FR-05, INV-04): "HTTP://" and "Https://" links are kept with a lower-case scheme."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "36", "60")
+    now = datetime.fromisoformat(NOW)
+    entries = [
+        {
+            "title": title,
+            "link": link,
+            "published": now - timedelta(hours=hours),
+            "description": "Teaser.",
+        }
+        for title, link, hours in [
+            ("Upper case", "HTTP://example.com/a", 1),
+            ("Mixed case", "Https://example.com/b", 2),
+        ]
+    ]
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", entries))
+    out = tmp_path / "feed.json"
+
+    exit_code = main(
+        ["refresh", "--config", "feeds.yaml", "--sample-feeds", str(samples), "--out", str(out), "--now", NOW]
+    )
+
+    capsys.readouterr()
+    feed = json.loads(out.read_text(encoding="utf-8"))
+    assert exit_code == 0
+    assert [item["url"] for item in feed["items"]] == ["http://example.com/a", "https://example.com/b"]
+    assert_valid_feed(feed)
