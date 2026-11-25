@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -12,10 +13,14 @@ from feed_engine import __version__
 from feed_engine.build import write_feed
 from feed_engine.config import ConfigError, load_config
 from feed_engine.fetch import Fetcher, HttpFetcher, SampleFeedFetcher
-from feed_engine.refresh import run_refresh
+from feed_engine.refresh import Judging, run_refresh
+from feed_engine.score import make_judge
+from feed_engine.state import load_state, prune, save_state
 from feed_engine.text import one_line
 
 EXIT_REFUSED = 2
+INTERESTS_FILE = "interests.md"
+STATE_FILE = Path("state") / "items.json"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -44,6 +49,14 @@ def _parse_now(value: str | None) -> datetime:
     return parsed.astimezone(UTC)
 
 
+def _read_interests(path: Path) -> str | None:
+    """Return the reader's interests text, or None when the file cannot be read."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return None
+
+
 def _refuse(reason: str) -> int:
     print(one_line(reason), file=sys.stderr)
     return EXIT_REFUSED
@@ -56,11 +69,20 @@ def _refresh(args: argparse.Namespace) -> int:
     except (ValueError, ConfigError) as error:
         return _refuse(str(error))
     fetcher: Fetcher = HttpFetcher() if args.sample_feeds is None else SampleFeedFetcher(args.sample_feeds)
-    feed = run_refresh(config, fetcher, now)
+    interests = _read_interests(args.config.parent / INTERESTS_FILE)
+    judge = None if interests is None else make_judge(os.environ.get("ANTHROPIC_API_KEY"), config.ai.model)
+    state_path = args.config.parent / STATE_FILE
+    state = prune(load_state(state_path), now)
+    judging = Judging(judge=judge, interests=interests or "", state=state)
+    feed = run_refresh(config, fetcher, now, judging=judging)
     try:
         write_feed(feed, args.out)
     except OSError as error:
         return _refuse(f"Cannot write the feed file {args.out}: {error.strerror or error}")
+    try:
+        save_state(state, state_path)
+    except OSError as error:
+        print(one_line(f"Cannot write the state file {state_path}: {error.strerror or error}"), file=sys.stderr)
     summary = {
         "path": str(args.out),
         "generated_at": feed["generated_at"],
