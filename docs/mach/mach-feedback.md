@@ -88,13 +88,14 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 - **What:** a plan task added `ajv@8.17.1` as a devDependency (with a proposed ADR). The builder may only run `BUILD` commands, so it stopped and asked a person to run `npm install`.
 - **Suggestion:** let the build station install exactly the dependencies the plan declares (pinned), recorded for the security reviewer like other dependency changes.
 
-### 13. Formatting can't be fixed inside the station (happened on 2 of 2 tickets)
+### 13. Formatting and lint can't be fixed inside the station (happened on 3 of 3 tickets)
 - **What:**
   - Per-task `red`/`green` gates run the tests but not the formatter.
   - `finish` runs `make lint` (ruff format check, Prettier check) and refused on formatting of committed test files.
   - The builder can't amend done tasks, `add-task` works only in a revision round, and `finish` refuses uncommitted changes.
   - So no in-station path existed.
 - **Workaround:** the owner approved a standing rule. When the formatter is the only failing check, a person commits its output, labelled formatting-only.
+- **Also:** LOCAL-017 hit the same wall with ruff E501 (line too long) in two committed tests. The formatter can't fix that, so the owner extended the standing rule to layout-only line wrapping.
 - **Suggestion:** run the formatter check (or auto-format) at each `red`/`green`. Or allow one `[style]` commit at `finish` that the station checks is formatter-only.
 
 ### 14. A mistaken requirement ID in a revision task's text can't be removed
@@ -122,3 +123,8 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 
 ### 18. Headless grooming can't start the contract engineer either
 - **What:** like item 9, the headless intent worker wrote contracts and plan itself, because it couldn't start `mach-contract-engineer`. Starting the contract engineer directly from the supervisor (as the agent type for the `plan` step) worked as a workaround for the next tickets.
+
+### 19. Parallel tickets collide on shared local resources (a fixed test-server port)
+- **What:** with 3 tickets building at once, two cells ran the Playwright suite at the same time. Both previews used port 4173, so one baseline failed with "port already used". The station read it as a grooming problem and suggested re-planning.
+- **Workaround:** changed the project's Playwright config so each checkout gets its own port, derived from a hash of the working directory.
+- **Suggestion:** have `audit` warn about fixed ports or shared temp paths in test configs when `factory.max_parallel` > 1. Expose the cell index as an environment variable (for example `MACH_CELL_INDEX`) that projects can use to pick ports.
