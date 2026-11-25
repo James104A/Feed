@@ -19,8 +19,9 @@ from feed_engine.text import to_plain_text
 MAX_TITLE_CHARS = 300
 MAX_SOURCE_NAME_CHARS = 80
 _WEB_SCHEME = re.compile(r"(https?)://", re.IGNORECASE)
-_POINTS = re.compile(r"\bPoints:\s*(\d+)")
-_COMMENTS = re.compile(r"#\s*Comments:\s*(\d+)")
+# At most 9 digits, and no more digits after them: a longer number is unknown, never a crash or a clipped value.
+_POINTS = re.compile(r"\bPoints:\s*(\d{1,9})(?!\d)")
+_COMMENTS = re.compile(r"#\s*Comments:\s*(\d{1,9})(?!\d)")
 _REMOVED_MARKS = frozenset({"[removed]", "[deleted]"})
 _PICTURE_SUFFIXES = (".jpg", ".jpeg", ".png", ".gif", ".gifv", ".webp")
 _PICTURE_HOSTS = frozenset({"i.redd.it", "i.imgur.com"})
