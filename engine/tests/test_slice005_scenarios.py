@@ -161,3 +161,40 @@ def test_ac02_near_identical_headlines_merge_into_the_one_with_more_engagement(
     assert item["source"]["name"] == "Example Sports"
     assert item["engagement"]["score"] == 900
     assert item["also_covered_by"] == ["Example Daily"]
+
+
+def test_ac03_the_same_headline_30_hours_apart_stays_two_items(
+    rss: Builder,
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-03 (FR-02): the same headline 30 hours apart, both inside the window, gives both items."""
+    sports = rss(
+        "Example Sports",
+        [
+            {
+                "title": "Steelers trade for star receiver",
+                "link": "https://sports.example.com/trade",
+                "published": NOW - timedelta(hours=2),
+                "description": "The sports teaser.",
+            }
+        ],
+    )
+    daily = rss(
+        "Example Daily",
+        [
+            {
+                "title": "Steelers trade for star receiver",
+                "link": "https://daily.example.com/steelers-deal",
+                "published": NOW - timedelta(hours=32),
+                "description": "The daily teaser.",
+            }
+        ],
+    )
+    fetcher = fake_fetcher({"example-sports": sports, "example-daily": daily})
+
+    feed = run_refresh(two_sources(), fetcher, NOW)
+
+    assert_valid_feed(feed)
+    assert [item["source"]["name"] for item in feed["items"]] == ["Example Sports", "Example Daily"]
+    assert [item["also_covered_by"] for item in feed["items"]] == [[], []]
