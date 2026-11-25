@@ -17,6 +17,13 @@ FEED_VERSION = 1
 MAX_ERROR_CHARS = 300
 
 
+def _engagement(item: Item) -> dict[str, int | None] | None:
+    """The item's score and comment count, or None when neither is known."""
+    if item.score is None and item.comments is None:
+        return None
+    return {"score": item.score, "comments": item.comments}
+
+
 def build_feed(
     config: Config, now: datetime, items: Sequence[Item], failing: Sequence[tuple[str, str]]
 ) -> dict[str, Any]:
@@ -46,6 +53,8 @@ def build_feed(
                 "summary": item.summary,
                 "paywalled": paywalled[item.source_id],
                 "kind": "link",
+                "also_covered_by": list(item.also_covered_by),
+                "engagement": _engagement(item),
             }
             for item in items
         ],
