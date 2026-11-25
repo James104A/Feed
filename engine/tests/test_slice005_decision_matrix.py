@@ -52,9 +52,7 @@ def config() -> Config:
         max_items=60,
         topics=(Topic(id="nfl", label="NFL"),),
         sources=(
-            Source(
-                id="under-test", url="https://example.com/under-test.xml", topic="nfl", min_score=MINIMUM
-            ),
+            Source(id="under-test", url="https://example.com/under-test.xml", topic="nfl", min_score=MINIMUM),
             Source(id="kept-source", url="https://example.com/kept-source.xml", topic="nfl"),
         ),
     )

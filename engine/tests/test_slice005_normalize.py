@@ -35,7 +35,10 @@ def entry(**fields: object) -> dict[str, object]:
     ids=["plain", "markup"],
 )
 def test_fr03_hacker_news_points_and_comments_are_read(rss: Builder, description: str) -> None:
-    """FR-03, FR-04: "Points: 51" and "# Comments: 7" give score 51 and comments 7; FR-04 compares the score."""
+    """FR-03, FR-04: "Points: 51" and "# Comments: 7" give score 51 and comments 7.
+
+    FR-04 compares the score.
+    """
     (item,) = normalize_source(SOURCE, rss("Example Blog", [entry(description=description)]))
 
     assert item.score == 51
