@@ -21,6 +21,9 @@ type LoadState =
   | { phase: "offline-empty" }
   | { phase: "loaded"; feed: Feed; saved: boolean }
 
+/** FR-04: a return checks for a newer feed only when the last load is more than 10 minutes old. */
+const RECHECK_AFTER_MS = 10 * 60_000
+
 function nextRefreshText(feed: Feed): string | null {
   return feed.next_refresh_at === null ? null : `Next refresh ~${formatClock(new Date(feed.next_refresh_at))}`
 }
@@ -30,14 +33,36 @@ export function FeedPage({ fetchFeedFile, now, isOnline, store }: FeedPageProps)
 
   useEffect(() => {
     let cancelled = false
+    let lastLoad = now().getTime()
+    let checking = false
+
     void openFeed({ fetchFeedFile, store, isOnline, now }).then((result) => {
       if (cancelled) return
       if (result.kind === "failed") setState({ phase: "failed" })
       else if (result.kind === "offline-empty") setState({ phase: "offline-empty" })
       else setState({ phase: "loaded", feed: result.feed, saved: result.kind === "saved" })
     })
+
+    // FR-04: coming back to the front after more than 10 minutes checks for a newer feed. A check
+    // that fails, or a return while offline, leaves the page as it is.
+    function onVisibilityChange() {
+      if (document.visibilityState !== "visible" || checking) return
+      const returnedAt = now().getTime()
+      if (returnedAt - lastLoad <= RECHECK_AFTER_MS || !isOnline()) return
+      checking = true
+      lastLoad = returnedAt
+      void openFeed({ fetchFeedFile, store, isOnline, now }).then((result) => {
+        checking = false
+        if (!cancelled && result.kind === "fresh") {
+          setState({ phase: "loaded", feed: result.feed, saved: false })
+        }
+      })
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange)
+
     return () => {
       cancelled = true
+      document.removeEventListener("visibilitychange", onVisibilityChange)
     }
   }, [fetchFeedFile, store, isOnline, now])
 
