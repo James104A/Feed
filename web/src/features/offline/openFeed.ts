@@ -21,7 +21,12 @@ export interface OpenFeedOptions {
   now: () => Date
 }
 
-export async function openFeed({ fetchFeedFile, store, isOnline, now }: OpenFeedOptions): Promise<OpenResult> {
+export async function openFeed({
+  fetchFeedFile,
+  store,
+  isOnline,
+  now,
+}: OpenFeedOptions): Promise<OpenResult> {
   if (!isOnline()) {
     const saved = store.readSavedFeed()
     return saved === null ? { kind: "offline-empty" } : { kind: "saved", feed: saved.feed }

@@ -5,7 +5,9 @@ import { expect, test } from "@playwright/test"
 // SLICE-003 in a real phone browser, against the built site (ADR-0004).
 
 // AC-01, FR-01, INV-01: the phone reads how Feed describes itself.
-test("AC-01 FR-01 INV-01: the site serves a standalone manifest and both icons as PNG", async ({ request }) => {
+test("AC-01 FR-01 INV-01: the site serves a standalone manifest and both icons as PNG", async ({
+  request,
+}) => {
   const manifestResponse = await request.get("manifest.webmanifest")
   expect(manifestResponse.status()).toBe(200)
   const manifest = (await manifestResponse.json()) as {

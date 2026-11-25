@@ -43,9 +43,7 @@ function pngSize(file: Buffer): { signature: string; width: number; height: numb
 /** Finds the one tag of the given kind whose attribute has the given value, and returns the tag text. */
 function findTag(tagName: string, attribute: string, value: string): string {
   const tags = html.match(new RegExp(`<${tagName}\\b[^>]*>`, "gi")) ?? []
-  const matches = tags.filter((tag) =>
-    new RegExp(`\\b${attribute}\\s*=\\s*["']${value}["']`, "i").test(tag),
-  )
+  const matches = tags.filter((tag) => new RegExp(`\\b${attribute}\\s*=\\s*["']${value}["']`, "i").test(tag))
   expect(matches, `<${tagName} ${attribute}="${value}"> in index.html`).toHaveLength(1)
   return matches[0] as string
 }

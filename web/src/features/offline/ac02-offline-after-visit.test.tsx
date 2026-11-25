@@ -31,9 +31,7 @@ test("the 12-item fixture validates against contracts/feed.schema.json (ADR-0010
 // with no connection shows the same 12 items, in the same order, with the saved-copy note.
 test("AC-02 FR-02 FR-03: after one online visit, the same 12 cards appear offline with the saved-copy note", async () => {
   const store = createFeedStore(localStorage)
-  const onlineFetch = vi.fn(() =>
-    Promise.resolve(new Response(JSON.stringify(ac02Fixture), { status: 200 })),
-  )
+  const onlineFetch = vi.fn(() => Promise.resolve(new Response(JSON.stringify(ac02Fixture), { status: 200 })))
 
   const first = render(
     <App fetchFeedFile={onlineFetch} isOnline={() => true} store={store} now={() => NOW} />,

@@ -20,7 +20,10 @@ export function shellUrls(html: string, scopeUrl: string): string[] {
 }
 
 /** What the worker does with a request: answer the page, answer a shell file, or leave it to the network. */
-export function requestKind(request: Pick<Request, "url" | "method" | "mode">, scopeUrl: string): RequestKind {
+export function requestKind(
+  request: Pick<Request, "url" | "method" | "mode">,
+  scopeUrl: string,
+): RequestKind {
   if (request.method !== "GET") return "passthrough"
   const url = new URL(request.url)
   const scope = new URL(scopeUrl)

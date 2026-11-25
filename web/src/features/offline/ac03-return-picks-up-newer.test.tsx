@@ -43,12 +43,7 @@ afterEach(() => {
 async function openAtNine() {
   const store = createFeedStore(localStorage)
   const view = render(
-    <App
-      fetchFeedFile={fetchFeedFile}
-      isOnline={() => online}
-      store={store}
-      now={() => clock}
-    />,
+    <App fetchFeedFile={fetchFeedFile} isOnline={() => online} store={store} now={() => clock} />,
   )
   await waitFor(() => expect(screen.getByText("Nine o'clock story")).toBeInTheDocument())
   expect(fetchFeedFile).toHaveBeenCalledTimes(1)
