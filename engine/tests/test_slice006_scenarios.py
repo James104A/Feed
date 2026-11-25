@@ -219,3 +219,27 @@ def test_ac05_paywalled_items_are_judged_from_the_teaser_only(
     assert judge.batches == [
         [{"id": item_id, "title": "Steelers sign a new kicker", "teaser": "A short teaser."}]
     ]
+
+
+def test_ac06_usage_is_recorded_every_refresh(rss: Callable[..., bytes], fake_fetcher: Callable[..., Any]) -> None:
+    """AC-06: 25 judged items record their tokens and estimated cost, and add to the day's budget (FR-04)."""
+    titles = [f"New item {number}" for number in range(25)]
+    judge = StandInJudge({title: (50, "Worth a look") for title in titles}, input_tokens=12_000, output_tokens=3_000)
+    state = empty_state()
+    state.budget = Budget(date=NOW.date(), items_scored=10, input_tokens=5_000, output_tokens=1_000, est_usd=0.001)
+    cost = 12_000 * 0.10 / 1e6 + 3_000 * 0.50 / 1e6
+
+    run_refresh(
+        CONFIG,
+        fake_fetcher({BLOG.id: blog_feed(rss, titles)}),
+        NOW,
+        judging=Judging(judge=judge, interests=INTERESTS, state=state),
+    )
+
+    last = state.last_refresh
+    assert last is not None
+    assert (last.items_judged, last.input_tokens, last.output_tokens) == (25, 12_000, 3_000)
+    assert last.est_usd == pytest.approx(cost)
+    assert state.budget.items_scored == 35
+    assert (state.budget.input_tokens, state.budget.output_tokens) == (17_000, 4_000)
+    assert state.budget.est_usd == pytest.approx(0.001 + cost)
