@@ -230,3 +230,45 @@ def test_ac04_a_post_below_the_source_minimum_score_is_dropped(
 
     assert_valid_feed(feed)
     assert [item["title"] for item in feed["items"]] == ["High scoring post about draft picks"]
+
+
+def test_ac05_removed_and_picture_only_posts_are_dropped(
+    rss: Builder,
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-05 (FR-05): a "[removed]" post and a post linking a picture are dropped; the ordinary post stays."""
+    news = rss(
+        "Example News",
+        [
+            {
+                "title": "[removed]",
+                "link": "https://example.com/gone",
+                "published": NOW - timedelta(hours=1),
+                "description": "A short teaser.",
+            },
+            {
+                "title": "Cat on a couch",
+                "link": "https://i.redd.it/cat.jpg",
+                "published": NOW - timedelta(hours=2),
+                "description": "A short teaser.",
+            },
+            {
+                "title": "Ordinary post about draft picks",
+                "link": "https://example.com/draft",
+                "published": NOW - timedelta(hours=3),
+                "description": "A short teaser.",
+            },
+        ],
+    )
+    config = Config(
+        window_hours=36,
+        max_items=60,
+        topics=(Topic(id="nfl", label="NFL"),),
+        sources=(Source(id="example-news", url="https://example.com/example-news.xml", topic="nfl"),),
+    )
+
+    feed = run_refresh(config, fake_fetcher({"example-news": news}), NOW)
+
+    assert_valid_feed(feed)
+    assert [item["title"] for item in feed["items"]] == ["Ordinary post about draft picks"]
