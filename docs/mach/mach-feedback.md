@@ -121,6 +121,11 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 - **Workaround:** ran `make setup` in the main checkout, then re-ran the audit (Gold again).
 - **Suggestion:** after a merge that changes a manifest or lockfile, have the merge station (or the audit) run the configured setup command before judging the repository. At least say "dependencies changed since install" instead of "the build fails".
 
+### 18a. Starting `mach-contract-engineer` directly gives inconsistent results
+- **What:** started as an agent type with the routing sheet's plan prompt (`/mach-intent LOCAL-00N`), it planned LOCAL-003 and LOCAL-004 fine. For LOCAL-005 it refused, saying its prompt lacked the brief path, the cell JSON, the plan template and `cell.py` (inputs only the intent skill supplies).
+- **Workaround:** a general sub-agent on the planning model with the routing sheet's prompt, as the run skill says.
+- **Suggestion:** have `RUN next` print the full contract-engineer prompt (with those four inputs) for the `plan` step, together with `agent_type: mach-contract-engineer`. Then the supervisor can start it directly and the result is the same every time.
+
 ### 18. Headless grooming can't start the contract engineer either
 - **What:** like item 9, the headless intent worker wrote contracts and plan itself, because it couldn't start `mach-contract-engineer`. Starting the contract engineer directly from the supervisor (as the agent type for the `plan` step) worked as a workaround for the next tickets.
 
