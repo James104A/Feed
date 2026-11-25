@@ -56,7 +56,10 @@ def _refresh(args: argparse.Namespace) -> int:
         return _refuse(str(error))
     fetcher: Fetcher = HttpFetcher() if args.sample_feeds is None else SampleFeedFetcher(args.sample_feeds)
     feed = run_refresh(config, fetcher, now)
-    write_feed(feed, args.out)
+    try:
+        write_feed(feed, args.out)
+    except OSError as error:
+        return _refuse(f"Cannot write the feed file {args.out}: {error.strerror or error}")
     summary = {
         "path": str(args.out),
         "generated_at": feed["generated_at"],
