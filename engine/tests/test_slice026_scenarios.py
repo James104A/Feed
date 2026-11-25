@@ -317,3 +317,36 @@ def test_ac07_a_source_of_exactly_5_mb_is_read_in_full(
     assert exit_code == 0
     assert [item["title"] for item in feed["items"]] == ["One hour old"]
     assert feed["status"]["sources_failing"] == []
+
+
+def test_ac10_an_output_folder_that_is_a_file_is_refused_in_one_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-10 (FR-06, INV-05, INV-06): `out/feed.json` with `out` a file is refused; `out` is unchanged."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "36", "60")
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    blocker = tmp_path / "out"
+    blocker.write_bytes(b"not a folder\n")
+
+    exit_code = main(
+        [
+            "refresh",
+            "--config",
+            "feeds.yaml",
+            "--sample-feeds",
+            str(samples),
+            "--out",
+            "out/feed.json",
+            "--now",
+            NOW,
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert captured.err.startswith("Cannot write the feed file out/feed.json: ")
+    assert len(captured.err.splitlines()) == 1
+    assert captured.out == ""
+    assert blocker.read_bytes() == b"not a folder\n"
