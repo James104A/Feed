@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import httpx
 import pytest
 
 from feed_engine.config import Source
-from feed_engine.fetch import FetchError, HttpFetcher
+from feed_engine.fetch import FetchError, HttpFetcher, SampleFeedFetcher
 
 SOURCE = Source(id="example-blog", url="https://example.com/feed.xml", topic="ai", paywalled=False)
 CAP = 5_000_000
@@ -71,3 +72,20 @@ def test_fr04_inv03_a_declared_length_above_the_cap_is_refused_before_the_body_i
 
     assert str(error.value) == "The source sent more than 5 MB"
     assert body.served == 0
+
+
+def test_fr04_inv03_a_sample_of_exactly_5_000_000_bytes_is_returned_whole(tmp_path: Path) -> None:
+    """FR-04, INV-03: a sample feed of exactly 5,000,000 bytes is read in full."""
+    (tmp_path / "example-blog.xml").write_bytes(b"x" * CAP)
+
+    assert len(SampleFeedFetcher(tmp_path).fetch(SOURCE)) == CAP
+
+
+def test_fr04_inv03_a_sample_of_5_000_001_bytes_is_refused(tmp_path: Path) -> None:
+    """FR-04, INV-03: a sample feed one byte over the cap is refused with the fixed reason."""
+    (tmp_path / "example-blog.xml").write_bytes(b"x" * (CAP + 1))
+
+    with pytest.raises(FetchError) as error:
+        SampleFeedFetcher(tmp_path).fetch(SOURCE)
+
+    assert str(error.value) == "The source sent more than 5 MB"
