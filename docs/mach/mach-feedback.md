@@ -133,3 +133,18 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 - **What:** with 3 tickets building at once, two cells ran the Playwright suite at the same time. Both previews used port 4173, so one baseline failed with "port already used". The station read it as a grooming problem and suggested re-planning.
 - **Workaround:** changed the project's Playwright config so each checkout gets its own port, derived from a hash of the working directory.
 - **Suggestion:** have `audit` warn about fixed ports or shared temp paths in test configs when `factory.max_parallel` > 1. Expose the cell index as an environment variable (for example `MACH_CELL_INDEX`) that projects can use to pick ports.
+
+### 20. Missing type stubs block `finish`, and the builder can't add the config fix
+- **What:** LOCAL-004 imported `jsonschema` in engine code for the first time. `mypy --strict` failed ("Library stubs not installed"). The builder had no way to change `engine/pyproject.toml` after its tasks were done, the same trap as item 13.
+- **Workaround:** with the owner's approval, a person extended the existing `[[tool.mypy.overrides]] ignore_missing_imports` entry to cover `jsonschema`.
+- **Suggestion:** when a plan adds a first import of a library, have the contract engineer add the type-checker setting or stub dependency as a plan task. Better still, run lint and type checks per task (see item 13).
+
+### 21. A worker restart loses sub-agents' final reports, and the cell state is the only truth
+- **What:** the cloud session's worker restarted twice. Background builders and planners that finished just before were reported only as "completed", with their transcripts cut off before the final message.
+- **Workaround:** read `build.py status` and `run.py next` for each ticket. MACH's own records were complete and correct, which is the design working as intended ("believe the records, not the reports").
+- **Suggestion:** none needed for MACH. One idea: a `run.py status --since <time>` that summarises what each station recorded recently, for catching up after interruptions.
+
+### 22. Web verification depends on the verifier finding a browser route by itself
+- **What:** the station's Python had no `playwright` module. LOCAL-002's and LOCAL-003's verifiers worked around this by driving the project's Node Playwright from a Python driver. LOCAL-005's verifier decided that wasn't allowed and returned INCOMPLETE_EVIDENCE: no browser proof for the card's "+1 sources".
+- **Workaround:** a fresh verifier was told the machine fact (Node Playwright is available) and re-ran.
+- **Suggestion:** have `verify start` report the browser tooling it detected (Python or Node Playwright, browser path) and the sanctioned way to call it. Then every verifier takes the same route.
