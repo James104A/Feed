@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -350,3 +352,44 @@ def test_ac10_an_output_folder_that_is_a_file_is_refused_in_one_line(
     assert len(captured.err.splitlines()) == 1
     assert captured.out == ""
     assert blocker.read_bytes() == b"not a folder\n"
+
+
+def test_ac11_the_documented_module_start_gives_the_same_summary_and_feed_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rss: Callable[..., bytes],
+) -> None:
+    """AC-11 (FR-07): `python -m feed_engine refresh` prints the same summary and writes the same bytes."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "36", "60")
+    now = datetime.fromisoformat(NOW)
+    entry = {
+        "title": "One hour old",
+        "link": "https://example.com/one-hour",
+        "published": now - timedelta(hours=1),
+        "description": "Teaser.",
+    }
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", [entry]))
+    arguments = ["refresh", "--config", "feeds.yaml", "--sample-feeds", "samples", "--out", "feed.json"]
+    arguments += ["--now", NOW]
+    out = tmp_path / "feed.json"
+
+    assert main(arguments) == 0
+    expected_summary = capsys.readouterr().out
+    expected_bytes = out.read_bytes()
+    out.unlink()
+
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-m", "feed_engine", *arguments],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0
+    assert result.stdout == expected_summary
+    assert out.read_bytes() == expected_bytes
