@@ -1,4 +1,7 @@
-"""A link's scheme is lower-cased when it is http or https, and nothing else about the link changes (SLICE-026)."""
+"""A link's scheme is lower-cased when it is http or https.
+
+Nothing else about the link changes (SLICE-026).
+"""
 
 from __future__ import annotations
 

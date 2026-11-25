@@ -49,7 +49,8 @@ def test_fr01_inv02_inv05_window_hours_outside_1_to_168_is_refused_in_one_line(
         load_config(path)
 
     assert str(error.value) == (
-        f"The source list {path} is not usable: window_hours must be a whole number from 1 to 168, not {shown}"
+        f"The source list {path} is not usable: "
+        f"window_hours must be a whole number from 1 to 168, not {shown}"
     )
 
 
