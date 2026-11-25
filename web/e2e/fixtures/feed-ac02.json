@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "generated_at": "2026-11-24T19:00:00Z",
+  "next_refresh_at": "2026-11-25T12:00:00Z",
+  "status": {
+    "item_count": 12,
+    "source_count": 3,
+    "sources_failing": [],
+    "ai": "off"
+  },
+  "topics": [
+    { "id": "nfl", "label": "NFL" },
+    { "id": "tech", "label": "Tech" },
+    { "id": "news", "label": "News" }
+  ],
+  "items": [
+    {
+      "id": "bbbbbbbbbbbbbb01",
+      "title": "Offline story number 1: Steelers sign a new kicker",
+      "url": "https://example.com/offline-01",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T18:50:00Z",
+      "summary": "Pittsburgh added a kicker on a one-year deal.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "bbbbbbbbbbbbbb02",
+      "title": "Offline story number 2: A new phone chip promises a full day of battery",
+      "url": "https://example.com/offline-02",
+      "source": { "id": "example-tech", "name": "Example Tech" },
+      "topic": "tech",
+      "published_at": "2026-11-24T18:40:00Z",
+      "summary": "The chip trades a little speed for a lot of battery life.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "bbbbbbbbbbbbbb03",
+      "title": "Offline story number 3: City council approves the new bus lanes",
+      "url": "https://example.com/offline-03",
+      "source": { "id": "example-news", "name": "Example News" },
+      "topic": "news",
+      "published_at": "2026-11-24T18:30:00Z",
+      "summary": "The vote was seven to two after a long public hearing.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "bbbbbbbbbbbbbb04",
+      "title": "Offline story number 4: Quarterback questionable for Sunday",
+      "url": "https://example.com/offline-04",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T18:20:00Z",
+      "summary": "A sore shoulder kept him out of practice on Wednesday.",
+      "paywalled": true,
+      "kind": "link"
+    },
+    {
+      "id": "bbbbbbbbbbbbbb05",
+      "title": "Offline story number 5: Browser update closes a long-standing bug",
+      "url": "https://example.com/offline-05",
+      "source": { "id": "example-tech", "name": "Example Tech" },
+      "topic": "tech",
+      "published_at": "2026-11-24T18:10:00Z",
+      "summary": "The fix lands in the stable channel this week.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "bbbbbbbbbbbbbb06",
+      "title": "Offline story number 6: Harbour bridge reopens after repairs",
+      "url": "https://example.com/offline-06",
+      "source": { "id": "example-news", "name": "Example News" },
+      "topic": "news",
+      "published_at": "2026-11-24T18:00:00Z",
+      "summary": "Drivers can use all four lanes again from this morning.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "bbbbbbbbbbbbbb07",
+      "title": "Offline story number 7: Rookie running back breaks a team record",
+      "url": "https://example.com/offline-07",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T17:40:00Z",
+      "summary": "He gained 190 yards in his third start.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "bbbbbbbbbbbbbb08",
+      "title": "Offline story number 8: Open-source database adds a faster index",
+      "url": "https://example.com/offline-08",
+      "source": { "id": "example-tech", "name": "Example Tech" },
+      "topic": "tech",
+      "published_at": "2026-11-24T17:20:00Z",
+      "summary": "Early tests show lookups running twice as fast.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "bbbbbbbbbbbbbb09",
+      "title": "Offline story number 9: Library extends its weekend opening hours",
+      "url": "https://example.com/offline-09",
+      "source": { "id": "example-news", "name": "Example News" },
+      "topic": "news",
+      "published_at": "2026-11-24T17:00:00Z",
+      "summary": "The change starts next month and is paid for by a local grant.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "bbbbbbbbbbbbbb0a",
+      "title": "Offline story number 10: Coach praises the defence after a close win",
+      "url": "https://example.com/offline-10",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T16:30:00Z",
+      "summary": "Three late stops sealed the result.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "bbbbbbbbbbbbbb0b",
+      "title": "Offline story number 11: Maker of a popular note app changes its pricing",
+      "url": "https://example.com/offline-11",
+      "source": { "id": "example-tech", "name": "Example Tech" },
+      "topic": "tech",
+      "published_at": "2026-11-24T16:00:00Z",
+      "summary": "Free accounts keep their notes but lose sync across devices.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "bbbbbbbbbbbbbb0c",
+      "title": "Offline story number 12: Farmers market moves indoors for the winter",
+      "url": "https://example.com/offline-12",
+      "source": { "id": "example-news", "name": "Example News" },
+      "topic": "news",
+      "published_at": "2026-11-24T15:30:00Z",
+      "summary": "The new hall has parking and opens at eight.",
+      "paywalled": false,
+      "kind": "link"
+    }
+  ]
+}
