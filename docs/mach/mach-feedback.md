@@ -148,3 +148,18 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 - **What:** the station's Python had no `playwright` module. LOCAL-002's and LOCAL-003's verifiers worked around this by driving the project's Node Playwright from a Python driver. LOCAL-005's verifier decided that wasn't allowed and returned INCOMPLETE_EVIDENCE: no browser proof for the card's "+1 sources".
 - **Workaround:** a fresh verifier was told the machine fact (Node Playwright is available) and re-ran.
 - **Suggestion:** have `verify start` report the browser tooling it detected (Python or Node Playwright, browser path) and the sanctioned way to call it. Then every verifier takes the same route.
+
+### 23. Scenarios that only the live platform can show can't pass verify, and fixing the spec costs a full rebuild
+- **What:** SLICE-004's AC-05 ("refreshes never overlap") and AC-07 ("checks run without secrets") describe how GitHub Actions behaves. The verifier proved the other 12 items but couldn't prove these two before deployment, so the result was INCOMPLETE_EVIDENCE. Re-verifying would just loop.
+- **Workaround:**
+  1. The owner reworded both as checks of the published settings.
+  2. Studio `slice reopen` and `slice ready` made revision 2.
+  3. Because work already in the line is never changed, LOCAL-004 had to be abandoned (archived with a branch bundle) and rebuilt from scratch on the same ticket.
+- **Suggestion:**
+  - Have the interview (or the plan check) flag scenarios whose "When" needs a deployed platform, and ask for a pre-deploy form plus a post-deploy check.
+  - Or allow a recorded "proven after release" item that release qualification picks up, instead of blocking verify.
+
+### 24. Changing the project's test command can break CI without any station noticing
+- **What:** adding the Playwright tests to `make test` (item 10's workaround) made every GitHub CI run fail from then on, because CI installed the browser only in a later step. Nothing in MACH looks at CI results, so it went unnoticed for 12 pushes, until the run list was checked by hand.
+- **Workaround:** moved the browser install before `make test` in `ci.yml`.
+- **Suggestion:** have `audit` (or `doctor`) read the latest CI conclusion for the integration branch when GitHub is reachable, and flag a red CI as "the factory's local green doesn't match CI".
