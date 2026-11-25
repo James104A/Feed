@@ -19,6 +19,11 @@ from feed_engine.text import to_plain_text
 MAX_TITLE_CHARS = 300
 MAX_SOURCE_NAME_CHARS = 80
 _WEB_SCHEME = re.compile(r"(https?)://", re.IGNORECASE)
+_POINTS = re.compile(r"\bPoints:\s*(\d+)")
+_COMMENTS = re.compile(r"#\s*Comments:\s*(\d+)")
+_REMOVED_MARKS = frozenset({"[removed]", "[deleted]"})
+_PICTURE_SUFFIXES = (".jpg", ".jpeg", ".png", ".gif", ".gifv", ".webp")
+_PICTURE_HOSTS = frozenset({"i.redd.it", "i.imgur.com"})
 
 
 class SourceUnreadable(Exception):
@@ -35,6 +40,21 @@ class Item:
     topic: str
     published_at: datetime
     summary: str
+    score: int | None = None
+    comments: int | None = None
+    removed: bool = False
+    picture_only: bool = False
+    also_covered_by: tuple[str, ...] = ()
+
+
+def _number_after(pattern: re.Pattern[str], text: str) -> int | None:
+    found = pattern.search(text)
+    return int(found.group(1)) if found else None
+
+
+def _is_picture(link: str) -> bool:
+    parts = urlsplit(link)
+    return parts.path.lower().endswith(_PICTURE_SUFFIXES) or (parts.hostname or "").lower() in _PICTURE_HOSTS
 
 
 def _lower_case_scheme(link: str) -> str:
@@ -63,6 +83,8 @@ def _item(source: Source, source_name: str, entry: Any) -> Item | None:
     published_at = _published_at(entry)
     if not title or not _is_web_link(link) or published_at is None:
         return None
+    raw_summary = entry.get("summary") or ""
+    whole_text = to_plain_text(raw_summary, len(raw_summary))
     return Item(
         id=hashlib.sha256(link.encode("utf-8")).hexdigest()[:16],
         title=title,
@@ -71,7 +93,11 @@ def _item(source: Source, source_name: str, entry: Any) -> Item | None:
         source_name=source_name,
         topic=source.topic,
         published_at=published_at,
-        summary=to_plain_text(entry.get("summary") or ""),
+        summary=to_plain_text(raw_summary),
+        score=_number_after(_POINTS, whole_text),
+        comments=_number_after(_COMMENTS, whole_text),
+        removed=title.lower() in _REMOVED_MARKS or whole_text.lower() in _REMOVED_MARKS,
+        picture_only=_is_picture(link),
     )
 
 
