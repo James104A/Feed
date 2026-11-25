@@ -60,7 +60,9 @@ describe("AC-03 new items are marked", () => {
     const seenStore = createSeenStore(localStorage)
 
     // Given the last visit was at 9:00am and item E first appeared at 9:30am
-    visit(seenStore, "visit-1", NINE, feedAtNine).unmount()
+    const lastVisit = visit(seenStore, "visit-1", NINE, feedAtNine)
+    await screen.findByText(itemX.title)
+    lastVisit.unmount()
 
     // When the reader opens Feed at 10:00am
     visit(seenStore, "visit-2", TEN, feedAtNineThirty)

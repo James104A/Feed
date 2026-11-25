@@ -1,12 +1,17 @@
 import { FeedPage } from "@/features/feed/FeedPage"
 import type { FetchFeedFile } from "@/features/feed/feed"
 import { createFeedStore, type FeedStore } from "@/features/offline/storage"
+import { createSeenStore, type SeenStore } from "@/features/seen/storage"
+import type { ViewTrackerDeps } from "@/features/seen/viewTracker"
 
 interface AppProps {
   fetchFeedFile?: FetchFeedFile
   now?: () => Date
   isOnline?: () => boolean
   store?: FeedStore
+  seenStore?: SeenStore
+  visitId?: string
+  viewing?: ViewTrackerDeps
 }
 
 const defaultFetchFeedFile: FetchFeedFile = (path, init) => fetch(path, init)
@@ -21,18 +26,43 @@ function browserStorage(): Storage | null {
   }
 }
 
-const defaultStore = createFeedStore(browserStorage())
+const storage = browserStorage()
+const defaultStore = createFeedStore(storage)
+const defaultSeenStore = createSeenStore(storage)
+
+// One visit is one page load: the id is made once here, so React's second mount in development is
+// the same visit.
+const defaultVisitId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+
+const defaultViewing: ViewTrackerDeps = {
+  IntersectionObserver: globalThis.IntersectionObserver,
+  schedule: (run, ms) => {
+    const timer = window.setTimeout(run, ms)
+    return () => window.clearTimeout(timer)
+  },
+}
 
 export default function App({
   fetchFeedFile = defaultFetchFeedFile,
   now = defaultNow,
   isOnline = defaultIsOnline,
   store = defaultStore,
+  seenStore = defaultSeenStore,
+  visitId = defaultVisitId,
+  viewing = defaultViewing,
 }: AppProps) {
   return (
     <main className="mx-auto min-h-dvh max-w-xl px-4 py-6">
       <h1 className="text-2xl font-semibold tracking-tight">Feed</h1>
-      <FeedPage fetchFeedFile={fetchFeedFile} now={now} isOnline={isOnline} store={store} />
+      <FeedPage
+        fetchFeedFile={fetchFeedFile}
+        now={now}
+        isOnline={isOnline}
+        store={store}
+        seenStore={seenStore}
+        visitId={visitId}
+        viewing={viewing}
+      />
     </main>
   )
 }

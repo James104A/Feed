@@ -55,9 +55,11 @@ test("AC-02 FR-02 FR-03: after one online visit, the same 12 cards load offline 
   await context.setOffline(true)
   await page.reload()
 
+  // The same 12 items, in any order: cards that were on screen for a second during the first
+  // visit now sit below the Seen divider (SLICE-008).
   await expect(cards).toHaveCount(12)
-  for (let index = 0; index < 12; index++) {
-    await expect(cards.nth(index)).toContainText(`Offline story number ${index + 1}:`)
+  for (let number = 1; number <= 12; number++) {
+    await expect(cards.filter({ hasText: `Offline story number ${number}:` })).toHaveCount(1)
   }
   await expect(page.getByText("Showing saved copy")).toBeVisible()
 })
