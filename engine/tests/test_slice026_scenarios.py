@@ -282,3 +282,38 @@ def test_ac06_a_source_over_5_mb_is_left_out_and_the_others_are_kept(
         {"id": "big-feed", "error": "The source sent more than 5 MB"}
     ]
     assert summary["sources_failing"] == ["big-feed"]
+
+
+def test_ac07_a_source_of_exactly_5_mb_is_read_in_full(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rss: Callable[..., bytes],
+) -> None:
+    """AC-07 (INV-03): a valid feed of exactly 5,000,000 bytes is read and none of its sources fail."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "36", "60")
+    now = datetime.fromisoformat(NOW)
+    entry = {
+        "title": "One hour old",
+        "link": "https://example.com/one-hour",
+        "published": now - timedelta(hours=1),
+        "description": "Teaser.",
+    }
+    data = rss("Example Blog", [entry])
+    data = data + b" " * (5_000_000 - len(data))
+    assert len(data) == 5_000_000
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "example-blog.xml").write_bytes(data)
+    out = tmp_path / "feed.json"
+
+    exit_code = main(
+        ["refresh", "--config", "feeds.yaml", "--sample-feeds", str(samples), "--out", str(out), "--now", NOW]
+    )
+
+    capsys.readouterr()
+    feed = json.loads(out.read_text(encoding="utf-8"))
+    assert exit_code == 0
+    assert [item["title"] for item in feed["items"]] == ["One hour old"]
+    assert feed["status"]["sources_failing"] == []
