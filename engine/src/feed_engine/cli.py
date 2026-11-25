@@ -82,7 +82,8 @@ def _refresh(args: argparse.Namespace) -> int:
     try:
         save_state(state, state_path)
     except OSError as error:
-        print(one_line(f"Cannot write the state file {state_path}: {error.strerror or error}"), file=sys.stderr)
+        reason = f"Cannot write the state file {state_path}: {error.strerror or error}"
+        print(one_line(reason), file=sys.stderr)
     summary = {
         "path": str(args.out),
         "generated_at": feed["generated_at"],

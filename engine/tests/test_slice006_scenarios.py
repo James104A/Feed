@@ -94,7 +94,10 @@ def test_ac01_a_new_item_is_judged_and_shows_its_reason(
     state = empty_state()
 
     feed = run_refresh(
-        CONFIG, fake_fetcher({BLOG.id: data}), NOW, judging=Judging(judge=judge, interests=INTERESTS, state=state)
+        CONFIG,
+        fake_fetcher({BLOG.id: data}),
+        NOW,
+        judging=Judging(judge=judge, interests=INTERESTS, state=state),
     )
     save_state(state, tmp_path / "state" / "items.json")
 
@@ -221,12 +224,18 @@ def test_ac05_paywalled_items_are_judged_from_the_teaser_only(
     ]
 
 
-def test_ac06_usage_is_recorded_every_refresh(rss: Callable[..., bytes], fake_fetcher: Callable[..., Any]) -> None:
+def test_ac06_usage_is_recorded_every_refresh(
+    rss: Callable[..., bytes], fake_fetcher: Callable[..., Any]
+) -> None:
     """AC-06: 25 judged items record their tokens and estimated cost, and add to the day's budget (FR-04)."""
     titles = [f"New item {number}" for number in range(25)]
-    judge = StandInJudge({title: (50, "Worth a look") for title in titles}, input_tokens=12_000, output_tokens=3_000)
+    judge = StandInJudge(
+        {title: (50, "Worth a look") for title in titles}, input_tokens=12_000, output_tokens=3_000
+    )
     state = empty_state()
-    state.budget = Budget(date=NOW.date(), items_scored=10, input_tokens=5_000, output_tokens=1_000, est_usd=0.001)
+    state.budget = Budget(
+        date=NOW.date(), items_scored=10, input_tokens=5_000, output_tokens=1_000, est_usd=0.001
+    )
     cost = 12_000 * 0.10 / 1e6 + 3_000 * 0.50 / 1e6
 
     run_refresh(

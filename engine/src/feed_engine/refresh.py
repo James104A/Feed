@@ -1,4 +1,4 @@
-"""One refresh: read every source, keep the eligible items, judge the new ones and build the feed dictionary."""
+"""One refresh: read every source, keep the eligible items, judge new ones and build the feed dictionary."""
 
 from __future__ import annotations
 
@@ -17,15 +17,20 @@ from feed_engine.state import State
 
 @dataclass(frozen=True)
 class Judging:
-    """What a refresh needs to judge new items: the judge (None without one), the reader's interests
-    text and the state it remembers between refreshes, which the refresh updates."""
+    """What a refresh needs to judge new items.
+
+    `judge` is None without one, `interests` is the reader's interests text, and `state` is what the
+    engine remembers between refreshes, which the refresh updates.
+    """
 
     judge: Judge | None
     interests: str
     state: State
 
 
-def run_refresh(config: Config, fetcher: Fetcher, now: datetime, judging: Judging | None = None) -> dict[str, Any]:
+def run_refresh(
+    config: Config, fetcher: Fetcher, now: datetime, judging: Judging | None = None
+) -> dict[str, Any]:
     """Read each source once and return the feed dictionary.
 
     A source that cannot be fetched or read is listed as failing and never stops the run. With no

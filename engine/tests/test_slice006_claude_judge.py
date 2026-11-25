@@ -1,4 +1,4 @@
-"""The Claude judge's request and its failures, against a stand-in client (SLICE-006: FR-01, FR-03, INV-05)."""
+"""The Claude judge's request and failures, against a stand-in client (SLICE-006: FR-01, FR-03, INV-05)."""
 
 from __future__ import annotations
 

@@ -37,7 +37,9 @@ test.each([
   ["null", { why: null }],
   ["missing", {}],
 ])("AC-07: an item whose reason is %s shows its teaser only", async (_name, overrides) => {
-  const card = await renderItem(makeItem({ title: "No reason here", summary: "Just a teaser.", ...overrides }))
+  const card = await renderItem(
+    makeItem({ title: "No reason here", summary: "Just a teaser.", ...overrides }),
+  )
 
   expect(card).toHaveTextContent("Just a teaser.")
   expect(card).not.toHaveTextContent("null")
@@ -46,7 +48,10 @@ test.each([
 
 // SLICE-006 FR-02: the page reads `why` as a string, null or missing, and nothing else.
 test("FR-02: readFeed accepts why as a string, null or missing and rejects a number", () => {
-  const withWhy = (why: unknown) => ({ ...makeFeed({ items: [makeItem()] }), items: [{ ...makeItem(), why }] })
+  const withWhy = (why: unknown) => ({
+    ...makeFeed({ items: [makeItem()] }),
+    items: [{ ...makeItem(), why }],
+  })
 
   expect(readFeed(withWhy("A reason"))).not.toBeNull()
   expect(readFeed(withWhy(null))).not.toBeNull()

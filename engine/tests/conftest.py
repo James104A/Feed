@@ -150,7 +150,10 @@ class StandInAnthropic:
             stop_reason="end_turn",
             parsed_output=ScoreBatch(scores=scores),
             usage=SimpleNamespace(
-                input_tokens=10, output_tokens=5, cache_read_input_tokens=None, cache_creation_input_tokens=None
+                input_tokens=10,
+                output_tokens=5,
+                cache_read_input_tokens=None,
+                cache_creation_input_tokens=None,
             ),
         )
 

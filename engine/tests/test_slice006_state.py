@@ -9,7 +9,17 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator, FormatChecker
 
-from feed_engine.state import Budget, LastRefresh, State, StoredItem, budget_for, load_state, prune, save_state
+from feed_engine.state import (
+    Budget,
+    LastRefresh,
+    State,
+    StoredItem,
+    budget_for,
+    load_state,
+    prune,
+    save_state,
+)
+
 CONTRACTS_DIR = Path(__file__).resolve().parents[2] / "contracts"
 NOW = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 ID_A = "aaaaaaaaaaaaaaaa"
@@ -30,7 +40,9 @@ def stored(judged_at: datetime, score: int | None = 70, why: str | None = "A rea
 def full_state() -> State:
     return State(
         items={ID_A: stored(NOW - timedelta(hours=1)), ID_B: stored(NOW - timedelta(hours=2), None, None)},
-        budget=Budget(date=date(2026, 5, 1), items_scored=2, input_tokens=900, output_tokens=120, est_usd=0.00015),
+        budget=Budget(
+            date=date(2026, 5, 1), items_scored=2, input_tokens=900, output_tokens=120, est_usd=0.00015
+        ),
         last_refresh=LastRefresh(
             at=NOW,
             model="claude-haiku-5-5",
@@ -90,7 +102,13 @@ def _saved_document() -> object:
         "items": {
             ID_A: {"judged_at": "2026-05-01T11:00:00+00:00", "score": 70, "why": "A reason", "scored_by": "m"}
         },
-        "budget": {"date": "2026-05-01", "items_scored": 1, "input_tokens": 1, "output_tokens": 1, "est_usd": 0},
+        "budget": {
+            "date": "2026-05-01",
+            "items_scored": 1,
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "est_usd": 0,
+        },
         "last_refresh": {
             "at": "2026-05-01T12:00:00+00:00",
             "model": "m",
@@ -109,7 +127,9 @@ def test_inv01_the_sample_document_is_itself_valid() -> None:
 
 
 @pytest.mark.parametrize("name", sorted(_invalid_documents()))
-def test_inv01_a_file_that_does_not_match_the_schema_loads_as_an_empty_state(tmp_path: Path, name: str) -> None:
+def test_inv01_a_file_that_does_not_match_the_schema_loads_as_an_empty_state(
+    tmp_path: Path, name: str
+) -> None:
     """INV-01: JSON that breaks the state schema is read as empty."""
     document = _invalid_documents()[name]
     assert list(state_validator().iter_errors(document))
