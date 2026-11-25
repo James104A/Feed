@@ -469,3 +469,34 @@ def test_ac09_the_same_link_in_two_letter_cases_from_one_source_gives_one_item(
     feed = json.loads(out.read_text(encoding="utf-8"))
     assert exit_code == 0
     assert [item["url"] for item in feed["items"]] == ["http://example.com/story"]
+
+
+def test_ac13_a_mailto_link_in_capitals_is_not_in_the_feed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rss: Callable[..., bytes],
+) -> None:
+    """AC-13 (INV-04): an entry linked "MAILTO:reader@example.com" is left out of the feed file."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "36", "60")
+    now = datetime.fromisoformat(NOW)
+    entry = {
+        "title": "Write to the reader",
+        "link": "MAILTO:reader@example.com",
+        "published": now - timedelta(hours=1),
+        "description": "Not a web link.",
+    }
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", [entry]))
+    out = tmp_path / "feed.json"
+
+    exit_code = main(
+        ["refresh", "--config", "feeds.yaml", "--sample-feeds", str(samples), "--out", str(out), "--now", NOW]
+    )
+
+    capsys.readouterr()
+    feed = json.loads(out.read_text(encoding="utf-8"))
+    assert exit_code == 0
+    assert feed["items"] == []
