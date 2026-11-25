@@ -219,3 +219,66 @@ def test_ac12_an_entry_older_than_the_window_is_left_out(
     feed = json.loads(out.read_text(encoding="utf-8"))
     assert exit_code == 0
     assert [item["title"] for item in feed["items"]] == ["Two hours old"]
+
+
+def write_two_source_list(folder: Path, first_id: str, second_id: str) -> Path:
+    """Write `feeds.yaml` with two sources (window_hours 36, max_items 60), in the given order."""
+    path = folder / "feeds.yaml"
+    path.write_text(
+        "\n".join(
+            [
+                "settings: { window_hours: 36, max_items: 60 }",
+                "topics:",
+                "  - id: ai",
+                "    label: AI",
+                "    sources:",
+                f'      - {{ id: {first_id}, url: "https://example.com/{first_id}.xml" }}',
+                f'      - {{ id: {second_id}, url: "https://example.com/{second_id}.xml" }}',
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_ac06_a_source_over_5_mb_is_left_out_and_the_others_are_kept(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rss: Callable[..., bytes],
+) -> None:
+    """AC-06 (FR-04, INV-03): "Big Feed" of 5,000,001 bytes fails; "Example Blog" still gives its items."""
+    monkeypatch.chdir(tmp_path)
+    write_two_source_list(tmp_path, "example-blog", "big-feed")
+    now = datetime.fromisoformat(NOW)
+    recent = [
+        {
+            "title": f"Blog post {n}",
+            "link": f"https://example.com/blog/post-{n}",
+            "published": now - timedelta(hours=n),
+            "description": "Teaser.",
+        }
+        for n in (1, 2, 3)
+    ]
+    big = rss("Big Feed", recent[:1])
+    big = big + b" " * (5_000_001 - len(big))
+    assert len(big) == 5_000_001
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", recent))
+    (samples / "big-feed.xml").write_bytes(big)
+    out = tmp_path / "feed.json"
+
+    exit_code = main(
+        ["refresh", "--config", "feeds.yaml", "--sample-feeds", str(samples), "--out", str(out), "--now", NOW]
+    )
+
+    summary = json.loads(capsys.readouterr().out)
+    feed = json.loads(out.read_text(encoding="utf-8"))
+    assert exit_code == 0
+    assert [item["title"] for item in feed["items"]] == ["Blog post 1", "Blog post 2", "Blog post 3"]
+    assert feed["status"]["sources_failing"] == [
+        {"id": "big-feed", "error": "The source sent more than 5 MB"}
+    ]
+    assert summary["sources_failing"] == ["big-feed"]
