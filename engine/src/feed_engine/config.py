@@ -23,6 +23,7 @@ class Source(_Frozen):
     url: str
     topic: str
     paywalled: bool = False
+    min_score: int | None = None
 
 
 class Topic(_Frozen):
@@ -47,6 +48,7 @@ class _RawSource(_Frozen):
     url: str | None = None
     kind: str | None = None
     paywalled: bool = False
+    min_score: int | None = None
 
 
 class _RawTopic(_Frozen):
@@ -107,7 +109,15 @@ def load_config(path: Path) -> Config:
                 continue
             if source.url is None:
                 raise ConfigError(f"Source {source.id} in the source list {path} has no url")
-            sources.append(Source(id=source.id, url=source.url, topic=topic.id, paywalled=source.paywalled))
+            sources.append(
+                Source(
+                    id=source.id,
+                    url=source.url,
+                    topic=topic.id,
+                    paywalled=source.paywalled,
+                    min_score=source.min_score,
+                )
+            )
     if not sources:
         raise ConfigError(f"The source list {path} names no sources to read")
     return Config(

@@ -63,4 +63,7 @@ Do these when Epic 1 is merged. The site can't publish before then. Everything w
    3. Add two repository secrets: `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET`.
    4. Reddit's developer terms have tightened recently. If app creation asks for approval, request personal, non-commercial use.
 6. **Merge to `main`.** GitHub only runs *scheduled* workflows from the default branch. When Epic 1 is built, ask Claude to open a pull request from this branch to `main`, then merge it in the GitHub app.
-7. **On your iPhone:** open the Pages URL in Safari → **Share → Add to Home Screen**. Put the icon **exactly where Instagram or Reddit was**, and move those apps into a folder on the last page.
+7. **Watch the first live runs (proves SLICE-004's AC-05 and AC-07 on GitHub itself):**
+   - Run the refresh twice in a row by hand: open **Actions → refresh → Run workflow**, then do it again straight away. The second run should show as **queued** until the first finishes, never both running at once.
+   - Open any **ci** run and check it has a green tick. It uses only GitHub's automatic per-run token, never a key you stored.
+8. **On your iPhone:** open the Pages URL in Safari → **Share → Add to Home Screen**. Put the icon **exactly where Instagram or Reddit was**, and move those apps into a folder on the last page.
