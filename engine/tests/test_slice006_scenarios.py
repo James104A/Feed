@@ -166,3 +166,28 @@ def test_ac03_no_key_means_ai_off_not_a_broken_feed(
     assert state["last_refresh"]["items_judged"] == 0
     summary = json.loads(capsys.readouterr().out)
     assert sorted(summary) == ["generated_at", "item_count", "path", "source_count", "sources_failing"]
+
+
+def test_ac04_the_daily_limit_stops_judging(
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[..., Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-04: with 600 of 600 judged today, 20 new items are not sent and AI is off (INV-02, FR-03)."""
+    titles = [f"New item {number}" for number in range(20)]
+    judge = StandInJudge({title: (50, "Worth a look") for title in titles})
+    state = empty_state()
+    state.budget = Budget(date=NOW.date(), items_scored=600, input_tokens=0, output_tokens=0, est_usd=0)
+
+    feed = run_refresh(
+        CONFIG,
+        fake_fetcher({BLOG.id: blog_feed(rss, titles)}),
+        NOW,
+        judging=Judging(judge=judge, interests=INTERESTS, state=state),
+    )
+
+    assert_valid_feed(feed)
+    assert judge.batches == []
+    assert len(feed["items"]) == 20
+    assert all("why" not in item for item in feed["items"])
+    assert feed["status"]["ai"] == "off"
