@@ -272,3 +272,43 @@ def test_ac05_removed_and_picture_only_posts_are_dropped(
 
     assert_valid_feed(feed)
     assert [item["title"] for item in feed["items"]] == ["Ordinary post about draft picks"]
+
+
+def test_fr04_a_huge_points_or_comments_number_does_not_stop_the_refresh(
+    rss: Builder,
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """FR-04 (review finding 1): a 5000-digit score or comment count is unknown, not a crash; other entries stay."""
+    huge = "9" * 5000
+    news = rss(
+        "Example News",
+        [
+            {
+                "title": "Hostile post about trades",
+                "link": "https://example.com/hostile",
+                "published": NOW - timedelta(hours=1),
+                "description": f"Points: {huge} # Comments: {huge}",
+            },
+            {
+                "title": "Ordinary post about draft picks",
+                "link": "https://example.com/draft",
+                "published": NOW - timedelta(hours=3),
+                "description": "Points: 51 # Comments: 5",
+            },
+        ],
+    )
+    config = Config(
+        window_hours=36,
+        max_items=60,
+        topics=(Topic(id="nfl", label="NFL"),),
+        sources=(Source(id="example-news", url="https://example.com/example-news.xml", topic="nfl"),),
+    )
+
+    feed = run_refresh(config, fake_fetcher({"example-news": news}), NOW)
+
+    assert_valid_feed(feed)
+    assert [item["title"] for item in feed["items"]] == [
+        "Hostile post about trades",
+        "Ordinary post about draft picks",
+    ]
