@@ -87,3 +87,22 @@ def test_ac01_a_new_item_is_judged_and_shows_its_reason(
     assert_valid_feed(feed)
     assert [item["why"] for item in feed["items"]] == ["Roster move you care about"]
     assert load_state(tmp_path / "state" / "items.json").items[item_id].score == 82
+
+
+def test_ac02_a_judged_item_is_never_judged_again(
+    rss: Callable[..., bytes], fake_fetcher: Callable[..., Any], tmp_path: Path
+) -> None:
+    """AC-02: the second refresh does not send the item and keeps its stored reason (INV-01)."""
+    data = blog_feed(rss, ["Steelers sign a new kicker"])
+    judge = StandInJudge({"Steelers sign a new kicker": (82, "Roster move you care about")})
+    state_path = tmp_path / "state" / "items.json"
+    feeds = []
+
+    for refreshed_at in (NOW, NOW + timedelta(minutes=30)):
+        state = load_state(state_path)
+        judging = Judging(judge=judge, interests=INTERESTS, state=state)
+        feeds.append(run_refresh(CONFIG, fake_fetcher({BLOG.id: data}), refreshed_at, judging=judging))
+        save_state(state, state_path)
+
+    assert judge.sent_titles == ["Steelers sign a new kicker"]
+    assert [item["why"] for item in feeds[1]["items"]] == ["Roster move you care about"]
