@@ -11,6 +11,8 @@ from typing import Any
 import pytest
 
 from feed_engine.cli import main
+from feed_engine.config import Config, Source, Topic
+from feed_engine.refresh import run_refresh
 
 NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
 
@@ -107,4 +109,55 @@ def test_ac01_the_same_link_from_two_sources_appears_once(
     assert_valid_feed(feed)
     (item,) = feed["items"]
     assert item["source"]["name"] == "Example Sports"
+    assert item["also_covered_by"] == ["Example Daily"]
+
+
+def two_sources() -> Config:
+    return Config(
+        window_hours=36,
+        max_items=60,
+        topics=(Topic(id="nfl", label="NFL"),),
+        sources=(
+            Source(id="example-sports", url="https://example.com/example-sports.xml", topic="nfl"),
+            Source(id="example-daily", url="https://example.com/example-daily.xml", topic="nfl"),
+        ),
+    )
+
+
+def test_ac02_near_identical_headlines_merge_into_the_one_with_more_engagement(
+    rss: Builder,
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-02 (FR-02, FR-03): of two near-identical headlines, the 900-point item is kept, though later."""
+    sports = rss(
+        "Example Sports",
+        [
+            {
+                "title": "Steelers trade for star receiver",
+                "link": "https://sports.example.com/trade",
+                "published": NOW - timedelta(hours=2),
+                "description": "Points: 900 # Comments: 40",
+            }
+        ],
+    )
+    daily = rss(
+        "Example Daily",
+        [
+            {
+                "title": "Steelers trade for a star receiver",
+                "link": "https://daily.example.com/steelers-deal",
+                "published": NOW - timedelta(hours=5),
+                "description": "Points: 120 # Comments: 9",
+            }
+        ],
+    )
+    fetcher = fake_fetcher({"example-sports": sports, "example-daily": daily})
+
+    feed = run_refresh(two_sources(), fetcher, NOW)
+
+    assert_valid_feed(feed)
+    (item,) = feed["items"]
+    assert item["source"]["name"] == "Example Sports"
+    assert item["engagement"]["score"] == 900
     assert item["also_covered_by"] == ["Example Daily"]
