@@ -10,6 +10,7 @@ export interface FeedItem {
   topic: string
   published_at: string
   summary: string
+  why?: string | null
   paywalled: boolean
 }
 
@@ -56,6 +57,7 @@ function isItem(value: unknown): boolean {
     isText(value.topic) &&
     isText(value.published_at) &&
     isText(value.summary) &&
+    (value.why === undefined || value.why === null || isText(value.why)) &&
     typeof value.paywalled === "boolean"
   )
 }
