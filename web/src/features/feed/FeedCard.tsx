@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import type { FeedItem } from "./feed"
+import { otherSourceCount, type FeedItem } from "./feed"
 import { formatAge } from "./format"
 import { safeHref } from "./links"
 
@@ -13,6 +13,7 @@ interface FeedCardProps {
 /** One feed item as a card. All text is rendered as React text, never as markup (INV-01). */
 export function FeedCard({ item, topicLabel, now }: FeedCardProps) {
   const href = safeHref(item.url)
+  const otherSources = otherSourceCount(item)
   const card = (
     <Card className="min-w-0 gap-2 py-4">
       <CardContent className="flex min-w-0 flex-col gap-2 px-4">
@@ -21,6 +22,7 @@ export function FeedCard({ item, topicLabel, now }: FeedCardProps) {
           {item.paywalled ? <Badge variant="outline">Paywall</Badge> : null}
           <span>{item.source.name}</span>
           <span>{formatAge(item.published_at, now)}</span>
+          {otherSources > 0 ? <span>{`+${otherSources} sources`}</span> : null}
         </div>
         <h2 className="min-w-0 text-base leading-snug font-semibold break-words">{item.title}</h2>
         <p className="text-muted-foreground min-w-0 text-sm break-words">{item.summary}</p>
