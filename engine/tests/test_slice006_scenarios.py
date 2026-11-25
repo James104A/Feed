@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
+from jsonschema import Draft202012Validator, FormatChecker
+
+from feed_engine.cli import main
 from feed_engine.config import Config, Source, Topic
 from feed_engine.normalize import normalize_source
 from feed_engine.refresh import Judging, run_refresh
@@ -17,6 +22,15 @@ NOW = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 BLOG = Source(id="example-blog", url="https://example.com/blog.xml", topic="ai", paywalled=False)
 CONFIG = Config(window_hours=36, max_items=60, topics=(Topic(id="ai", label="AI"),), sources=(BLOG,))
 INTERESTS = "I follow AI tools and the Steelers."
+CONTRACTS_DIR = Path(__file__).resolve().parents[2] / "contracts"
+SOURCE_LIST = """\
+settings: { window_hours: 36, max_items: 60 }
+topics:
+  - id: ai
+    label: AI
+    sources:
+      - { id: example-blog, url: "https://example.com/blog.xml" }
+"""
 
 
 class StandInJudge:
@@ -106,3 +120,49 @@ def test_ac02_a_judged_item_is_never_judged_again(
 
     assert judge.sent_titles == ["Steelers sign a new kicker"]
     assert [item["why"] for item in feeds[1]["items"]] == ["Roster move you care about"]
+
+
+def refresh_workspace(tmp_path: Path, rss: Callable[..., bytes], titles: list[str]) -> list[str]:
+    """Write feeds.yaml, interests.md and a sample feed into `tmp_path`; return the refresh arguments."""
+    (tmp_path / "feeds.yaml").write_text(SOURCE_LIST, encoding="utf-8")
+    (tmp_path / "interests.md").write_text(INTERESTS, encoding="utf-8")
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "example-blog.xml").write_bytes(blog_feed(rss, titles))
+    return [
+        "refresh",
+        "--config",
+        str(tmp_path / "feeds.yaml"),
+        "--sample-feeds",
+        str(samples),
+        "--out",
+        str(tmp_path / "out" / "feed.json"),
+        "--now",
+        NOW.isoformat(),
+    ]
+
+
+def test_ac03_no_key_means_ai_off_not_a_broken_feed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rss: Callable[..., bytes],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-03: with no key the refresh exits 0 and publishes teasers with AI off (FR-03, FR-04)."""
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    titles = ["Steelers sign a new kicker", "Claude gets a new tool"]
+
+    assert main(refresh_workspace(tmp_path, rss, titles)) == 0
+
+    feed = json.loads((tmp_path / "out" / "feed.json").read_text(encoding="utf-8"))
+    assert_valid_feed(feed)
+    assert [item["summary"] for item in feed["items"]] == [f"Teaser for {title}." for title in titles]
+    assert all("why" not in item for item in feed["items"])
+    assert feed["status"]["ai"] == "off"
+    state = json.loads((tmp_path / "state" / "items.json").read_text(encoding="utf-8"))
+    schema = json.loads((CONTRACTS_DIR / "data" / "engine-state.schema.json").read_text(encoding="utf-8"))
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(state)
+    assert state["last_refresh"]["items_judged"] == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert sorted(summary) == ["generated_at", "item_count", "path", "source_count", "sources_failing"]
