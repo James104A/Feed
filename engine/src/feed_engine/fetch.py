@@ -12,6 +12,9 @@ from feed_engine.config import Source
 
 TIMEOUT_SECONDS = 15.0
 USER_AGENT = f"feed-engine/{__version__} (personal feed reader)"
+MAX_SOURCE_BYTES = 5_000_000
+CHUNK_BYTES = 64 * 1024
+TOO_LARGE = "The source sent more than 5 MB"
 
 
 class FetchError(Exception):
@@ -32,9 +35,13 @@ class SampleFeedFetcher:
 
     def fetch(self, source: Source) -> bytes:
         try:
-            return (self._directory / f"{source.id}.xml").read_bytes()
+            with (self._directory / f"{source.id}.xml").open("rb") as sample:
+                data = sample.read(MAX_SOURCE_BYTES + 1)
         except OSError as error:
             raise FetchError("No sample feed saved for this source") from error
+        if len(data) > MAX_SOURCE_BYTES:
+            raise FetchError(TOO_LARGE)
+        return data
 
 
 class HttpFetcher:
@@ -45,18 +52,27 @@ class HttpFetcher:
 
     def fetch(self, source: Source) -> bytes:
         try:
-            response = self._client.get(
+            with self._client.stream(
+                "GET",
                 source.url,
                 headers={"User-Agent": USER_AGENT},
                 timeout=TIMEOUT_SECONDS,
                 follow_redirects=True,
-            )
+            ) as response:
+                if response.status_code != 200:
+                    raise FetchError(f"The source answered with HTTP status {response.status_code}")
+                declared = response.headers.get("content-length", "")
+                if declared.isdigit() and int(declared) > MAX_SOURCE_BYTES:
+                    raise FetchError(TOO_LARGE)
+                body = bytearray()
+                for chunk in response.iter_bytes(chunk_size=CHUNK_BYTES):
+                    body.extend(chunk)
+                    if len(body) > MAX_SOURCE_BYTES:
+                        raise FetchError(TOO_LARGE)
+                return bytes(body)
         except httpx.TimeoutException as error:
             raise FetchError(f"The source timed out after {TIMEOUT_SECONDS:.0f} seconds") from error
         except httpx.ConnectError as error:
             raise FetchError("Could not connect to the source") from error
         except httpx.HTTPError as error:
             raise FetchError(f"The source could not be fetched ({type(error).__name__})") from error
-        if response.status_code != 200:
-            raise FetchError(f"The source answered with HTTP status {response.status_code}")
-        return response.content

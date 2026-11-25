@@ -88,13 +88,14 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 - **What:** a plan task added `ajv@8.17.1` as a devDependency (with a proposed ADR). The builder may only run `BUILD` commands, so it stopped and asked a person to run `npm install`.
 - **Suggestion:** let the build station install exactly the dependencies the plan declares (pinned), recorded for the security reviewer like other dependency changes.
 
-### 13. Formatting can't be fixed inside the station (happened on 2 of 2 tickets)
+### 13. Formatting and lint can't be fixed inside the station (happened on 3 of 3 tickets)
 - **What:**
   - Per-task `red`/`green` gates run the tests but not the formatter.
   - `finish` runs `make lint` (ruff format check, Prettier check) and refused on formatting of committed test files.
   - The builder can't amend done tasks, `add-task` works only in a revision round, and `finish` refuses uncommitted changes.
   - So no in-station path existed.
 - **Workaround:** the owner approved a standing rule. When the formatter is the only failing check, a person commits its output, labelled formatting-only.
+- **Also:** LOCAL-017 hit the same wall with ruff E501 (line too long) in two committed tests. The formatter can't fix that, so the owner extended the standing rule to layout-only line wrapping.
 - **Suggestion:** run the formatter check (or auto-format) at each `red`/`green`. Or allow one `[style]` commit at `finish` that the station checks is formatter-only.
 
 ### 14. A mistaken requirement ID in a revision task's text can't be removed
@@ -119,6 +120,11 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 - **What:** LOCAL-002 merged a lockfile change (a new devDependency). The main checkout's installed packages weren't refreshed, so the next readiness check failed the build and tests (Bronze, "BLOCKED"). That held every ticket until a person reinstalled.
 - **Workaround:** ran `make setup` in the main checkout, then re-ran the audit (Gold again).
 - **Suggestion:** after a merge that changes a manifest or lockfile, have the merge station (or the audit) run the configured setup command before judging the repository. At least say "dependencies changed since install" instead of "the build fails".
+
+### 18a. Starting `mach-contract-engineer` directly gives inconsistent results
+- **What:** started as an agent type with the routing sheet's plan prompt (`/mach-intent LOCAL-00N`), it planned LOCAL-003 and LOCAL-004 fine. For LOCAL-005 it refused, saying its prompt lacked the brief path, the cell JSON, the plan template and `cell.py` (inputs only the intent skill supplies).
+- **Workaround:** a general sub-agent on the planning model with the routing sheet's prompt, as the run skill says.
+- **Suggestion:** have `RUN next` print the full contract-engineer prompt (with those four inputs) for the `plan` step, together with `agent_type: mach-contract-engineer`. Then the supervisor can start it directly and the result is the same every time.
 
 ### 18. Headless grooming can't start the contract engineer either
 - **What:** like item 9, the headless intent worker wrote contracts and plan itself, because it couldn't start `mach-contract-engineer`. Starting the contract engineer directly from the supervisor (as the agent type for the `plan` step) worked as a workaround for the next tickets.
