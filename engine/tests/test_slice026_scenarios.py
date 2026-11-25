@@ -432,3 +432,40 @@ def test_ac08_upper_and_mixed_case_schemes_are_written_in_lower_case(
     assert exit_code == 0
     assert [item["url"] for item in feed["items"]] == ["http://example.com/a", "https://example.com/b"]
     assert_valid_feed(feed)
+
+
+def test_ac09_the_same_link_in_two_letter_cases_from_one_source_gives_one_item(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rss: Callable[..., bytes],
+) -> None:
+    """AC-09 (FR-05): "HTTP://example.com/story" and "http://example.com/story" give a single item."""
+    monkeypatch.chdir(tmp_path)
+    write_source_list(tmp_path, "36", "60")
+    now = datetime.fromisoformat(NOW)
+    entries = [
+        {
+            "title": title,
+            "link": link,
+            "published": now - timedelta(hours=hours),
+            "description": "Teaser.",
+        }
+        for title, link, hours in [
+            ("Story, upper case", "HTTP://example.com/story", 2),
+            ("Story, lower case", "http://example.com/story", 1),
+        ]
+    ]
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", entries))
+    out = tmp_path / "feed.json"
+
+    exit_code = main(
+        ["refresh", "--config", "feeds.yaml", "--sample-feeds", str(samples), "--out", str(out), "--now", NOW]
+    )
+
+    capsys.readouterr()
+    feed = json.loads(out.read_text(encoding="utf-8"))
+    assert exit_code == 0
+    assert [item["url"] for item in feed["items"]] == ["http://example.com/story"]
