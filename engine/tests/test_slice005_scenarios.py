@@ -198,3 +198,35 @@ def test_ac03_the_same_headline_30_hours_apart_stays_two_items(
     assert_valid_feed(feed)
     assert [item["source"]["name"] for item in feed["items"]] == ["Example Sports", "Example Daily"]
     assert [item["also_covered_by"] for item in feed["items"]] == [[], []]
+
+
+def test_ac04_a_post_below_the_source_minimum_score_is_dropped(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    rss: Builder,
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-04 (FR-04): with a minimum of 50, the post scoring 49 is dropped and the post scoring 51 stays."""
+    news = rss(
+        "Example News",
+        [
+            {
+                "title": "Low scoring post about kickers",
+                "link": "https://example.com/kickers",
+                "published": NOW - timedelta(hours=3),
+                "description": "Points: 49 # Comments: 2",
+            },
+            {
+                "title": "High scoring post about draft picks",
+                "link": "https://example.com/draft",
+                "published": NOW - timedelta(hours=4),
+                "description": "Points: 51 # Comments: 5",
+            },
+        ],
+    )
+    config, samples = write_workspace(tmp_path, {"example-news": news}, {"example-news": 50})
+
+    feed = run_refresh_command(config, samples, tmp_path / "feed.json", capsys)
+
+    assert_valid_feed(feed)
+    assert [item["title"] for item in feed["items"]] == ["High scoring post about draft picks"]
