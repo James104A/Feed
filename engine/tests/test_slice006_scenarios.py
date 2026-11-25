@@ -191,3 +191,31 @@ def test_ac04_the_daily_limit_stops_judging(
     assert len(feed["items"]) == 20
     assert all("why" not in item for item in feed["items"])
     assert feed["status"]["ai"] == "off"
+
+
+def test_ac05_paywalled_items_are_judged_from_the_teaser_only(
+    rss: Callable[..., bytes], fake_fetcher: Callable[..., Any]
+) -> None:
+    """AC-05: a paywalled item is sent as exactly its id, title and teaser (INV-04)."""
+    sports = Source(id="example-sports", url="https://example.com/sports.xml", topic="nfl", paywalled=True)
+    config = Config(window_hours=36, max_items=60, topics=(Topic(id="nfl", label="NFL"),), sources=(sports,))
+    entry = {
+        "title": "Steelers sign a new kicker",
+        "link": "https://example.com/paywalled-kicker",
+        "published": NOW - timedelta(hours=2),
+        "description": "A short teaser.",
+    }
+    data = rss("Example Sports", [entry])
+    item_id = normalize_source(sports, data)[0].id
+    judge = StandInJudge({"Steelers sign a new kicker": (82, "Roster move you care about")})
+
+    run_refresh(
+        config,
+        fake_fetcher({sports.id: data}),
+        NOW,
+        judging=Judging(judge=judge, interests=INTERESTS, state=empty_state()),
+    )
+
+    assert judge.batches == [
+        [{"id": item_id, "title": "Steelers sign a new kicker", "teaser": "A short teaser."}]
+    ]
