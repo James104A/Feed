@@ -268,3 +268,25 @@ def test_ac07_a_bad_result_for_one_item_does_not_stop_the_others(
     assert "why" not in by_title["Second item"]
     assert by_title["Second item"]["summary"] == "Teaser for Second item."
     assert feed["status"]["ai"] == "on"
+
+
+def test_ac08_checks_never_use_the_real_service(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    rss: Callable[..., bytes],
+    judging_stand_in: Any,
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-08: with a key set, a stand-in answers and no HTTP request is attempted (INV-05)."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-key")
+    titles = ["Steelers sign a new kicker", "Claude gets a new tool"]
+
+    assert main(refresh_workspace(tmp_path, rss, titles)) == 0
+
+    feed = json.loads((tmp_path / "out" / "feed.json").read_text(encoding="utf-8"))
+    assert_valid_feed(feed)
+    assert [item["why"] for item in feed["items"]] == ["Stand-in reason", "Stand-in reason"]
+    assert feed["status"]["ai"] == "on"
+    assert len(judging_stand_in.instances) == 1
+    assert len(judging_stand_in.instances[0].calls) == 1
+    assert judging_stand_in.http_attempts == []

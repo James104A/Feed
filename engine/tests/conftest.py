@@ -11,11 +11,16 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from email.utils import format_datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from xml.sax.saxutils import escape
 
+import anthropic
+import httpx
 import pytest
 from jsonschema import Draft202012Validator, FormatChecker
+
+from feed_engine.score import ScoreBatch, ScoreItem
 
 CONTRACTS_DIR = Path(__file__).resolve().parents[2] / "contracts"
 
@@ -125,3 +130,59 @@ def assert_valid_feed() -> Callable[[object], None]:
         assert not errors, "; ".join(f"{list(error.absolute_path)}: {error.message}" for error in errors)
 
     return check
+
+
+class StandInAnthropic:
+    """Stands in for `anthropic.Anthropic` (INV-05): answers every item with quality 50 and a fixed reason."""
+
+    instances: list[StandInAnthropic] = []  # noqa: RUF012
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self.calls: list[dict[str, Any]] = []
+        self.messages = SimpleNamespace(parse=self._parse)
+        StandInAnthropic.instances.append(self)
+
+    def _parse(self, **kwargs: Any) -> Any:
+        self.calls.append(kwargs)
+        batch = json.loads(kwargs["messages"][0]["content"])
+        scores = [ScoreItem(id=entry["id"], quality=50, why="Stand-in reason") for entry in batch]
+        return SimpleNamespace(
+            stop_reason="end_turn",
+            parsed_output=ScoreBatch(scores=scores),
+            usage=SimpleNamespace(
+                input_tokens=10, output_tokens=5, cache_read_input_tokens=None, cache_creation_input_tokens=None
+            ),
+        )
+
+
+@pytest.fixture(autouse=True)
+def judging_stand_in(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """Keep every test away from the real judging service (INV-05, ADR-0004).
+
+    The API key is removed, `anthropic.Anthropic` is replaced by `StandInAnthropic`, and a request
+    sent by an `httpx` client that has no mock transport fails the test. Returns the stand-in's
+    `instances` and the `http_attempts` that were refused.
+    """
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    StandInAnthropic.instances = []
+    attempts: list[str] = []
+    real_send = httpx.Client.send
+    real_async_send = httpx.AsyncClient.send
+
+    def refuse(client: Any, request: httpx.Request) -> None:
+        if not isinstance(client._transport_for_url(request.url), httpx.MockTransport):
+            attempts.append(str(request.url))
+            pytest.fail(f"A test tried to send a real HTTP request to {request.url}")
+
+    def send(self: httpx.Client, request: httpx.Request, **kwargs: Any) -> httpx.Response:
+        refuse(self, request)
+        return real_send(self, request, **kwargs)
+
+    async def send_async(self: httpx.AsyncClient, request: httpx.Request, **kwargs: Any) -> httpx.Response:
+        refuse(self, request)
+        return await real_async_send(self, request, **kwargs)
+
+    monkeypatch.setattr(anthropic, "Anthropic", StandInAnthropic)
+    monkeypatch.setattr(httpx.Client, "send", send)
+    monkeypatch.setattr(httpx.AsyncClient, "send", send_async)
+    return SimpleNamespace(instances=StandInAnthropic.instances, http_attempts=attempts)
