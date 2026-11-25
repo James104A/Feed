@@ -13,6 +13,7 @@ from feed_engine.build import write_feed
 from feed_engine.config import ConfigError, load_config
 from feed_engine.fetch import Fetcher, HttpFetcher, SampleFeedFetcher
 from feed_engine.refresh import run_refresh
+from feed_engine.text import one_line
 
 EXIT_REFUSED = 2
 
@@ -44,7 +45,7 @@ def _parse_now(value: str | None) -> datetime:
 
 
 def _refuse(reason: str) -> int:
-    print(" ".join(reason.split()), file=sys.stderr)
+    print(one_line(reason), file=sys.stderr)
     return EXIT_REFUSED
 
 
@@ -56,7 +57,10 @@ def _refresh(args: argparse.Namespace) -> int:
         return _refuse(str(error))
     fetcher: Fetcher = HttpFetcher() if args.sample_feeds is None else SampleFeedFetcher(args.sample_feeds)
     feed = run_refresh(config, fetcher, now)
-    write_feed(feed, args.out)
+    try:
+        write_feed(feed, args.out)
+    except OSError as error:
+        return _refuse(f"Cannot write the feed file {args.out}: {error.strerror or error}")
     summary = {
         "path": str(args.out),
         "generated_at": feed["generated_at"],

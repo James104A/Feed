@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from time import struct_time
@@ -17,6 +18,7 @@ from feed_engine.text import to_plain_text
 
 MAX_TITLE_CHARS = 300
 MAX_SOURCE_NAME_CHARS = 80
+_WEB_SCHEME = re.compile(r"(https?)://", re.IGNORECASE)
 
 
 class SourceUnreadable(Exception):
@@ -35,6 +37,14 @@ class Item:
     summary: str
 
 
+def _lower_case_scheme(link: str) -> str:
+    """Write an "http://" or "https://" start in lower case; the rest of the link stays as written."""
+    scheme = _WEB_SCHEME.match(link)
+    if scheme is None:
+        return link
+    return scheme.group(1).lower() + link[scheme.end(1) :]
+
+
 def _is_web_link(link: str) -> bool:
     parts = urlsplit(link)
     return parts.scheme in ("http", "https") and bool(parts.netloc)
@@ -49,7 +59,7 @@ def _published_at(entry: Any) -> datetime | None:
 
 def _item(source: Source, source_name: str, entry: Any) -> Item | None:
     title = to_plain_text(entry.get("title") or "", MAX_TITLE_CHARS)
-    link = (entry.get("link") or "").strip()
+    link = _lower_case_scheme((entry.get("link") or "").strip())
     published_at = _published_at(entry)
     if not title or not _is_web_link(link) or published_at is None:
         return None

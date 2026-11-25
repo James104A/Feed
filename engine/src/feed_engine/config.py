@@ -7,6 +7,8 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from feed_engine.text import one_line
+
 
 class ConfigError(Exception):
     """The source list cannot be used; the message is a one-line reason."""
@@ -36,8 +38,8 @@ class Config(_Frozen):
 
 
 class _Settings(_Frozen):
-    window_hours: int
-    max_items: int
+    window_hours: object
+    max_items: object
 
 
 class _RawSource(_Frozen):
@@ -58,8 +60,18 @@ class _RawConfig(_Frozen):
     topics: tuple[_RawTopic, ...]
 
 
-def _one_line(text: str) -> str:
-    return " ".join(text.split())
+def _written(value: object) -> str:
+    """Show a setting as YAML wrote it: `true` and `false` for booleans, the text itself for text."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def _whole_number(name: str, value: object, highest: int) -> int | str:
+    """Return `value` when it is a whole number from 1 to `highest`, else the reason it is refused."""
+    if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= highest:
+        return value
+    return f"{name} must be a whole number from 1 to {highest}, not {_written(value)}"
 
 
 def _read_yaml(path: Path) -> object:
@@ -67,9 +79,9 @@ def _read_yaml(path: Path) -> object:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
     except OSError as error:
         reason = f"Cannot read the source list {path}: {error.strerror or error}"
-        raise ConfigError(_one_line(reason)) from error
+        raise ConfigError(one_line(reason)) from error
     except yaml.YAMLError as error:
-        raise ConfigError(_one_line(f"The source list {path} is not valid YAML: {error}")) from error
+        raise ConfigError(one_line(f"The source list {path} is not valid YAML: {error}")) from error
 
 
 def load_config(path: Path) -> Config:
@@ -80,7 +92,13 @@ def load_config(path: Path) -> Config:
         details = "; ".join(
             f"{'.'.join(str(part) for part in item['loc'])}: {item['msg']}" for item in error.errors()
         )
-        raise ConfigError(_one_line(f"The source list {path} is not usable: {details}")) from error
+        raise ConfigError(one_line(f"The source list {path} is not usable: {details}")) from error
+
+    window_hours = _whole_number("window_hours", raw.settings.window_hours, 168)
+    max_items = _whole_number("max_items", raw.settings.max_items, 60)
+    if isinstance(window_hours, str) or isinstance(max_items, str):
+        problems = [found for found in (window_hours, max_items) if isinstance(found, str)]
+        raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(problems)}"))
 
     sources: list[Source] = []
     for topic in raw.topics:
@@ -93,8 +111,8 @@ def load_config(path: Path) -> Config:
     if not sources:
         raise ConfigError(f"The source list {path} names no sources to read")
     return Config(
-        window_hours=raw.settings.window_hours,
-        max_items=raw.settings.max_items,
+        window_hours=window_hours,
+        max_items=max_items,
         topics=tuple(Topic(id=topic.id, label=topic.label) for topic in raw.topics),
         sources=tuple(sources),
     )

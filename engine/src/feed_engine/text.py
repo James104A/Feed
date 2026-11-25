@@ -14,6 +14,11 @@ _SEPARATOR_TAGS = _DROPPED_TAGS | {
 }  # fmt: skip
 
 
+def one_line(text: str) -> str:
+    """Return `text` on a single line: every run of whitespace, line breaks included, becomes one space."""
+    return " ".join(text.split())
+
+
 class _TextExtractor(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
