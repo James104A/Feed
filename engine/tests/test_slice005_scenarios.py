@@ -279,7 +279,7 @@ def test_fr04_a_huge_points_or_comments_number_does_not_stop_the_refresh(
     fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
     assert_valid_feed: Callable[[object], None],
 ) -> None:
-    """FR-04 (review finding 1): a 5000-digit score or comment count is unknown, not a crash; other entries stay."""
+    """FR-04 (review finding 1): a 5000-digit score or comment count is unknown, not a crash."""
     huge = "9" * 5000
     news = rss(
         "Example News",
