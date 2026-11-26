@@ -7,10 +7,10 @@
     "epic_id": "EPIC-004",
     "title": "Reddit, safely"
   },
-  "revision": 1,
+  "revision": 2,
   "schema_version": 1,
   "slice_id": "SLICE-013",
-  "spec_sha256": "794940f417647ee8450a514b62aaf9640d11ad227ebbeb4885e38e74373f140e",
+  "spec_sha256": "0a8aac5a51e18c703256ed42d2196b7b6e16b7f25fe3398dc5a6871761d3e957",
   "title": "Reddit items never open the Reddit app",
   "why_sha256": "357f135ec7b66284b932eb74e2b72bee64340b9204f4cb9cfc0f47ac710f552d"
 }
