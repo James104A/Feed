@@ -10,10 +10,10 @@ import pytest
 
 from feed_engine import rank as ranking
 from feed_engine.config import Config, Source, Topic
-from feed_engine.normalize import Item
+from feed_engine.normalize import Item, normalize_source
 from feed_engine.refresh import Judging, run_refresh
 from feed_engine.score import JudgeAnswer, ScoreItem
-from feed_engine.state import Budget, State
+from feed_engine.state import Budget, State, StoredItem
 
 NOW = datetime(2026, 11, 26, 12, 0, tzinfo=UTC)
 BLOG = Source(id="example-blog", url="https://example.com/blog.xml", topic="ai", paywalled=False)
@@ -211,3 +211,50 @@ def test_ac03_below_floor_items_are_left_out(
     assert_valid_feed(feed)
     assert [published["title"] for published in feed["items"]] == ["Item High"]
     assert feed["status"]["item_count"] == 1
+
+
+def test_ac06_ai_off_still_orders_by_freshness(
+    rss: Callable[..., bytes], fake_fetcher: Callable[..., Any], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-06, FR-03, FR-05: with no judge a stored score of 20 is not read; rank is 0.5 x freshness."""
+    # Given scores kept from an earlier refresh (20 for the newest item, 90 for the oldest) and no judge
+    hours = {"Item Newest": 1, "Item Middle": 2, "Item Oldest": 3}
+    entries = [
+        {
+            "title": title,
+            "link": f"https://example.com/{title.lower().replace(' ', '-')}",
+            "published": NOW - timedelta(hours=hours_ago),
+            "description": f"Teaser of {title}.",
+        }
+        for title, hours_ago in hours.items()
+    ]
+    data = rss("Example Blog", entries)
+    ids = {item.title: item.id for item in normalize_source(BLOG, data)}
+    earlier = NOW - timedelta(hours=1)
+    state = State(
+        items={
+            ids["Item Newest"]: StoredItem(judged_at=earlier, score=20, why="Old reason", scored_by="m"),
+            ids["Item Oldest"]: StoredItem(judged_at=earlier, score=90, why="Old reason", scored_by="m"),
+        },
+        budget=Budget(date=NOW.date(), items_scored=2, input_tokens=0, output_tokens=0, est_usd=0),
+        last_refresh=None,
+    )
+
+    # When a refresh runs without a judge
+    feed = run_refresh(
+        CONFIG,
+        fake_fetcher({BLOG.id: data}),
+        NOW,
+        judging=Judging(judge=None, interests="I follow the Steelers.", state=state),
+    )
+
+    # Then every item is in the feed at 0.5 x its freshness, ordered by freshness, and the feed says AI off
+    assert_valid_feed(feed)
+    assert feed["status"]["ai"] == "off"
+    assert [published["title"] for published in feed["items"]] == [
+        "Item Newest",
+        "Item Middle",
+        "Item Oldest",
+    ]
+    expected = [0.5 * ranking.freshness(NOW - timedelta(hours=hours_ago), now=NOW) for hours_ago in (1, 2, 3)]
+    assert [published["rank_score"] for published in feed["items"]] == pytest.approx(expected)
