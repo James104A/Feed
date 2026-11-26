@@ -1,0 +1,114 @@
+"""Rank items by quality x freshness with engagement and coverage boosts (ADR-0009).
+
+Everything here is pure: the same items, the same `now` and the same settings always give the same
+order, whatever order the items arrive in.
+"""
+
+from __future__ import annotations
+
+import math
+import statistics
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from datetime import datetime
+
+from feed_engine.normalize import Item
+
+MIDDLE_QUALITY = 0.5
+_HALF_LIFE_HOURS = 8.0
+_DECAY_POWER = 1.4
+_MAX_ENGAGEMENT_BOOST = 0.5
+_MAX_COVERAGE_BOOST = 0.3
+_DEFAULT_KIND = "feed"
+
+
+@dataclass(frozen=True)
+class Ranked:
+    """An item and its rank (`hot`): the larger, the nearer the top."""
+
+    item: Item
+    hot: float
+
+
+def freshness(published_at: datetime, *, now: datetime) -> float:
+    """Return 1 / (1 + age_h / 8) ^ 1.4; a time in the future counts as age 0."""
+    age_hours = max(0.0, (now - published_at).total_seconds() / 3600)
+    return 1 / (1 + age_hours / _HALF_LIFE_HOURS) ** _DECAY_POWER
+
+
+def coverage_boost(covered_by: int) -> float:
+    """Return 0.1 for each other source that carried the story, at most 0.3."""
+    return min(_MAX_COVERAGE_BOOST, 0.1 * covered_by)
+
+
+def _engagement(item: Item) -> int:
+    """Return an item's points when known, else its comment count, else 0 (none)."""
+    if item.score is not None:
+        return item.score
+    return item.comments or 0
+
+
+def engagement_boosts(items: Iterable[Item], kinds: Mapping[str, str]) -> dict[str, float]:
+    """Return each item's engagement boost, from 0 to 0.5, by item id.
+
+    An item's engagement is compared only with the median of the items of the same kind that have any.
+    """
+    items = list(items)
+    by_kind: dict[str, list[int]] = {}
+    for item in items:
+        engagement = _engagement(item)
+        if engagement > 0:
+            by_kind.setdefault(kinds.get(item.source_id, _DEFAULT_KIND), []).append(engagement)
+    medians = {kind: statistics.median(values) for kind, values in by_kind.items()}
+
+    boosts: dict[str, float] = {}
+    for item in items:
+        engagement = _engagement(item)
+        if engagement <= 0:
+            boosts[item.id] = 0.0
+            continue
+        median = medians[kinds.get(item.source_id, _DEFAULT_KIND)]
+        normalized = 100 * engagement / median
+        boosts[item.id] = min(_MAX_ENGAGEMENT_BOOST, 0.1 * math.log10(1 + normalized))
+    return boosts
+
+
+def rank_items(
+    items: Iterable[Item],
+    *,
+    now: datetime,
+    scores: Mapping[str, int] | None,
+    priors: Mapping[str, float],
+    kinds: Mapping[str, str],
+    quality_floor: int,
+    max_items: int,
+) -> list[Ranked]:
+    """Return the best `max_items` items with their ranks, best first.
+
+    `scores` is None when judging is off: every item then ranks at a middle quality plus its source's
+    prior and no floor applies. Otherwise it maps an item id to its usable score; an item missing from
+    it is ranked the same way, and an item scored below `quality_floor` is left out. Equal ranks are
+    ordered newest first, then by source id, then by link.
+    """
+    items = list(items)
+    engagement = engagement_boosts(items, kinds)
+    ranked: list[Ranked] = []
+    for item in items:
+        score = None if scores is None else scores.get(item.id)
+        if score is None:
+            quality = MIDDLE_QUALITY + priors.get(item.source_id, 0.0)
+        elif score < quality_floor:
+            continue
+        else:
+            quality = score / 100
+        boost = engagement[item.id] + coverage_boost(len(item.also_covered_by))
+        ranked.append(Ranked(item, quality * freshness(item.published_at, now=now) * (1 + boost)))
+    ranked.sort(
+        key=lambda entry: (
+            -entry.hot,
+            -entry.item.published_at.timestamp(),
+            entry.item.source_id,
+            entry.item.url,
+        )
+    )
+    return ranked[:max_items]
