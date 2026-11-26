@@ -21,6 +21,7 @@
 ## Preconditions
 
 - The feed lists its topics with labels
+- The seen divider and "New" marker from SLICE-008 are in place
 
 ## Invariants
 
