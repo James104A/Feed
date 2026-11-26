@@ -67,3 +67,27 @@ def test_ac04_boosts_are_capped() -> None:
     assert hot_of(ranked, "only-engagement") == pytest.approx(base * 1.5)
     assert hot_of(ranked, "only-coverage") == pytest.approx(base * 1.3)
     assert hot_of(ranked, "huge") == pytest.approx(base * 1.8)
+
+
+def test_ac05_same_inputs_same_order() -> None:
+    """AC-05, INV-02: the same 20 items at the same moment give the same order and the same ranks."""
+    # Given 20 items with mixed scores, ages, engagement and coverage
+    items = [
+        make_item(
+            f"item-{number}",
+            hours_ago=(number * 7 % 11) + 0.5,
+            source_id=f"s{number % 4}",
+            points=None if number % 3 == 0 else number * 13,
+            covered_by=number % 5,
+        )
+        for number in range(20)
+    ]
+    scores = {item.id: 20 + (number * 17 % 80) for number, item in enumerate(items) if number % 6 != 0}
+
+    # When the order is computed twice, the second time from a reversed list
+    first = rank(items, scores)
+    second = rank(items[::-1], scores)
+
+    # Then both orders and all rank values are identical
+    assert [entry.item.id for entry in first] == [entry.item.id for entry in second]
+    assert [entry.hot for entry in first] == [entry.hot for entry in second]
