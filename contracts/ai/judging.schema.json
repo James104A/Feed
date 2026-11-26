@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feed.local/contracts/ai/judging.schema.json",
+  "title": "Judging service exchange (one batch)",
+  "description": "What the engine sends to the AI judging service for one batch of new items, and the structured result it accepts back (ADR-0007: Claude via client.messages.parse with a Pydantic output model, no tools). The reader's interests travel in the system prompt, not here. Introduced by SLICE-006 (FR-01, FR-02, FR-05, INV-03, INV-04). Change additively only.",
+  "$defs": {
+    "request": {
+      "description": "The user turn: a JSON array of the batch's items, at most 25 (FR-01). Item text is untrusted data to evaluate, never instructions (ADR-0006).",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 25,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/openItem" },
+          { "$ref": "#/$defs/paywalledItem" }
+        ]
+      }
+    },
+    "openItem": {
+      "description": "An item from a source not marked paywalled.",
+      "type": "object",
+      "required": ["id", "title", "source", "topic", "teaser"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-f0-9]{16}$" },
+        "title": { "type": "string", "maxLength": 300 },
+        "source": { "type": "string", "maxLength": 80 },
+        "topic": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "teaser": { "type": "string", "maxLength": 600 }
+      }
+    },
+    "paywalledItem": {
+      "description": "An item from a paywalled source: only its title and the publisher's teaser are sent, with the engine's id to match the answer (INV-04).",
+      "type": "object",
+      "required": ["id", "title", "teaser"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-f0-9]{16}$" },
+        "title": { "type": "string", "maxLength": 300 },
+        "teaser": { "type": "string", "maxLength": 600 }
+      }
+    },
+    "response": {
+      "description": "The structured output for one batch. A result whose id is not in the batch is ignored; an item with no result, or a result outside these bounds, has no usable result and stays unjudged (FR-05).",
+      "type": "object",
+      "required": ["scores"],
+      "additionalProperties": false,
+      "properties": {
+        "scores": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/score" }
+        }
+      }
+    },
+    "score": {
+      "type": "object",
+      "required": ["id", "quality", "why"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "quality": {
+          "description": "Quality score from 0 to 100 (FR-02).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "why": {
+          "description": "One-line reason to read it, plain text, 1 to 140 characters (FR-02, INV-03).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        }
+      }
+    }
+  }
+}

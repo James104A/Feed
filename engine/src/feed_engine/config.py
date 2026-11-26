@@ -31,11 +31,20 @@ class Topic(_Frozen):
     label: str
 
 
+class AiSettings(_Frozen):
+    """How items are judged: the model and the most items judged per refresh and per day (ADR-0007)."""
+
+    model: str = "claude-haiku-5-5"
+    max_items_per_run: int = 150
+    max_items_per_day: int = 600
+
+
 class Config(_Frozen):
     window_hours: int
     max_items: int
     topics: tuple[Topic, ...]
     sources: tuple[Source, ...]
+    ai: AiSettings = AiSettings()
 
 
 class _Settings(_Frozen):
@@ -60,6 +69,7 @@ class _RawTopic(_Frozen):
 class _RawConfig(_Frozen):
     settings: _Settings
     topics: tuple[_RawTopic, ...]
+    ai: AiSettings = AiSettings()
 
 
 def _written(value: object) -> str:
@@ -125,4 +135,5 @@ def load_config(path: Path) -> Config:
         max_items=max_items,
         topics=tuple(Topic(id=topic.id, label=topic.label) for topic in raw.topics),
         sources=tuple(sources),
+        ai=raw.ai,
     )

@@ -39,3 +39,6 @@ engine/.venv/
 .mypy_cache/
 .pytest_cache/
 site/
+# The engine writes state/items.json beside the source list it is given; the SLICE-001 scenario run
+# on tests/fixtures/sources.yaml leaves that file here.
+engine/tests/fixtures/state/

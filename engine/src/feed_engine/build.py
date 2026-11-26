@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -25,9 +25,19 @@ def _engagement(item: Item) -> dict[str, int | None] | None:
 
 
 def build_feed(
-    config: Config, now: datetime, items: Sequence[Item], failing: Sequence[tuple[str, str]]
+    config: Config,
+    now: datetime,
+    items: Sequence[Item],
+    failing: Sequence[tuple[str, str]],
+    *,
+    reasons: Mapping[str, str] | None = None,
+    ai_on: bool = False,
 ) -> dict[str, Any]:
-    """Return the feed dictionary for the selected `items` and the `failing` (source id, reason) pairs."""
+    """Return the feed dictionary for the selected `items` and the `failing` (source id, reason) pairs.
+
+    An item with an entry in `reasons` gets it as `why`; `ai_on` sets the feed's AI status.
+    """
+    reasons = {} if reasons is None else reasons
     paywalled = {source.id: source.paywalled for source in config.sources}
     return {
         "version": FEED_VERSION,
@@ -39,7 +49,7 @@ def build_feed(
             "sources_failing": [
                 {"id": source_id, "error": reason[:MAX_ERROR_CHARS]} for source_id, reason in failing
             ],
-            "ai": "off",
+            "ai": "on" if ai_on else "off",
         },
         "topics": [{"id": topic.id, "label": topic.label} for topic in config.topics],
         "items": [
@@ -55,6 +65,7 @@ def build_feed(
                 "kind": "link",
                 "also_covered_by": list(item.also_covered_by),
                 "engagement": _engagement(item),
+                **({"why": reasons[item.id]} if item.id in reasons else {}),
             }
             for item in items
         ],
