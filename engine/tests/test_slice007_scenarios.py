@@ -213,6 +213,26 @@ def test_ac03_below_floor_items_are_left_out(
     assert feed["status"]["item_count"] == 1
 
 
+def test_ac07_the_bottom_keeps_the_best_60_not_the_newest_60(
+    rss: Callable[..., bytes], fake_fetcher: Callable[..., Any], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-07, FR-06: of 75 eligible items the feed keeps the 60 highest-ranked, not the 60 newest."""
+    # Given 10 newest items (10 to 55 minutes old) scored 36 and 65 older ones (1 to 7 hours old) scored 90
+    newest = {f"Recent {number}": (10 + 5 * number) / 60 for number in range(10)}
+    older = {f"Good {number}": 1 + 6 * number / 64 for number in range(65)}
+    qualities = {title: 36 for title in newest} | {title: 90 for title in older}
+
+    # When a refresh runs
+    feed = refresh(rss, fake_fetcher, newest | older, qualities)
+
+    # Then the feed holds exactly 60 items, in non-increasing rank, none of them one of the 10 newest
+    assert_valid_feed(feed)
+    ranks = [published["rank_score"] for published in feed["items"]]
+    assert len(feed["items"]) == 60
+    assert ranks == sorted(ranks, reverse=True)
+    assert not any(published["title"].startswith("Recent") for published in feed["items"])
+
+
 def test_ac06_ai_off_still_orders_by_freshness(
     rss: Callable[..., bytes], fake_fetcher: Callable[..., Any], assert_valid_feed: Callable[[object], None]
 ) -> None:
