@@ -22,16 +22,9 @@ const feedAtNineThirty: FixtureFeed = makeFeed({
   items: [itemE, itemX],
 })
 
-function visit(
-  seenStore: ReturnType<typeof createSeenStore>,
-  visitId: string,
-  now: Date,
-  feed: FixtureFeed,
-) {
+function visit(seenStore: ReturnType<typeof createSeenStore>, visitId: string, now: Date, feed: FixtureFeed) {
   const clock = manualScheduler()
-  const fetchFeedFile = vi.fn(() =>
-    Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })),
-  )
+  const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
   return render(
     <App
       fetchFeedFile={fetchFeedFile}

@@ -81,7 +81,13 @@ describe("an item that first appeared after the previous visit is new (FR-04)", 
   })
 
   test("FR-04 with no previous visit no item is new", () => {
-    const ordered = orderFeed(items, snapshot([], null, [[a, after], [b, before]]))
+    const ordered = orderFeed(
+      items,
+      snapshot([], null, [
+        [a, after],
+        [b, before],
+      ]),
+    )
     expect(ordered.unseen.map((entry) => entry.isNew)).toEqual([false, false, false, false, false])
   })
 

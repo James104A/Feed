@@ -67,16 +67,10 @@ beforeEach(() => {
 describe("decision matrix R1 to R3", () => {
   test.each(cases)("$id: $rule", async (c) => {
     const seenStore = createSeenStore(localStorage)
-    seenStore.beginVisit(
-      "visit-1",
-      c.appearedSince ? [itemY.id] : [itemX.id, itemY.id],
-      PREVIOUS_VISIT,
-    )
+    seenStore.beginVisit("visit-1", c.appearedSince ? [itemY.id] : [itemX.id, itemY.id], PREVIOUS_VISIT)
     if (c.seenBefore) seenStore.markSeen(itemX.id, SEEN_AT)
     const clock = manualScheduler()
-    const fetchFeedFile = vi.fn(() =>
-      Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })),
-    )
+    const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
 
     const { container } = render(
       <App

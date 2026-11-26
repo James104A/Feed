@@ -18,10 +18,7 @@ interface ObserverLike {
 
 export interface ViewTrackerDeps {
   IntersectionObserver:
-    | (new (
-        callback: (entries: ObservedEntry[]) => void,
-        options: { threshold: number[] },
-      ) => ObserverLike)
+    | (new (callback: (entries: ObservedEntry[]) => void, options: { threshold: number[] }) => ObserverLike)
     | undefined
   /** Runs `run` after `ms`; returns a function that cancels it. */
   schedule: (run: () => void, ms: number) => () => void

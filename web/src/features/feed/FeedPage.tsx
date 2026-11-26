@@ -36,7 +36,15 @@ function nextRefreshText(feed: Feed): string | null {
   return feed.next_refresh_at === null ? null : `Next refresh ~${formatClock(new Date(feed.next_refresh_at))}`
 }
 
-export function FeedPage({ fetchFeedFile, now, isOnline, store, seenStore, visitId, viewing }: FeedPageProps) {
+export function FeedPage({
+  fetchFeedFile,
+  now,
+  isOnline,
+  store,
+  seenStore,
+  visitId,
+  viewing,
+}: FeedPageProps) {
   const [state, setState] = useState<LoadState>({ phase: "loading" })
   const cardElements = useRef(new Map<string, HTMLElement>())
 

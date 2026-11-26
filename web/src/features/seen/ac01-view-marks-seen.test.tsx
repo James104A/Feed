@@ -61,9 +61,7 @@ describe("AC-01 viewing a card marks it seen, on this phone only", () => {
       writable: true,
     })
     const clock = manualScheduler()
-    const fetchFeedFile = vi.fn(() =>
-      Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })),
-    )
+    const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
     render(
       <App
         fetchFeedFile={fetchFeedFile}

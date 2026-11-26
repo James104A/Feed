@@ -51,9 +51,7 @@ describe("AC-04 old memory is forgotten", () => {
 
     // When the reader opens Feed
     const clock = manualScheduler()
-    const fetchFeedFile = vi.fn(() =>
-      Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })),
-    )
+    const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
     render(
       <App
         fetchFeedFile={fetchFeedFile}

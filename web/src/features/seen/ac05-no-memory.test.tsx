@@ -53,9 +53,7 @@ function rows(container: HTMLElement): string[] {
 
 function visit(seenStore: SeenStore, visitId: string, now: Date) {
   const clock = manualScheduler()
-  const fetchFeedFile = vi.fn(() =>
-    Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })),
-  )
+  const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
   return {
     clock,
     ...render(

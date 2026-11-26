@@ -18,8 +18,7 @@ export function orderFeed(items: readonly FeedItem[], snapshot: SeenSnapshot): O
       continue
     }
     const firstShown = firstShownAt.get(item.id)
-    const isNew =
-      previousVisitAt !== null && firstShown !== undefined && firstShown > previousVisitAt
+    const isNew = previousVisitAt !== null && firstShown !== undefined && firstShown > previousVisitAt
     ordered.unseen.push({ item, isNew })
   }
   return ordered
