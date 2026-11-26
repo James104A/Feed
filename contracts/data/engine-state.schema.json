@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feed.local/contracts/data/engine-state.schema.json",
+  "title": "Engine state file (state/items.json)",
+  "description": "What the engine remembers between refreshes (ADR-0003): every item it has sent for judging, with its score and reason, and how much judging was used. Read at the start of each refresh and written at the end, beside the source list (<folder of --config>/state/items.json); the refresh workflow keeps it on the 'data' branch. Introduced by SLICE-006 (INV-01, INV-02, FR-02, FR-04). Change additively only.",
+  "type": "object",
+  "required": ["version", "items", "budget", "last_refresh"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "items": {
+      "description": "Every item sent for judging, keyed by the feed item id. An item listed here is never sent again (INV-01). Entries older than 72 hours are pruned (ADR-0003).",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-f0-9]{16}$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["judged_at", "score", "why", "scored_by"],
+        "additionalProperties": false,
+        "properties": {
+          "judged_at": {
+            "description": "When the judging service answered for this item.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "score": {
+            "description": "Quality score from 0 to 100 (FR-02), or null when the service answered without a usable result for this item (FR-05).",
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "why": {
+            "description": "The one-line reason to read it, plain text, at most 140 characters (FR-02, INV-03); null when there was no usable result (FR-05).",
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 140
+          },
+          "scored_by": {
+            "description": "The model that judged it (ADR-0007: ai.model in feeds.yaml).",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "budget": {
+      "description": "Judging used on one day (UTC), summed over that day's refreshes. 'items_scored' is held under ai.max_items_per_day (INV-02). Resets when the date changes.",
+      "type": "object",
+      "required": ["date", "items_scored", "input_tokens", "output_tokens", "est_usd"],
+      "additionalProperties": false,
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "items_scored": { "type": "integer", "minimum": 0 },
+        "input_tokens": { "type": "integer", "minimum": 0 },
+        "output_tokens": { "type": "integer", "minimum": 0 },
+        "est_usd": { "type": "number", "minimum": 0 }
+      }
+    },
+    "last_refresh": {
+      "description": "What the most recent refresh used, recorded on every refresh even when nothing was judged (FR-04). 'items_judged' is at most ai.max_items_per_run (INV-02).",
+      "type": "object",
+      "required": ["at", "model", "items_judged", "input_tokens", "output_tokens", "est_usd", "ai"],
+      "additionalProperties": false,
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "model": { "type": "string" },
+        "items_judged": { "type": "integer", "minimum": 0 },
+        "input_tokens": { "type": "integer", "minimum": 0 },
+        "output_tokens": { "type": "integer", "minimum": 0 },
+        "est_usd": { "type": "number", "minimum": 0 },
+        "ai": {
+          "description": "The AI status published in feed.json for this refresh: 'off' when an item was left unjudged because the key was missing, the service failed or declined, or a limit was reached (FR-03).",
+          "enum": ["on", "off"]
+        }
+      }
+    }
+  }
+}

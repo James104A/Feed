@@ -163,3 +163,16 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 - **What:** adding the Playwright tests to `make test` (item 10's workaround) made every GitHub CI run fail from then on, because CI installed the browser only in a later step. Nothing in MACH looks at CI results, so it went unnoticed for 12 pushes, until the run list was checked by hand.
 - **Workaround:** moved the browser install before `make test` in `ci.yml`.
 - **Suggestion:** have `audit` (or `doctor`) read the latest CI conclusion for the integration branch when GitHub is reachable, and flag a red CI as "the factory's local green doesn't match CI".
+
+### 25. Two parallel tickets edited the same engine files and conflicted at merge
+- **What:** the scheduler ran LOCAL-005 (cleaning) and LOCAL-006 (judging) at the same time, though both changed `refresh.py` and `build.py`. LOCAL-005 merged first. LOCAL-006's merge was refused with a conflict for a person to resolve, and its approval was voided, so it needed a fresh verify and review.
+- **Workaround:** on the owner's approval, a person resolved it, keeping both sides (clean, then select, then judge). It was 301 + 131 + 5 tests green, then back to verify and review.
+- **Suggestion:** the overlap rule compares the files plans *list*. LOCAL-005's plan listed `refresh.py` and LOCAL-006's plan listed `refresh.py` too, but LOCAL-006 was planned while LOCAL-005 was already building. Re-check overlap when a ticket's plan is recorded against tickets already in the line, and hold the later one.
+
+### 26. A ticket waiting for a dependency still holds one of the three places
+- **What:** LOCAL-010 (revision 2, which now depends on LOCAL-008) counts against `factory.max_parallel` while it waits for LOCAL-008 to be integrated. Six other ready slices wait for a free place meanwhile.
+- **Suggestion:** don't count a ticket whose dependencies aren't integrated as occupying a place, or release its place until they are.
+
+### 27. Missing slice dependency found only at planning (author's slip, caught well)
+- **What:** the PRD-to-slices map (written by the PM's delegate) made SLICE-010 depend only on SLICE-002, though its FR-02 needs SLICE-008's seen divider. The contract engineer caught it with `cell.py spec-question`, and the PM answered with a revision adding the dependency. This is MACH working as designed.
+- **Suggestion:** at `prd map` / `slice check`, warn when a spec names behaviour ("seen divider") that another slice's spec introduces but the slice doesn't depend on.
