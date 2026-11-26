@@ -133,3 +133,33 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 - **What:** with 3 tickets building at once, two cells ran the Playwright suite at the same time. Both previews used port 4173, so one baseline failed with "port already used". The station read it as a grooming problem and suggested re-planning.
 - **Workaround:** changed the project's Playwright config so each checkout gets its own port, derived from a hash of the working directory.
 - **Suggestion:** have `audit` warn about fixed ports or shared temp paths in test configs when `factory.max_parallel` > 1. Expose the cell index as an environment variable (for example `MACH_CELL_INDEX`) that projects can use to pick ports.
+
+### 20. Missing type stubs block `finish`, and the builder can't add the config fix
+- **What:** LOCAL-004 imported `jsonschema` in engine code for the first time. `mypy --strict` failed ("Library stubs not installed"). The builder had no way to change `engine/pyproject.toml` after its tasks were done, the same trap as item 13.
+- **Workaround:** with the owner's approval, a person extended the existing `[[tool.mypy.overrides]] ignore_missing_imports` entry to cover `jsonschema`.
+- **Suggestion:** when a plan adds a first import of a library, have the contract engineer add the type-checker setting or stub dependency as a plan task. Better still, run lint and type checks per task (see item 13).
+
+### 21. A worker restart loses sub-agents' final reports, and the cell state is the only truth
+- **What:** the cloud session's worker restarted twice. Background builders and planners that finished just before were reported only as "completed", with their transcripts cut off before the final message.
+- **Workaround:** read `build.py status` and `run.py next` for each ticket. MACH's own records were complete and correct, which is the design working as intended ("believe the records, not the reports").
+- **Suggestion:** none needed for MACH. One idea: a `run.py status --since <time>` that summarises what each station recorded recently, for catching up after interruptions.
+
+### 22. Web verification depends on the verifier finding a browser route by itself
+- **What:** the station's Python had no `playwright` module. LOCAL-002's and LOCAL-003's verifiers worked around this by driving the project's Node Playwright from a Python driver. LOCAL-005's verifier decided that wasn't allowed and returned INCOMPLETE_EVIDENCE: no browser proof for the card's "+1 sources".
+- **Workaround:** a fresh verifier was told the machine fact (Node Playwright is available) and re-ran.
+- **Suggestion:** have `verify start` report the browser tooling it detected (Python or Node Playwright, browser path) and the sanctioned way to call it. Then every verifier takes the same route.
+
+### 23. Scenarios that only the live platform can show can't pass verify, and fixing the spec costs a full rebuild
+- **What:** SLICE-004's AC-05 ("refreshes never overlap") and AC-07 ("checks run without secrets") describe how GitHub Actions behaves. The verifier proved the other 12 items but couldn't prove these two before deployment, so the result was INCOMPLETE_EVIDENCE. Re-verifying would just loop.
+- **Workaround:**
+  1. The owner reworded both as checks of the published settings.
+  2. Studio `slice reopen` and `slice ready` made revision 2.
+  3. Because work already in the line is never changed, LOCAL-004 had to be abandoned (archived with a branch bundle) and rebuilt from scratch on the same ticket.
+- **Suggestion:**
+  - Have the interview (or the plan check) flag scenarios whose "When" needs a deployed platform, and ask for a pre-deploy form plus a post-deploy check.
+  - Or allow a recorded "proven after release" item that release qualification picks up, instead of blocking verify.
+
+### 24. Changing the project's test command can break CI without any station noticing
+- **What:** adding the Playwright tests to `make test` (item 10's workaround) made every GitHub CI run fail from then on, because CI installed the browser only in a later step. Nothing in MACH looks at CI results, so it went unnoticed for 12 pushes, until the run list was checked by hand.
+- **Workaround:** moved the browser install before `make test` in `ci.yml`.
+- **Suggestion:** have `audit` (or `doctor`) read the latest CI conclusion for the integration branch when GitHub is reachable, and flag a red CI as "the factory's local green doesn't match CI".

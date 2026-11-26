@@ -12,6 +12,7 @@ export interface FeedItem {
   summary: string
   why?: string | null
   paywalled: boolean
+  also_covered_by?: string[]
 }
 
 export interface Feed {
@@ -60,6 +61,12 @@ function isItem(value: unknown): boolean {
     (value.why === undefined || value.why === null || isText(value.why)) &&
     typeof value.paywalled === "boolean"
   )
+}
+
+/** How many other sources covered the item; a value that is not an array of text counts as none. */
+export function otherSourceCount(item: FeedItem): number {
+  const names: unknown = item.also_covered_by
+  return Array.isArray(names) && names.every(isText) ? names.length : 0
 }
 
 /** The feed when `json` has the shape this page needs, or null for anything unreadable. */

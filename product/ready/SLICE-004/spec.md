@@ -90,12 +90,12 @@
 - **When** a refresh runs
 - **Then** one small keepalive change is added to the main history
 
-#### AC-05: Refreshes never overlap
+#### AC-05: Refreshes are set up never to overlap
 
 - **Covers:** FR-08, INV-02
-- **Given** a refresh started at 9:00am is still running at 9:30am
-- **When** the 9:30am refresh is due
-- **Then** it waits until the 9:00am refresh finishes and only one runs at a time
+- **Given** the refresh's schedule settings as they will be published
+- **When** they are checked before launch
+- **Then** they put every refresh in one queue that lets a running refresh finish and holds the next one until it does, never cancelling or running two at once
 
 #### AC-06: A failed build keeps the last feed
 
@@ -104,12 +104,12 @@
 - **When** the 9:30am refresh runs
 - **Then** the 9:00am feed is still published and the refresh is marked failed
 
-#### AC-07: Every project change is checked without secrets
+#### AC-07: Every project change is set up to be checked without secrets
 
 - **Covers:** FR-06, INV-04
-- **Given** a change is proposed to the project
-- **When** the change is pushed
-- **Then** the project's tests and checks run and no secret key is available to them
+- **Given** the automatic checks' settings as they will be published
+- **When** they are checked before launch
+- **Then** they run the project's tests and checks on every change and every proposed change, and they name no secret key the reader stores
 
 ## Effects on shipped behaviour
 
@@ -122,6 +122,7 @@ None.
 
 ## Assumptions
 
+- AC-05 and AC-07 are proven from the published settings before launch, as the reader decided, because overlapping runs and the checks' secrets can only be observed on the live code-hosting service; the first live runs are watched after launch (docs/mach/NEXT-STEPS.md).
 - Hosting, scheduling and publishing use the services decided in docs/adr/0005-github-actions-schedule-and-github-pages.md.
 - The refresh's working memory is kept apart from the main history as decided in docs/adr/0003-no-database-json-state-and-local-storage.md.
 
