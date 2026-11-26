@@ -91,3 +91,29 @@ def test_ac05_same_inputs_same_order() -> None:
     # Then both orders and all rank values are identical
     assert [entry.item.id for entry in first] == [entry.item.id for entry in second]
     assert [entry.hot for entry in first] == [entry.hot for entry in second]
+
+
+def test_ac10_engagement_is_compared_within_one_kind_of_source() -> None:
+    """AC-10, FR-09: Hacker News items are compared with each other, and a blog item gets no boost."""
+    # Given two Hacker News items (300 and 30 points) and a blog item with no engagement, all scored 70
+    popular = make_item("popular", source_id="hn-top", points=300)
+    quiet = make_item("quiet", source_id="hn-new", points=30)
+    blog = make_item("blog-post", source_id="blog")
+    kinds = {"hn-top": "hn", "hn-new": "hn", "blog": "feed"}
+
+    # When the ranks are computed
+    ranked = ranking.rank_items(
+        [popular, quiet, blog],
+        now=NOW,
+        scores={"popular": 70, "quiet": 70, "blog-post": 70},
+        priors={},
+        kinds=kinds,
+        quality_floor=35,
+        max_items=60,
+    )
+
+    # Then the 300-point item has the larger boost and the blog item has none
+    base = 0.7 * ranking.freshness(popular.published_at, now=NOW)
+    boosts = {entry.item.id: entry.hot / base - 1 for entry in ranked}
+    assert boosts["popular"] > boosts["quiet"] > 0
+    assert boosts["blog-post"] == pytest.approx(0.0)
