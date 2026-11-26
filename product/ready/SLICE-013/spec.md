@@ -13,6 +13,7 @@
 - Opening a Reddit link post's article directly
 - Expanding a Reddit text post's text in the page, with a secondary "View thread" link on the old Reddit website
 - Rendering only normal web links anywhere on the page
+- Remembering which text posts the reader expanded, on the phone, for 72 hours
 
 ### Out of scope
 
@@ -26,6 +27,7 @@
 
 - **INV-01:** A card MUST NOT link to a reddit.com address other than the old Reddit website.
 - **INV-02:** Only addresses starting with "http://" or "https://" MUST be rendered as links.
+- **INV-03:** The memory of expanded posts MUST stay on the reader's device and MUST be forgotten 72 hours after it was recorded.
 
 ## Functional requirements
 
@@ -33,6 +35,7 @@
 - **FR-02:** [Event-driven] When the reader taps a Reddit text post, the system SHALL expand its text in the page.
 - **FR-03:** [State-driven] While a Reddit text post is expanded, the system SHALL show a "View thread" link to the post on the old Reddit website that opens in a new tab.
 - **FR-04:** [Unwanted behavior] If an item's link is not a normal web address, then the system SHALL show the item without a link.
+- **FR-05:** [Event-driven] When the reader returns to Feed, the system SHALL show expanded every text post the reader expanded in the last 72 hours.
 
 ## Acceptance criteria
 
@@ -67,6 +70,13 @@
 - **Given** an item whose link is "javascript:alert(1)"
 - **When** the reader opens Feed
 - **Then** the item shows with no link
+
+#### AC-04: Expanded posts stay expanded after leaving
+
+- **Covers:** FR-05, INV-03
+- **Given** the reader expanded the text post "Film breakdown of the second half", then opened an article
+- **When** the reader returns to Feed and the phone has reloaded it
+- **Then** that post is still expanded, and the memory is on this phone only
 
 ## Effects on shipped behaviour
 
