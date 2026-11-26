@@ -2,14 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 
 from feed_engine import rank as ranking
+from feed_engine.config import Config, Source, Topic
 from feed_engine.normalize import Item
+from feed_engine.refresh import Judging, run_refresh
+from feed_engine.score import JudgeAnswer, ScoreItem
+from feed_engine.state import Budget, State
 
 NOW = datetime(2026, 11, 26, 12, 0, tzinfo=UTC)
+BLOG = Source(id="example-blog", url="https://example.com/blog.xml", topic="ai", paywalled=False)
+CONFIG = Config(window_hours=36, max_items=60, topics=(Topic(id="ai", label="AI"),), sources=(BLOG,))
+STAND_IN_REASON = "Stand-in reason"
 
 
 def make_item(
@@ -48,6 +57,47 @@ def rank(items: list[Item], scores: dict[str, int]) -> list[ranking.Ranked]:
 
 def hot_of(ranked: list[ranking.Ranked], item_id: str) -> float:
     return next(entry.hot for entry in ranked if entry.item.id == item_id)
+
+
+class StandInJudge:
+    """A judging service that never leaves the test; it answers only the titles it has a quality for."""
+
+    def __init__(self, qualities: dict[str, int]) -> None:
+        self._qualities = qualities
+
+    def judge(self, batch: list[dict[str, str]], interests: str) -> JudgeAnswer:
+        scores = [
+            ScoreItem(id=entry["id"], quality=self._qualities[entry["title"]], why=STAND_IN_REASON)
+            for entry in batch
+            if entry["title"] in self._qualities
+        ]
+        return JudgeAnswer(scores=scores, input_tokens=100, output_tokens=20)
+
+
+def refresh(
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[..., Any],
+    posts: dict[str, float],
+    qualities: dict[str, int],
+) -> dict[str, Any]:
+    """Run one refresh over one source whose posts are `{title: hours ago}`, judged by a stand-in.
+
+    The stand-in gives each title in `qualities` that quality and leaves the other titles unanswered.
+    """
+    entries = [
+        {
+            "title": title,
+            "link": f"https://example.com/{title.lower().replace(' ', '-')}",
+            "published": NOW - timedelta(hours=hours_ago),
+            "description": f"Teaser of {title}.",
+        }
+        for title, hours_ago in posts.items()
+    ]
+    budget = Budget(date=NOW.date(), items_scored=0, input_tokens=0, output_tokens=0, est_usd=0)
+    state = State(items={}, budget=budget, last_refresh=None)
+    judging = Judging(judge=StandInJudge(qualities), interests="I follow the Steelers.", state=state)
+    fetcher = fake_fetcher({BLOG.id: rss("Example Blog", entries)})
+    return run_refresh(CONFIG, fetcher, NOW, judging=judging)
 
 
 def test_ac04_boosts_are_capped() -> None:
@@ -117,3 +167,18 @@ def test_ac10_engagement_is_compared_within_one_kind_of_source() -> None:
     boosts = {entry.item.id: entry.hot / base - 1 for entry in ranked}
     assert boosts["popular"] > boosts["quiet"] > 0
     assert boosts["blog-post"] == pytest.approx(0.0)
+
+
+def test_ac01_fresh_good_items_lead(
+    rss: Callable[..., bytes], fake_fetcher: Callable[..., Any], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-01, FR-01, FR-04: A (80, 1 hour old) leads B (80, 8 hours old); each rank is 0.8 x freshness."""
+    # Given A scored 80 posted 1 hour ago and B scored 80 posted 8 hours ago, from one source
+    # When a refresh runs
+    feed = refresh(rss, fake_fetcher, {"Item B": 8, "Item A": 1}, {"Item A": 80, "Item B": 80})
+
+    # Then A appears above B, each ranked at 0.8 x its freshness
+    assert_valid_feed(feed)
+    assert [published["title"] for published in feed["items"]] == ["Item A", "Item B"]
+    expected = [0.8 * ranking.freshness(NOW - timedelta(hours=hours), now=NOW) for hours in (1, 8)]
+    assert [published["rank_score"] for published in feed["items"]] == pytest.approx(expected)
