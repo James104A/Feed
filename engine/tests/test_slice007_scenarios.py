@@ -195,3 +195,19 @@ def test_ac02_quality_beats_a_small_freshness_gap(
     # Then A appears above B
     assert_valid_feed(feed)
     assert [published["title"] for published in feed["items"]] == ["Item A", "Item B"]
+
+
+def test_ac03_below_floor_items_are_left_out(
+    rss: Callable[..., bytes], fake_fetcher: Callable[..., Any], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-03, FR-02: with a floor of 35 an item scored 20 is not in the feed or counted; one scored 80 is."""
+    # Given a quality floor of 35 and items scored 20 and 80
+    assert CONFIG.quality_floor == 35
+
+    # When a refresh runs
+    feed = refresh(rss, fake_fetcher, {"Item Low": 1, "Item High": 2}, {"Item Low": 20, "Item High": 80})
+
+    # Then the item scored 20 is left out and not counted, and the item scored 80 is in the feed
+    assert_valid_feed(feed)
+    assert [published["title"] for published in feed["items"]] == ["Item High"]
+    assert feed["status"]["item_count"] == 1
