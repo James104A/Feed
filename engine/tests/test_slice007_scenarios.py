@@ -182,3 +182,16 @@ def test_ac01_fresh_good_items_lead(
     assert [published["title"] for published in feed["items"]] == ["Item A", "Item B"]
     expected = [0.8 * ranking.freshness(NOW - timedelta(hours=hours), now=NOW) for hours in (1, 8)]
     assert [published["rank_score"] for published in feed["items"]] == pytest.approx(expected)
+
+
+def test_ac02_quality_beats_a_small_freshness_gap(
+    rss: Callable[..., bytes], fake_fetcher: Callable[..., Any], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-02, FR-01: A (90, 3 hours old) comes before B (40, 2 hours old)."""
+    # Given A scored 90 posted 3 hours ago and B scored 40 posted 2 hours ago
+    # When a refresh runs
+    feed = refresh(rss, fake_fetcher, {"Item B": 2, "Item A": 3}, {"Item A": 90, "Item B": 40})
+
+    # Then A appears above B
+    assert_valid_feed(feed)
+    assert [published["title"] for published in feed["items"]] == ["Item A", "Item B"]
