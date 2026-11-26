@@ -233,6 +233,23 @@ def test_ac07_the_bottom_keeps_the_best_60_not_the_newest_60(
     assert not any(published["title"].startswith("Recent") for published in feed["items"])
 
 
+def test_ac08_an_unscored_item_is_ranked_like_ai_off(
+    rss: Callable[..., bytes], fake_fetcher: Callable[..., Any], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-08, FR-07: judging on, an item with no result ranks at 0.5 x freshness; one scored 20 is out."""
+    # Given judging is on, the stand-in gives A no result and B a score of 20, both posted 1 hour ago
+    # When a refresh runs
+    feed = refresh(rss, fake_fetcher, {"Item A": 1, "Item B": 1}, {"Item B": 20})
+
+    # Then A is in the feed at 0.5 x freshness and B is not
+    assert_valid_feed(feed)
+    [published] = feed["items"]
+    assert published["title"] == "Item A"
+    assert published["rank_score"] == pytest.approx(
+        0.5 * ranking.freshness(NOW - timedelta(hours=1), now=NOW)
+    )
+
+
 def test_ac06_ai_off_still_orders_by_freshness(
     rss: Callable[..., bytes], fake_fetcher: Callable[..., Any], assert_valid_feed: Callable[[object], None]
 ) -> None:
