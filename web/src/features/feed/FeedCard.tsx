@@ -25,6 +25,9 @@ export function FeedCard({ item, topicLabel, now }: FeedCardProps) {
           {otherSources > 0 ? <span>{`+${otherSources} sources`}</span> : null}
         </div>
         <h2 className="min-w-0 text-base leading-snug font-semibold break-words">{item.title}</h2>
+        {item.why && !item.paywalled ? (
+          <p className="text-muted-foreground min-w-0 text-sm break-words italic">{item.why}</p>
+        ) : null}
         <p className="text-muted-foreground min-w-0 text-sm break-words">{item.summary}</p>
       </CardContent>
     </Card>
