@@ -15,8 +15,8 @@ const HOUR = 60 * 60 * 1000
 const NOW = new Date(2026, 10, 27, 10, 0, 0)
 const hoursBefore = (hours: number) => new Date(NOW.getTime() - hours * HOUR)
 
-const items = ["A", "B", "C", "D", "E", "F"].map((letter) => makeItem({ title: `Story ${letter}` }))
-const itemF = items[5]
+const itemF = makeItem({ title: "Story F" })
+const items = [...["A", "B", "C", "D", "E"].map((letter) => makeItem({ title: `Story ${letter}` })), itemF]
 const feed: FixtureFeed = makeFeed({
   generated_at: new Date(2026, 10, 27, 9, 55, 0).toISOString(),
   items,

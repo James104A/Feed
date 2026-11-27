@@ -17,9 +17,12 @@ const SEEN_AT = new Date(2026, 10, 27, 8, 30, 0)
 const FIRST_VISIT = new Date(2026, 10, 27, 10, 0, 0)
 const RELOAD = new Date(2026, 10, 27, 10, 30, 0)
 
-const [itemA, itemB, itemC, itemD, itemE, itemF] = ["A", "B", "C", "D", "E", "F"].map((letter) =>
-  makeItem({ title: `Story ${letter}` }),
-)
+const itemA = makeItem({ title: "Story A" })
+const itemB = makeItem({ title: "Story B" })
+const itemC = makeItem({ title: "Story C" })
+const itemD = makeItem({ title: "Story D" })
+const itemE = makeItem({ title: "Story E" })
+const itemF = makeItem({ title: "Story F" })
 const items = [itemA, itemB, itemC, itemD, itemE, itemF]
 const feed: FixtureFeed = makeFeed({
   generated_at: new Date(2026, 10, 27, 9, 55, 0).toISOString(),

@@ -12,8 +12,16 @@ import { createPositionStore, type PositionStore } from "./storage"
 const FIRST_OPEN = new Date(2026, 10, 27, 10, 0, 0)
 const SECOND_OPEN = new Date(2026, 10, 27, 10, 30, 0)
 
-const items = ["A", "B", "C", "D", "E", "F"].map((letter) => makeItem({ title: `Story ${letter}` }))
-const itemD = items[3]
+const itemA = makeItem({ title: "Story A" })
+const itemD = makeItem({ title: "Story D" })
+const items = [
+  itemA,
+  makeItem({ title: "Story B" }),
+  makeItem({ title: "Story C" }),
+  itemD,
+  makeItem({ title: "Story E" }),
+  makeItem({ title: "Story F" }),
+]
 const feed: FixtureFeed = makeFeed({
   generated_at: new Date(2026, 10, 27, 9, 55, 0).toISOString(),
   items,
@@ -77,7 +85,7 @@ describe("AC-04 no memory allowed still works", () => {
     open(positionStore, SECOND_OPEN, second)
 
     // Then the whole list is shown at the top, with no error
-    await screen.findByText(items[0].title)
+    await screen.findByText(itemA.title)
     for (const item of items) expect(screen.getByText(item.title)).toBeInTheDocument()
     expect(second.scrolling.scrollY()).toBe(0)
     for (const [top] of second.scrolling.scrollTo.mock.calls) expect(top).toBe(0)

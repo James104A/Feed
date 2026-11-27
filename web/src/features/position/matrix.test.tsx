@@ -16,9 +16,16 @@ const KEY = "feed:v1"
 const NOW = new Date(2026, 10, 27, 10, 0, 0)
 const REMEMBERED_AT = new Date(2026, 10, 27, 9, 0, 0)
 
-const titles = ["First story", "Second story", "Third story", "Story under test", "Fifth story", "Sixth story"]
-const items = titles.map((title) => makeItem({ title }))
-const itemX = items[3]
+const FIRST_TITLE = "First story"
+const itemX = makeItem({ title: "Story under test" })
+const items = [
+  makeItem({ title: FIRST_TITLE }),
+  makeItem({ title: "Second story" }),
+  makeItem({ title: "Third story" }),
+  itemX,
+  makeItem({ title: "Fifth story" }),
+  makeItem({ title: "Sixth story" }),
+]
 const otherItem = makeItem({ title: "Replacement story" })
 
 function feedWith(feedItems: typeof items): FixtureFeed {
@@ -78,7 +85,7 @@ describe("decision matrix R1 to R3", () => {
       />,
     )
 
-    await screen.findByText(titles[0])
+    await screen.findByText(FIRST_TITLE)
 
     if (c.rule === "R3") {
       // FR-02: X is at the top of the screen at its remembered offset.
