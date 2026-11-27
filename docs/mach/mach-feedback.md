@@ -176,3 +176,11 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 ### 27. Missing slice dependency found only at planning (author's slip, caught well)
 - **What:** the PRD-to-slices map (written by the PM's delegate) made SLICE-010 depend only on SLICE-002, though its FR-02 needs SLICE-008's seen divider. The contract engineer caught it with `cell.py spec-question`, and the PM answered with a revision adding the dependency. This is MACH working as designed.
 - **Suggestion:** at `prd map` / `slice check`, warn when a spec names behaviour ("seen divider") that another slice's spec introduces but the slice doesn't depend on.
+
+### 28. Planner couldn't start the contract engineer from a subagent
+- **What:** for LOCAL-009 rev 2, the planning worker (itself a subagent) couldn't start `mach-contract-engineer`, so it wrote plan.md itself from the engineer's brief. The plan check passed, but no fresh-context worker produced the plan.
+- **Suggestion:** let the plan station record who wrote the plan (fresh contract engineer or fallback), and have review flag a fallback plan for an extra look.
+
+### 29. Builders stopped by a usage limit leave claims to lapse
+- **What:** all three running builders hit the account's 5-hour usage limit at once and stopped mid-task. Their claims would have lapsed after 90 minutes. `run.py next --holder` renewed them cleanly once the limit reset, and the builders resumed from their saved state.
+- **Suggestion:** document "resume after a provider rate limit" in the build station, and consider a claim state like `paused-rate-limit` so status doesn't show the ticket as abandoned.
