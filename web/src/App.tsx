@@ -3,6 +3,7 @@ import type { FetchFeedFile } from "@/features/feed/feed"
 import { createFeedStore, type FeedStore } from "@/features/offline/storage"
 import { createSeenStore, type SeenStore } from "@/features/seen/storage"
 import type { ViewTrackerDeps } from "@/features/seen/viewTracker"
+import { createTopicStore, type TopicStore } from "@/features/topics/storage"
 
 interface AppProps {
   fetchFeedFile?: FetchFeedFile
@@ -10,6 +11,7 @@ interface AppProps {
   isOnline?: () => boolean
   store?: FeedStore
   seenStore?: SeenStore
+  topicStore?: TopicStore
   visitId?: string
   viewing?: ViewTrackerDeps
 }
@@ -29,6 +31,7 @@ function browserStorage(): Storage | null {
 const storage = browserStorage()
 const defaultStore = createFeedStore(storage)
 const defaultSeenStore = createSeenStore(storage)
+const defaultTopicStore = createTopicStore(storage)
 
 // One visit is one page load: the id is made once here, so React's second mount in development is
 // the same visit.
@@ -48,6 +51,7 @@ export default function App({
   isOnline = defaultIsOnline,
   store = defaultStore,
   seenStore = defaultSeenStore,
+  topicStore = defaultTopicStore,
   visitId = defaultVisitId,
   viewing = defaultViewing,
 }: AppProps) {
@@ -60,6 +64,7 @@ export default function App({
         isOnline={isOnline}
         store={store}
         seenStore={seenStore}
+        topicStore={topicStore}
         visitId={visitId}
         viewing={viewing}
       />
