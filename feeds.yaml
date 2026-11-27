@@ -5,6 +5,10 @@
 #   min_score: N        drop Reddit/HN items below this score
 #   max_items: N        keep at most N items from this source per refresh
 #   kind: reddit        use the Reddit adapter (set `subreddit` instead of url)
+#   prior: N            a small adjustment to the source's ranking, 0 when absent (0.1 gives a middle
+#                       quality of 0.6 instead of 0.5 while AI is off or an item has no score)
+#   kind: <name>        engagement (points, comments) is compared only with sources of the same kind,
+#                       e.g. `kind: hn` for Hacker News; "feed" when absent
 #
 # URL status: see docs/architecture.md §10. The "validate feeds" GitHub Action checks every URL live.
 
