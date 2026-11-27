@@ -33,7 +33,7 @@ class Ranked:
 def freshness(published_at: datetime, *, now: datetime) -> float:
     """Return 1 / (1 + age_h / 8) ^ 1.4; a time in the future counts as age 0."""
     age_hours = max(0.0, (now - published_at).total_seconds() / 3600)
-    return 1 / (1 + age_hours / _HALF_LIFE_HOURS) ** _DECAY_POWER
+    return float(1 / (1 + age_hours / _HALF_LIFE_HOURS) ** _DECAY_POWER)
 
 
 def coverage_boost(covered_by: int) -> float:
