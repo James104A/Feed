@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from feed_engine import rank as ranking
+from feed_engine.cli import main
 from feed_engine.config import Config, Source, Topic
 from feed_engine.normalize import Item, normalize_source
 from feed_engine.refresh import Judging, run_refresh
@@ -247,6 +250,61 @@ def test_ac08_an_unscored_item_is_ranked_like_ai_off(
     assert published["title"] == "Item A"
     assert published["rank_score"] == pytest.approx(
         0.5 * ranking.freshness(NOW - timedelta(hours=1), now=NOW)
+    )
+
+
+def test_ac09_source_adjustments_default_to_zero(
+    tmp_path: Path, rss: Callable[..., bytes], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-09, FR-08: in AI off mode a source with `prior: 0.1` ranks above one with none (0.6 against 0.5)."""
+    # Given AI off (no API key), "Example Blog" with an adjustment of 0.1 and "Example Daily" with none,
+    # each with one item posted 1 hour ago; the source ids put "Example Daily" first on the tie-break alone
+    (tmp_path / "feeds.yaml").write_text(
+        "settings: { window_hours: 36, max_items: 60 }\n"
+        "topics:\n"
+        "  - id: ai\n"
+        "    label: AI\n"
+        "    sources:\n"
+        '      - { id: b-blog, url: "https://example.com/blog.xml", prior: 0.1 }\n'
+        '      - { id: a-daily, url: "https://example.com/daily.xml" }\n',
+        encoding="utf-8",
+    )
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    for source_id, name in (("b-blog", "Example Blog"), ("a-daily", "Example Daily")):
+        entry = {
+            "title": f"{name} post",
+            "link": f"https://example.com/{source_id}-post",
+            "published": NOW - timedelta(hours=1),
+            "description": "A teaser.",
+        }
+        (samples / f"{source_id}.xml").write_bytes(rss(name, [entry]))
+    out = tmp_path / "out" / "feed.json"
+
+    # When a refresh runs
+    exit_code = main(
+        [
+            "refresh",
+            "--config",
+            str(tmp_path / "feeds.yaml"),
+            "--sample-feeds",
+            str(samples),
+            "--out",
+            str(out),
+            "--now",
+            NOW.isoformat(),
+        ]
+    )
+
+    # Then the "Example Blog" item comes first, ranked at 0.6 x freshness against 0.5 x freshness
+    assert exit_code == 0
+    feed = json.loads(out.read_text(encoding="utf-8"))
+    assert_valid_feed(feed)
+    assert feed["status"]["ai"] == "off"
+    assert [published["source"]["name"] for published in feed["items"]] == ["Example Blog", "Example Daily"]
+    fresh = ranking.freshness(NOW - timedelta(hours=1), now=NOW)
+    assert [published["rank_score"] for published in feed["items"]] == pytest.approx(
+        [0.6 * fresh, 0.5 * fresh]
     )
 
 
