@@ -32,12 +32,15 @@ def build_feed(
     *,
     reasons: Mapping[str, str] | None = None,
     ai_on: bool = False,
+    rank_scores: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Return the feed dictionary for the selected `items` and the `failing` (source id, reason) pairs.
 
-    An item with an entry in `reasons` gets it as `why`; `ai_on` sets the feed's AI status.
+    An item with an entry in `reasons` gets it as `why`, and one with an entry in `rank_scores` gets it
+    as `rank_score`; `ai_on` sets the feed's AI status.
     """
     reasons = {} if reasons is None else reasons
+    rank_scores = {} if rank_scores is None else rank_scores
     paywalled = {source.id: source.paywalled for source in config.sources}
     return {
         "version": FEED_VERSION,
@@ -66,6 +69,7 @@ def build_feed(
                 "also_covered_by": list(item.also_covered_by),
                 "engagement": _engagement(item),
                 **({"why": reasons[item.id]} if item.id in reasons else {}),
+                **({"rank_score": rank_scores[item.id]} if item.id in rank_scores else {}),
             }
             for item in items
         ],

@@ -94,7 +94,10 @@ def test_fr07_topics_come_from_the_source_list(
 def test_fr02_items_are_newest_first_links_with_paywalled_from_the_source_list_and_the_teaser(
     rss: Callable[..., bytes], fake_fetcher: Callable[..., Any]
 ) -> None:
-    """FR-02: each item is a link item, newest first, with the source's paywalled flag and its teaser."""
+    """FR-02: each item is a link item, in rank order (newest first when nothing else differs).
+
+    It carries the source's paywalled flag and its teaser.
+    """
     feed, _ = make_feed(rss, fake_fetcher)
 
     assert [(item["title"], item["kind"], item["paywalled"], item["summary"]) for item in feed["items"]] == [
