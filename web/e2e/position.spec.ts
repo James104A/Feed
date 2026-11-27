@@ -13,7 +13,9 @@ interface Probe {
 
 // AC-01, FR-01, FR-02, INV-01: the reader scrolls so a card is at the top of the screen, the page is
 // reloaded (a real pagehide), and the card is at the top again, without the list showing at the top first.
-test("AC-01 FR-01 FR-02 INV-01: a reload brings the reader back to the card they were at", async ({ page }) => {
+test("AC-01 FR-01 FR-02 INV-01: a reload brings the reader back to the card they were at", async ({
+  page,
+}) => {
   const fixture = readFileSync(join(process.cwd(), "e2e", "fixtures", "feed-ac02.json"), "utf8")
   await page.route("**/data/feed.json", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: fixture }),
@@ -78,7 +80,7 @@ test("AC-01 FR-01 FR-02 INV-01: a reload brings the reader back to the card they
   const sent = requests.filter((request) => !request.url.startsWith("data:"))
   expect(sent.filter((request) => request.method !== "GET")).toEqual([])
   expect(sent.filter((request) => !request.url.startsWith(origin))).toEqual([])
-  expect(sent.filter((request) => request.url.includes(cardId ?? "") || request.body?.includes(cardId ?? ""))).toEqual(
-    [],
-  )
+  expect(
+    sent.filter((request) => request.url.includes(cardId ?? "") || request.body?.includes(cardId ?? "")),
+  ).toEqual([])
 })

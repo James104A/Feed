@@ -61,38 +61,44 @@ afterEach(() => {
 
 describe("AC-04 no memory allowed still works", () => {
   test.each([
-    ["a storage whose getItem and setItem throw a SecurityError", () => createPositionStore(blockedStorage())],
+    [
+      "a storage whose getItem and setItem throw a SecurityError",
+      () => createPositionStore(blockedStorage()),
+    ],
     ["no storage at all", () => createPositionStore(null)],
-  ])("AC-04 FR-04 with %s, the second open shows the list at the top and nothing errors", async (_name, makeStore) => {
-    // Given the phone does not allow Feed to remember anything
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
-    const positionStore = makeStore()
+  ])(
+    "AC-04 FR-04 with %s, the second open shows the list at the top and nothing errors",
+    async (_name, makeStore) => {
+      // Given the phone does not allow Feed to remember anything
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+      const positionStore = makeStore()
 
-    // When the reader scrolls, Feed is hidden (both ways) and reloaded
-    const first = fakeLayout()
-    const firstPage = open(positionStore, FIRST_OPEN, first)
-    await screen.findByText(itemD.title)
-    first.scrollItemToTop(itemD.id, -30)
-    expect(() => {
-      window.dispatchEvent(new Event("pagehide"))
-      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" })
-      document.dispatchEvent(new Event("visibilitychange"))
-    }).not.toThrow()
-    firstPage.unmount()
-    Reflect.deleteProperty(document, "visibilityState")
-    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockRestore()
-    const second = fakeLayout()
-    open(positionStore, SECOND_OPEN, second)
+      // When the reader scrolls, Feed is hidden (both ways) and reloaded
+      const first = fakeLayout()
+      const firstPage = open(positionStore, FIRST_OPEN, first)
+      await screen.findByText(itemD.title)
+      first.scrollItemToTop(itemD.id, -30)
+      expect(() => {
+        window.dispatchEvent(new Event("pagehide"))
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" })
+        document.dispatchEvent(new Event("visibilitychange"))
+      }).not.toThrow()
+      firstPage.unmount()
+      Reflect.deleteProperty(document, "visibilityState")
+      vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockRestore()
+      const second = fakeLayout()
+      open(positionStore, SECOND_OPEN, second)
 
-    // Then the whole list is shown at the top, with no error
-    await screen.findByText(itemA.title)
-    for (const item of items) expect(screen.getByText(item.title)).toBeInTheDocument()
-    expect(second.scrolling.scrollY()).toBe(0)
-    for (const [top] of second.scrolling.scrollTo.mock.calls) expect(top).toBe(0)
-    expect(screen.queryByRole("alert")).toBeNull()
-    expect(screen.queryByText(/couldn't|error/i)).toBeNull()
-    expect(consoleError).not.toHaveBeenCalled()
-  })
+      // Then the whole list is shown at the top, with no error
+      await screen.findByText(itemA.title)
+      for (const item of items) expect(screen.getByText(item.title)).toBeInTheDocument()
+      expect(second.scrolling.scrollY()).toBe(0)
+      for (const [top] of second.scrolling.scrollTo.mock.calls) expect(top).toBe(0)
+      expect(screen.queryByRole("alert")).toBeNull()
+      expect(screen.queryByText(/couldn't|error/i)).toBeNull()
+      expect(consoleError).not.toHaveBeenCalled()
+    },
+  )
 })
 
 describe("test fixtures match the feed.json contract (ADR-0010, ADR-0011)", () => {

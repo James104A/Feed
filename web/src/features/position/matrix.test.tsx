@@ -67,7 +67,8 @@ describe("decision matrix R1 to R3", () => {
     const layout = fakeLayout()
     const consoleError = vi.spyOn(console, "error")
     const positionStore = createPositionStore(localStorage)
-    if (c.remembered === "gone-item") positionStore.remember({ itemId: "gone-item", offset: -30 }, REMEMBERED_AT)
+    if (c.remembered === "gone-item")
+      positionStore.remember({ itemId: "gone-item", offset: -30 }, REMEMBERED_AT)
     if (c.remembered === "X") positionStore.remember({ itemId: itemX.id, offset: -30 }, REMEMBERED_AT)
     const before = storedScroll()
     const served = c.inFeed ? feedWithX : feedWithoutX

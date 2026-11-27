@@ -33,7 +33,9 @@ describe("AC-02 a vanished item opens at the top", () => {
     positionStore.remember({ itemId: itemF.id, offset: -30 }, REMEMBERED_AT)
     const layout = fakeLayout()
     const consoleError = vi.spyOn(console, "error")
-    const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(refreshed), { status: 200 })))
+    const fetchFeedFile = vi.fn(() =>
+      Promise.resolve(new Response(JSON.stringify(refreshed), { status: 200 })),
+    )
 
     // When the reader opens Feed
     render(

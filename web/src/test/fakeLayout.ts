@@ -44,9 +44,7 @@ export function fakeLayout() {
   let y = 0
   const original = HTMLElement.prototype.getBoundingClientRect
 
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
-    this: HTMLElement,
-  ) {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
     if (this.tagName !== "LI" || this.parentElement?.tagName !== "UL") return original.call(this)
     return box(pageTop(this) - y, rowHeight(this))
   })
