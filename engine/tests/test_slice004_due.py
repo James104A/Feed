@@ -7,10 +7,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from feed_engine.schedule import is_due
 from jsonschema import Draft202012Validator, FormatChecker
 
 from feed_engine.cli import main
+from feed_engine.schedule import is_due
 
 CONTRACTS_DIR = Path(__file__).resolve().parents[2] / "contracts"
 DUE_SCHEMA = json.loads((CONTRACTS_DIR / "cli" / "feed-engine-due.schema.json").read_text(encoding="utf-8"))
