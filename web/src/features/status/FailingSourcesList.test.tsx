@@ -17,10 +17,11 @@ describe("FailingSourcesList", () => {
     expect(list).toHaveAttribute("id", "failing-sources")
     const rows = within(list as HTMLElement).getAllByRole("listitem")
     expect(rows).toHaveLength(2)
-    expect(within(rows[0]).getByText("steelers-depot")).toBeInTheDocument()
-    expect(within(rows[0]).getByText("Could not reach the site")).toBeInTheDocument()
-    expect(within(rows[1]).getByText("example-source")).toBeInTheDocument()
-    expect(within(rows[1]).getByText("HTTP 500")).toBeInTheDocument()
+    const [first, second] = rows as [HTMLElement, HTMLElement]
+    expect(within(first).getByText("steelers-depot")).toBeInTheDocument()
+    expect(within(first).getByText("Could not reach the site")).toBeInTheDocument()
+    expect(within(second).getByText("example-source")).toBeInTheDocument()
+    expect(within(second).getByText("HTTP 500")).toBeInTheDocument()
   })
 
   test("FR-02: an error is shown as plain text, never as markup (ADR-0006)", () => {
