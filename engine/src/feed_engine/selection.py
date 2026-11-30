@@ -8,8 +8,10 @@ from datetime import datetime, timedelta
 from feed_engine.normalize import Item
 
 
-def select_items(items: Iterable[Item], *, now: datetime, window_hours: int, max_items: int) -> list[Item]:
-    """Return at most `max_items` items, newest first.
+def select_items(
+    items: Iterable[Item], *, now: datetime, window_hours: int, max_items: int | None
+) -> list[Item]:
+    """Return at most `max_items` items, newest first; with `max_items` None, return every eligible item.
 
     An item published more than `window_hours` before `now` is left out. A source's repeated link keeps
     the first item listed. Equal times are ordered by source id, then link.
@@ -24,4 +26,4 @@ def select_items(items: Iterable[Item], *, now: datetime, window_hours: int, max
         seen.add(key)
         eligible.append(item)
     eligible.sort(key=lambda item: (-item.published_at.timestamp(), item.source_id, item.url))
-    return eligible[:max_items]
+    return eligible if max_items is None else eligible[:max_items]

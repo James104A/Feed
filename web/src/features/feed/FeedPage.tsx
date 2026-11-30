@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Separator } from "@/components/ui/separator"
 import { openFeed } from "@/features/offline/openFeed"
 import type { FeedStore } from "@/features/offline/storage"
+import { findRow, pickAnchor, restoreTarget, type Row } from "@/features/position/anchor"
+import type { PositionStore } from "@/features/position/storage"
 import { orderFeed, type OrderedFeed } from "@/features/seen/order"
 import type { SeenStore } from "@/features/seen/storage"
 import { createViewTracker, type ViewTrackerDeps } from "@/features/seen/viewTracker"
@@ -25,6 +27,14 @@ interface FeedPageProps {
   topicStore: TopicStore
   visitId: string
   viewing: ViewTrackerDeps
+  positionStore: PositionStore
+  scrolling: Scrolling
+}
+
+/** The page's scroll position, read and set through here so tests can supply their own (ADR-0006). */
+export interface Scrolling {
+  scrollY: () => number
+  scrollTo: (top: number) => void
 }
 
 type LoadState =
@@ -40,6 +50,14 @@ function nextRefreshText(feed: Feed): string | null {
   return feed.next_refresh_at === null ? null : `Next refresh ~${formatClock(new Date(feed.next_refresh_at))}`
 }
 
+/** The card rows of the list in page order, measured in pixels from the top of the screen. */
+function measureRows(list: HTMLElement): Row[] {
+  return Array.from(list.querySelectorAll<HTMLElement>("li[data-item-id]")).map((element) => {
+    const { top, bottom } = element.getBoundingClientRect()
+    return { id: element.dataset.itemId ?? "", top, bottom }
+  })
+}
+
 export function FeedPage({
   fetchFeedFile,
   now,
@@ -49,11 +67,15 @@ export function FeedPage({
   topicStore,
   visitId,
   viewing,
+  positionStore,
+  scrolling,
 }: FeedPageProps) {
   const [state, setState] = useState<LoadState>({ phase: "loading" })
   const cardElements = useRef(new Map<string, HTMLElement>())
   // The topic chosen now, so a newer feed can keep it while it still has items (INV-02).
   const chosenTopic = useRef<string | null>(null)
+  const listElement = useRef<HTMLUListElement>(null)
+  const positionRestored = useRef(false)
 
   useEffect(() => {
     let cancelled = false
@@ -132,6 +154,46 @@ export function FeedPage({
     }
     return () => tracker.disconnect()
   }, [shown, viewing, seenStore, now])
+
+  // FR-02, FR-03, FR-04, INV-02: the first time a feed is shown in this page load, before the browser
+  // paints it, Feed scrolls to the item the reader was at. A later return check does not restore
+  // again: the page was not reloaded, so the reader is still where they were. With no memory, an old
+  // one, or an item that has left the feed, the page stays at the top.
+  const showing = state.phase === "loaded"
+  useLayoutEffect(() => {
+    if (!showing || positionRestored.current) return
+    positionRestored.current = true
+    const list = listElement.current
+    if (list === null) return
+    const anchor = positionStore.recall(now())
+    if (anchor === null) return
+    const row = findRow(measureRows(list), anchor.itemId)
+    if (row === undefined) return
+    const current = scrolling.scrollY()
+    const target = restoreTarget(current, row.top, anchor.offset)
+    if (target !== current) scrolling.scrollTo(target)
+  }, [showing, positionStore, scrolling, now])
+
+  // FR-01: when Feed is hidden or closed, the item at the top of the screen and its offset are
+  // remembered. With no card on screen nothing is written and the earlier memory stays.
+  useEffect(() => {
+    if (!showing) return
+    function remember() {
+      const list = listElement.current
+      if (list === null) return
+      const anchor = pickAnchor(measureRows(list))
+      if (anchor !== null) positionStore.remember(anchor, now())
+    }
+    function onHidden() {
+      if (document.visibilityState === "hidden") remember()
+    }
+    window.addEventListener("pagehide", remember)
+    document.addEventListener("visibilitychange", onHidden)
+    return () => {
+      window.removeEventListener("pagehide", remember)
+      document.removeEventListener("visibilitychange", onHidden)
+    }
+  }, [showing, positionStore, now])
 
   if (state.phase === "loading") {
     return <p className="text-muted-foreground mt-4">Loading your feed…</p>
@@ -218,7 +280,7 @@ export function FeedPage({
       <div className="mt-4">
         <TopicChips chips={chips} chosen={chosen} onChoose={choose} />
       </div>
-      <ul className="mt-4 flex min-w-0 flex-col gap-3">
+      <ul ref={listElement} className="mt-4 flex min-w-0 flex-col gap-3">
         {narrowed.unseen.map(({ item, isNew }) => row(item, false, isNew))}
         {narrowed.seen.length === 0 ? null : (
           <li data-seen-divider className="text-muted-foreground flex items-center gap-3 text-xs">

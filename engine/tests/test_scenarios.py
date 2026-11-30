@@ -64,7 +64,10 @@ def run_refresh_command(
 def test_ac01_recent_items_from_two_sources_become_one_newest_first_feed(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """AC-01: two sample sources of 3 recent entries each give 6 items, newest first, fully described."""
+    """AC-01: two sample sources of 3 recent entries each give 6 items, fully described.
+
+    The items are in rank order (newest first when nothing else differs).
+    """
     feed, summary = run_refresh_command(
         FIXTURES / "sources.yaml", FIXTURES / "feeds", tmp_path / "feed.json", capsys
     )
