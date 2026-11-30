@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Separator } from "@/components/ui/separator"
 import { openFeed } from "@/features/offline/openFeed"
@@ -8,6 +8,9 @@ import type { PositionStore } from "@/features/position/storage"
 import { orderFeed, type OrderedFeed } from "@/features/seen/order"
 import type { SeenStore } from "@/features/seen/storage"
 import { createViewTracker, type ViewTrackerDeps } from "@/features/seen/viewTracker"
+import { chooseTopic, narrowFeed, topicChips } from "@/features/topics/chips"
+import type { TopicStore } from "@/features/topics/storage"
+import { TopicChips } from "@/features/topics/TopicChips"
 import { cn } from "@/lib/utils"
 import type { Feed, FeedItem, FetchFeedFile } from "./feed"
 import { FeedCard } from "./FeedCard"
@@ -21,6 +24,7 @@ interface FeedPageProps {
   isOnline: () => boolean
   store: FeedStore
   seenStore: SeenStore
+  topicStore: TopicStore
   visitId: string
   viewing: ViewTrackerDeps
   positionStore: PositionStore
@@ -37,7 +41,7 @@ type LoadState =
   | { phase: "loading" }
   | { phase: "failed" }
   | { phase: "offline-empty" }
-  | { phase: "loaded"; feed: Feed; saved: boolean; ordered: OrderedFeed }
+  | { phase: "loaded"; feed: Feed; saved: boolean; ordered: OrderedFeed; chosen: string | null }
 
 /** FR-04: a return checks for a newer feed only when the last load is more than 10 minutes old. */
 const RECHECK_AFTER_MS = 10 * 60_000
@@ -60,6 +64,7 @@ export function FeedPage({
   isOnline,
   store,
   seenStore,
+  topicStore,
   visitId,
   viewing,
   positionStore,
@@ -67,6 +72,8 @@ export function FeedPage({
 }: FeedPageProps) {
   const [state, setState] = useState<LoadState>({ phase: "loading" })
   const cardElements = useRef(new Map<string, HTMLElement>())
+  // The topic chosen now, so a newer feed can keep it while it still has items (INV-02).
+  const chosenTopic = useRef<string | null>(null)
   const listElement = useRef<HTMLUListElement>(null)
   const positionRestored = useRef(false)
 
@@ -77,7 +84,9 @@ export function FeedPage({
 
     // FR-03: each time a feed is shown the order is worked out once and kept, so a card that
     // becomes seen while the reader scrolls does not move.
-    function loaded(feed: Feed, saved: boolean): LoadState {
+    // FR-04, FR-05: the chosen topic is the remembered one (or, on a newer feed, the one chosen now)
+    // while it still has items, otherwise "All". Falling back stores nothing; only a tap writes.
+    function loaded(feed: Feed, saved: boolean, wanted: string | null): LoadState {
       // The saved copy shown offline changes nothing on the phone (SLICE-003 R2), so it does not
       // begin a visit; it is shown in feed order, nothing sunk and nothing marked new.
       const snapshot = saved
@@ -87,14 +96,23 @@ export function FeedPage({
             feed.items.map((item) => item.id),
             now(),
           )
-      return { phase: "loaded", feed, saved, ordered: orderFeed(feed.items, snapshot) }
+      const chosen = chooseTopic(wanted, topicChips(feed))
+      chosenTopic.current = chosen
+      return { phase: "loaded", feed, saved, ordered: orderFeed(feed.items, snapshot), chosen }
     }
 
     void openFeed({ fetchFeedFile, store, isOnline, now }).then((result) => {
       if (cancelled) return
       if (result.kind === "failed") setState({ phase: "failed" })
       else if (result.kind === "offline-empty") setState({ phase: "offline-empty" })
-      else setState(loaded(result.feed, result.kind === "saved"))
+      else {
+        const saved = result.kind === "saved"
+        const next = loaded(result.feed, saved, topicStore.remembered(now()))
+        // A fresh feed opened on a remembered topic renews it (ADR-0003's 72 hours); the saved copy
+        // changes nothing on the phone.
+        if (next.phase === "loaded" && !saved && next.chosen !== null) topicStore.remember(next.chosen, now())
+        setState(next)
+      }
     })
 
     // FR-04: coming back to the front after more than 10 minutes checks for a newer feed. A check
@@ -108,7 +126,7 @@ export function FeedPage({
       void openFeed({ fetchFeedFile, store, isOnline, now }).then((result) => {
         checking = false
         if (!cancelled && result.kind === "fresh") {
-          setState(loaded(result.feed, false))
+          setState(loaded(result.feed, false, chosenTopic.current))
         }
       })
     }
@@ -118,20 +136,24 @@ export function FeedPage({
       cancelled = true
       document.removeEventListener("visibilitychange", onVisibilityChange)
     }
-  }, [fetchFeedFile, store, isOnline, now, seenStore, visitId])
+  }, [fetchFeedFile, store, isOnline, now, seenStore, topicStore, visitId])
 
   // FR-01: an unseen card that stays half on screen for a second is remembered as seen. The
   // tracker lives as long as the feed it watches and is disconnected when the page goes away.
-  const ordered = state.phase === "loaded" ? state.ordered : null
+  // FR-02: only the chosen topic's cards are shown, so only those are watched.
+  const shown = useMemo(
+    () => (state.phase === "loaded" ? narrowFeed(state.ordered, state.chosen) : null),
+    [state],
+  )
   useEffect(() => {
-    if (ordered === null) return
+    if (shown === null) return
     const tracker = createViewTracker(viewing)
-    for (const { item } of ordered.unseen) {
+    for (const { item } of shown.unseen) {
       const element = cardElements.current.get(item.id)
       if (element !== undefined) tracker.watch(element, item.id, (id) => seenStore.markSeen(id, now()))
     }
     return () => tracker.disconnect()
-  }, [ordered, viewing, seenStore, now])
+  }, [shown, viewing, seenStore, now])
 
   // FR-02, FR-03, FR-04, INV-02: the first time a feed is shown in this page load, before the browser
   // paints it, Feed scrolls to the item the reader was at. A later return check does not restore
@@ -195,7 +217,8 @@ export function FeedPage({
     )
   }
 
-  const { feed } = state
+  const { feed, chosen } = state
+  const chips = topicChips(feed)
   const nextRefresh = nextRefreshText(feed)
   const savedNote = state.saved ? (
     <p role="status" className="text-muted-foreground mt-1 text-sm">
@@ -218,6 +241,14 @@ export function FeedPage({
 
   const topicLabels = new Map(feed.topics.map((topic) => [topic.id, topic.label]))
   const reference = now()
+  const narrowed = narrowFeed(state.ordered, chosen)
+
+  // FR-02, FR-03, FR-04: a tap chooses a topic, or "All", and is remembered on this phone.
+  function choose(topicId: string | null) {
+    chosenTopic.current = topicId
+    topicStore.remember(topicId, now())
+    setState((current) => (current.phase === "loaded" ? { ...current, chosen: topicId } : current))
+  }
 
   function row(item: FeedItem, seen: boolean, isNew: boolean) {
     return (
@@ -246,16 +277,19 @@ export function FeedPage({
     <>
       <StatusLine feed={feed} />
       {savedNote}
+      <div className="mt-4">
+        <TopicChips chips={chips} chosen={chosen} onChoose={choose} />
+      </div>
       <ul ref={listElement} className="mt-4 flex min-w-0 flex-col gap-3">
-        {state.ordered.unseen.map(({ item, isNew }) => row(item, false, isNew))}
-        {state.ordered.seen.length === 0 ? null : (
+        {narrowed.unseen.map(({ item, isNew }) => row(item, false, isNew))}
+        {narrowed.seen.length === 0 ? null : (
           <li data-seen-divider className="text-muted-foreground flex items-center gap-3 text-xs">
             <Separator className="flex-1" />
-            <span>{`Seen · ${state.ordered.seen.length}`}</span>
+            <span>{`Seen · ${narrowed.seen.length}`}</span>
             <Separator className="flex-1" />
           </li>
         )}
-        {state.ordered.seen.map((item) => row(item, true, false))}
+        {narrowed.seen.map((item) => row(item, true, false))}
       </ul>
       <FeedEnd nextRefresh={nextRefresh} />
     </>
