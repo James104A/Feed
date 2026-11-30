@@ -6,9 +6,9 @@ import math
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from feed_engine.rank import Ranked, freshness, rank_items
 
 from feed_engine.normalize import Item
+from feed_engine.rank import Ranked, freshness, rank_items
 
 NOW = datetime(2026, 11, 26, 12, 0, tzinfo=UTC)
 
