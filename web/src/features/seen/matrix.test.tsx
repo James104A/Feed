@@ -1,6 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react"
 import App from "@/App"
-import { FakeIntersectionObserver, manualScheduler } from "@/test/fakeViewing"
+import { FakeIntersectionObserver, manualScheduler, waitUntilWatched } from "@/test/fakeViewing"
 import { makeFeed, makeItem, type FixtureFeed } from "@/test/feedFixture"
 import { feedSchemaErrors } from "@/test/schema"
 import { createSeenStore } from "./storage"
@@ -116,6 +116,8 @@ describe("decision matrix R1 to R3", () => {
 
     // FR-01: remembered as seen once half of it has been on screen for 1 second.
     expect(seenEntry(itemX.id)).toBeUndefined()
+    // AC-01: wait until the page is watching the card before showing it.
+    await waitUntilWatched(card)
     act(() => {
       show(card, 0.5)
       clock.advance(1000)
