@@ -1,6 +1,8 @@
 // Test doubles for what the view tracker is given: an IntersectionObserver the test drives by hand
 // and a clock the test moves by hand, so no test waits for a second to pass (ADR-0004).
 
+import { waitFor } from "@testing-library/react"
+
 interface FakeEntry {
   target: Element
   intersectionRatio: number
@@ -53,6 +55,31 @@ export class FakeIntersectionObserver {
   /** Calls the callback with one entry for `element`, whether or not it is observed. */
   show(element: Element, ratio: number): void {
     this.callback([{ target: element, intersectionRatio: ratio, isIntersecting: ratio > 0 }], this)
+  }
+}
+
+/** The failure a test sees when the page never starts watching a card. */
+export const NOT_WATCHED = "The page never started watching this card"
+
+/** True while any fake observer observes `card` or an element inside it. */
+export function isWatched(card: Element): boolean {
+  return FakeIntersectionObserver.instances.some((observer) =>
+    Array.from(observer.observed).some((element) => card.contains(element)),
+  )
+}
+
+/** Ends as soon as the page is watching any part of `card`; fails with `NOT_WATCHED` after 1 second. */
+export async function waitUntilWatched(card: Element): Promise<void> {
+  try {
+    await waitFor(
+      () => {
+        if (!isWatched(card)) throw new Error(NOT_WATCHED)
+      },
+      { timeout: 1000 },
+    )
+  } catch {
+    // waitFor appends a dump of the page to the message; the test must fail with the cause alone.
+    throw new Error(NOT_WATCHED)
   }
 }
 

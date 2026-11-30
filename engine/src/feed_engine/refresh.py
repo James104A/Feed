@@ -11,6 +11,7 @@ from feed_engine.clean import clean_items
 from feed_engine.config import Config
 from feed_engine.fetch import Fetcher, FetchError
 from feed_engine.normalize import Item, SourceUnreadable, normalize_source
+from feed_engine.rank import rank_items
 from feed_engine.score import Judge, judge_items
 from feed_engine.selection import select_items
 from feed_engine.state import State
@@ -50,16 +51,48 @@ def run_refresh(
         now=now,
         window_hours=config.window_hours,
     )
-    selected = select_items(cleaned, now=now, window_hours=config.window_hours, max_items=config.max_items)
-    if judging is None:
-        return build_feed(config, now, selected, failing)
-    outcome = judge_items(
-        selected,
-        paywalled={source.id: source.paywalled for source in config.sources},
-        state=judging.state,
-        judge=judging.judge,
-        interests=judging.interests,
-        ai=config.ai,
+    # Every eligible item is judged and ranked before the cut. They come newest first, so the judging
+    # limits favour new items.
+    eligible = select_items(cleaned, now=now, window_hours=config.window_hours, max_items=None)
+    reasons: dict[str, str] | None = None
+    ai_on = False
+    scores: dict[str, int] | None = None
+    if judging is not None:
+        outcome = judge_items(
+            eligible,
+            paywalled={source.id: source.paywalled for source in config.sources},
+            state=judging.state,
+            judge=judging.judge,
+            interests=judging.interests,
+            ai=config.ai,
+            now=now,
+        )
+        reasons, ai_on = outcome.reasons, outcome.ai_on
+        if judging.judge is not None:
+            scores = _usable_scores(eligible, judging.state)
+    ranked = rank_items(
+        eligible,
         now=now,
+        scores=scores,
+        priors={source.id: source.prior for source in config.sources},
+        kinds={source.id: source.kind for source in config.sources},
+        quality_floor=config.quality_floor,
+        max_items=config.max_items,
     )
-    return build_feed(config, now, selected, failing, reasons=outcome.reasons, ai_on=outcome.ai_on)
+    return build_feed(
+        config,
+        now,
+        [entry.item for entry in ranked],
+        failing,
+        reasons=reasons,
+        ai_on=ai_on,
+        rank_scores={entry.item.id: entry.hot for entry in ranked},
+    )
+
+
+def _usable_scores(items: list[Item], state: State) -> dict[str, int]:
+    """Return the quality score kept in `state` for each item that has one."""
+    stored = ((item.id, state.items.get(item.id)) for item in items)
+    return {
+        item_id: found.score for item_id, found in stored if found is not None and found.score is not None
+    }

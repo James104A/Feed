@@ -24,6 +24,8 @@ class Source(_Frozen):
     topic: str
     paywalled: bool = False
     min_score: int | None = None
+    prior: float = 0.0
+    kind: str = "feed"
 
 
 class Topic(_Frozen):
@@ -42,6 +44,7 @@ class AiSettings(_Frozen):
 class Config(_Frozen):
     window_hours: int
     max_items: int
+    quality_floor: int = 35
     topics: tuple[Topic, ...]
     sources: tuple[Source, ...]
     ai: AiSettings = AiSettings()
@@ -50,6 +53,7 @@ class Config(_Frozen):
 class _Settings(_Frozen):
     window_hours: object
     max_items: object
+    quality_floor: int = 35
 
 
 class _RawSource(_Frozen):
@@ -58,6 +62,7 @@ class _RawSource(_Frozen):
     kind: str | None = None
     paywalled: bool = False
     min_score: int | None = None
+    prior: float = 0.0
 
 
 class _RawTopic(_Frozen):
@@ -126,6 +131,8 @@ def load_config(path: Path) -> Config:
                     topic=topic.id,
                     paywalled=source.paywalled,
                     min_score=source.min_score,
+                    prior=source.prior,
+                    kind=source.kind or "feed",
                 )
             )
     if not sources:
@@ -133,6 +140,7 @@ def load_config(path: Path) -> Config:
     return Config(
         window_hours=window_hours,
         max_items=max_items,
+        quality_floor=raw.settings.quality_floor,
         topics=tuple(Topic(id=topic.id, label=topic.label) for topic in raw.topics),
         sources=tuple(sources),
         ai=raw.ai,
