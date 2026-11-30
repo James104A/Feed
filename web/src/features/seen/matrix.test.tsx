@@ -1,6 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react"
 import App from "@/App"
-import { FakeIntersectionObserver, manualScheduler, waitUntilWatched } from "@/test/fakeViewing"
+import { FakeIntersectionObserver, isWatched, manualScheduler, waitUntilWatched } from "@/test/fakeViewing"
 import { makeFeed, makeItem, type FixtureFeed } from "@/test/feedFixture"
 import { feedSchemaErrors } from "@/test/schema"
 import { createSeenStore } from "./storage"
@@ -96,6 +96,8 @@ describe("decision matrix R1 to R3", () => {
       expect(within(card).queryByText("New")).toBeNull()
 
       const before = JSON.stringify(seenEntry(itemX.id))
+      // AC-02: an already-seen card is shown without waiting for the page to watch it.
+      expect(isWatched(card)).toBe(false)
       act(() => {
         show(card, 1)
         clock.advance(1000)
