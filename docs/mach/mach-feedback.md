@@ -204,3 +204,8 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 ### 34. No way to prioritise a ready slice
 - **What:** SLICE-004 (auto-refresh, needed to go live) was re-issued at rev 2, so "oldest ready first" puts it behind four newer-epic slices across epics. `product dispatch SLICE-004` is refused while places are reserved for the slices ahead.
 - **Suggestion:** a PM- or engineer-set priority (`product dispatch --first SLICE-004`, or epic order across epics) that the dispatch order honours.
+  - **Workaround used:** with the owner's go-ahead, raised `factory.max_parallel` to 7 for one `product dispatch SLICE-004` (only that slice was dispatched), then set it straight back to 3. Raising it to 4 wasn't enough, because places are reserved for every ready slice ahead in the order.
+
+### 35. Parallel web tickets conflicted on the same page file (same pattern as item 25)
+- **What:** LOCAL-009 (scroll restore) and LOCAL-010 (topic chips) were planned and built at the same time, and both edited `FeedPage.tsx` and `App.tsx`. LOCAL-009 merged first. LOCAL-010, approved twice by then, was refused at merge with a conflict for a person to resolve, and must be verified and reviewed a third time. Both planners were told to keep their footprint on the page small, but each still needed new props and new JSX in the same list element.
+- **Suggestion:** as in item 25, check overlap against tickets already in the line when a plan is recorded. For web apps, consider flagging a shared "page shell" file in two concurrent plans as a scheduling conflict.
