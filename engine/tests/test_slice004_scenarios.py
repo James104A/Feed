@@ -8,6 +8,7 @@ step runs for real against a throwaway local `origin` (ADR-0004).
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -17,7 +18,7 @@ import pytest
 
 from feed_engine.cli import main
 from git_sandbox import REPO_ROOT, make_sandbox
-from refresh_workflow import load_workflow, simulate, step_key, triggers
+from refresh_workflow import WORKFLOWS_DIR, load_workflow, simulate, step_key, triggers
 from test_slice004_cron import cron_matches
 
 FEED_SCHEMA = REPO_ROOT / "contracts" / "feed.schema.json"
@@ -273,3 +274,55 @@ def test_ac06_a_feed_that_fails_the_check_leaves_the_last_deployment_in_place(
         assert "always()" not in condition
         assert "failure()" not in condition
         assert "continue-on-error" not in step
+
+
+def secret_names(name: str) -> list[str]:
+    """Every `secrets.NAME` a workflow file reads; any other use of `secrets` fails the test."""
+    text = (WORKFLOWS_DIR / name).read_text(encoding="utf-8")
+    names = []
+    for match in re.finditer(r"\bsecrets\b(?:\.([A-Za-z0-9_]+))?", text):
+        assert match.group(1), f"{name} uses `secrets` in a form this check cannot read: {match.group(0)!r}"
+        names.append(match.group(1))
+    return names
+
+
+def test_ac07_changes_and_proposed_changes_are_checked_without_any_stored_key() -> None:
+    """AC-07, FR-06, INV-04: `ci` checks every change with no stored key; `refresh` never runs on one."""
+    ci = load_workflow("ci.yml")
+
+    # `ci` runs on every push and pull request, with no filters, and only reads the repository.
+    ci_triggers = triggers(ci)
+    assert set(ci_triggers) == {"push", "pull_request"}
+    assert not ci_triggers["push"]
+    assert not ci_triggers["pull_request"]
+    assert ci["permissions"] == {"contents": "read"}
+    steps = [step for job in ci["jobs"].values() for step in job["steps"]]
+    commands = [str(step.get("run", "")).strip() for step in steps]
+    for command in ("make lint", "make test", "make build"):
+        assert command in commands, command
+    browser = next(index for index, command in enumerate(commands) if "playwright install" in command)
+    assert browser < commands.index("make test")
+
+    # No workflow uses `pull_request_target`, and a workflow a change can trigger reads no stored key.
+    forbidden = {"ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"}
+    names = sorted(path.name for path in WORKFLOWS_DIR.iterdir() if path.suffix in (".yml", ".yaml"))
+    assert "refresh.yml" in names
+    for name in names:
+        workflow_triggers = triggers(load_workflow(name))
+        assert "pull_request_target" not in workflow_triggers, name
+        if {"push", "pull_request"} & set(workflow_triggers):
+            used = set(secret_names(name))
+            assert used <= {"GITHUB_TOKEN"}, (name, used)
+            assert not used & forbidden, name
+
+    # `refresh` is triggered only by the schedule and by hand, and its one secret goes to `build-feed` alone.
+    refresh = load_workflow("refresh.yml")
+    assert set(triggers(refresh)) == {"schedule", "workflow_dispatch"}
+    assert secret_names("refresh.yml") == ["ANTHROPIC_API_KEY"]
+    holders = [
+        (job_name, key)
+        for job_name, job in refresh["jobs"].items()
+        for key, step in steps_of(refresh, job_name).items()
+        if "secrets.ANTHROPIC_API_KEY" in str(step.get("env", {}))
+    ]
+    assert holders == [("refresh", "build-feed")]
