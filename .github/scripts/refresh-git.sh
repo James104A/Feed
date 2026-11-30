@@ -12,9 +12,17 @@
 #       with git plumbing only, so the checked-out branch, the index and the working tree are never
 #       touched and nothing is added to the project's main history (INV-03). Exits non-zero, changing
 #       nothing, when state/items.json does not exist.
+#
+#   refresh-git.sh keepalive <default-branch>
+#       Keep the schedule switched on (FR-05). Quiet days are the whole days from the committer time of
+#       HEAD to now (REFRESH_NOW in Unix seconds when set, else the clock). At 45 or more, write one line
+#       (the UTC time) to .github/heartbeat, commit only that file and push HEAD to origin's
+#       <default-branch>; below 45 change nothing. Prints one line saying which happened.
 set -euo pipefail
 
 STATE_FILE="state/items.json"
+HEARTBEAT_FILE=".github/heartbeat"
+QUIET_DAYS_LIMIT=45
 BOT_NAME="github-actions[bot]"
 BOT_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -64,8 +72,30 @@ save_state() {
   git push --quiet origin "${commit}:refs/heads/data"
 }
 
+keepalive() {
+  local branch="${1:-}"
+  [ -n "${branch}" ] || die "keepalive needs the default branch name"
+  local now last quiet_days
+  now="${REFRESH_NOW:-$(date +%s)}"
+  last="$(git log -1 --format=%ct HEAD)"
+  quiet_days=$(((now - last) / 86400))
+  if [ "${quiet_days}" -lt "${QUIET_DAYS_LIMIT}" ]; then
+    echo "keepalive not needed: ${quiet_days} quiet days"
+    return 0
+  fi
+  mkdir -p "$(dirname "${HEARTBEAT_FILE}")"
+  date -u -d "@${now}" +%Y-%m-%dT%H:%M:%SZ >"${HEARTBEAT_FILE}"
+  git add -- "${HEARTBEAT_FILE}"
+  GIT_AUTHOR_NAME="${BOT_NAME}" GIT_AUTHOR_EMAIL="${BOT_EMAIL}" \
+    GIT_COMMITTER_NAME="${BOT_NAME}" GIT_COMMITTER_EMAIL="${BOT_EMAIL}" \
+    git commit --quiet --only -m "Keep the refresh schedule switched on" -- "${HEARTBEAT_FILE}"
+  git push --quiet origin "HEAD:refs/heads/${branch}"
+  echo "keepalive needed: ${quiet_days} quiet days"
+}
+
 case "${1:-}" in
   load-state) load_state ;;
   save-state) save_state ;;
-  *) die "unknown subcommand '${1:-}'; use load-state or save-state" ;;
+  keepalive) keepalive "${2:-}" ;;
+  *) die "unknown subcommand '${1:-}'; use load-state, save-state or keepalive" ;;
 esac
