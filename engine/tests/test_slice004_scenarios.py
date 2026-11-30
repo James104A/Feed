@@ -144,3 +144,48 @@ def test_ac03_a_refresh_started_by_hand_runs_at_once_at_1am(tmp_path: Path) -> N
     assert result.jobs["refresh"].status == "success"
     assert result.jobs["refresh"].steps["deploy"] == "success"
     assert result.conclusion == "success"
+
+
+def test_ac04_a_quiet_repository_gets_one_heartbeat_commit_from_the_keepalive_job(tmp_path: Path) -> None:
+    """AC-04: the keepalive job is wired as the scenario needs and adds one one-line commit to `main`."""
+    workflow = load_workflow("refresh.yml")
+    keepalive_job = workflow["jobs"]["keepalive"]
+    default_branch = "${{ github.event.repository.default_branch }}"
+
+    # It needs only the guard, and runs only when the guard says due.
+    assert keepalive_job["needs"] in ("guard", ["guard"])
+    for decision, status in (("true", "success"), ("false", "skipped")):
+        result = simulate(workflow, event="schedule", job_outputs={"guard": {"due": decision}})
+        assert result.jobs["keepalive"].status == status
+
+    # It checks out the default branch and may write to the repository.
+    steps = steps_of(workflow, "keepalive")
+    checkout = next(
+        step for step in steps.values() if str(step.get("uses", "")).startswith("actions/checkout")
+    )
+    assert checkout["with"]["ref"] == default_branch
+    assert keepalive_job["permissions"]["contents"] == "write"
+    command = steps["keepalive"]["run"]
+    assert "refresh-git.sh keepalive" in command
+    assert default_branch in command
+
+    # It is the only step of any job that pushes to the default branch.
+    pushing = [
+        (job_name, key)
+        for job_name, job in workflow["jobs"].items()
+        for key, step in steps_of(workflow, job_name).items()
+        if "git push" in str(step.get("run", "")) or "refresh-git.sh keepalive" in str(step.get("run", ""))
+    ]
+    assert pushing == [("keepalive", "keepalive")]
+
+    # Run for real, the command adds exactly one one-line heartbeat commit to `main`.
+    now = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
+    sandbox = make_sandbox(tmp_path, committed_at=now - timedelta(days=46))
+    tip_before = sandbox.origin_rev("refs/heads/main")
+    result_run = sandbox.run_script("keepalive", "main", env={"REFRESH_NOW": str(int(now.timestamp()))})
+    assert result_run.returncode == 0, result_run.stderr
+    assert sandbox.origin_commit_count("refs/heads/main") == 2
+    assert sandbox.origin_parents("refs/heads/main") == [tip_before]
+    assert sandbox.origin_changed_files("refs/heads/main") == [".github/heartbeat"]
+    heartbeat = sandbox.origin_bytes("refs/heads/main", ".github/heartbeat").decode("utf-8")
+    assert len(heartbeat.splitlines()) == 1
