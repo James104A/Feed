@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react"
 import App from "@/App"
-import { FakeIntersectionObserver, manualScheduler } from "@/test/fakeViewing"
+import { FakeIntersectionObserver, manualScheduler, waitUntilWatched } from "@/test/fakeViewing"
 import { makeFeed, makeItem, type FixtureFeed } from "@/test/feedFixture"
 import { feedSchemaErrors } from "@/test/schema"
 import { createSeenStore } from "./storage"
@@ -76,6 +76,8 @@ describe("AC-01 viewing a card marks it seen, on this phone only", () => {
     expect(card).not.toBeNull()
     if (card === null) return
     expect(storedSeen()).toEqual({})
+    // AC-05: wait until the page is watching the card before showing it.
+    await waitUntilWatched(card)
 
     // When at least half of it stays visible for 1 second
     act(() => {

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import App from "@/App"
-import { FakeIntersectionObserver, manualScheduler } from "@/test/fakeViewing"
+import { FakeIntersectionObserver, manualScheduler, waitUntilWatched } from "@/test/fakeViewing"
 import { makeFeed, makeItem, type FixtureFeed } from "@/test/feedFixture"
 import { feedSchemaErrors } from "@/test/schema"
 import { createSeenStore, type SeenStore } from "./storage"
@@ -73,6 +73,8 @@ function visit(seenStore: SeenStore, visitId: string, now: Date) {
 async function firstVisit(seenStore: SeenStore, options: { click: boolean }) {
   const { clock, unmount } = visit(seenStore, "visit-1", FIRST_VISIT)
   await screen.findByText(itemA.title)
+  // AC-04: wait until the page is watching card A before showing it.
+  await waitUntilWatched(cardOf(itemA.title))
   act(() => {
     show(cardOf(itemA.title), 1)
     clock.advance(1000)

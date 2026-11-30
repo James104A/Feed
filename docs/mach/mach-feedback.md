@@ -176,3 +176,19 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 ### 27. Missing slice dependency found only at planning (author's slip, caught well)
 - **What:** the PRD-to-slices map (written by the PM's delegate) made SLICE-010 depend only on SLICE-002, though its FR-02 needs SLICE-008's seen divider. The contract engineer caught it with `cell.py spec-question`, and the PM answered with a revision adding the dependency. This is MACH working as designed.
 - **Suggestion:** at `prd map` / `slice check`, warn when a spec names behaviour ("seen divider") that another slice's spec introduces but the slice doesn't depend on.
+
+### 28. Planner couldn't start the contract engineer from a subagent
+- **What:** for LOCAL-009 rev 2, the planning worker (itself a subagent) couldn't start `mach-contract-engineer`, so it wrote plan.md itself from the engineer's brief. The plan check passed, but no fresh-context worker produced the plan.
+- **Suggestion:** let the plan station record who wrote the plan (fresh contract engineer or fallback), and have review flag a fallback plan for an extra look.
+
+### 29. Builders stopped by a usage limit leave claims to lapse
+- **What:** all three running builders hit the account's 5-hour usage limit at once and stopped mid-task. Their claims would have lapsed after 90 minutes. `run.py next --holder` renewed them cleanly once the limit reset, and the builders resumed from their saved state.
+- **Suggestion:** document "resume after a provider rate limit" in the build station, and consider a claim state like `paused-rate-limit` so status doesn't show the ticket as abandoned.
+
+### 30. A lint failure found at `finish` can't be fixed inside the build station
+- **What:** LOCAL-007's last check (mypy strict) failed on one line of a task's own code. `finish` refuses uncommitted changes, and `add-task` is allowed only in a revision round, so the builder had no way to commit the one-line, behaviour-neutral fix. A person approved it and the coordinator committed it outside the station.
+- **Suggestion:** let `finish` accept a lint-only fixup commit on files the plan already covers (recorded as a deviation), or run lint at each task's `green` gate so the failure shows up while the task is still open.
+
+### 31. Flaky web test seen by two builders
+- **What:** `web/src/features/seen/` tests (`ac01-view-marks-seen`, `matrix` R2-1) failed once each in LOCAL-010's and LOCAL-007's runs with no related change, then passed on rerun. MACH's gates refused the step correctly, but had no notion of a known-flaky test.
+- **Suggestion:** have the build station record a test that fails then passes on identical code as "suspected flaky" in the run record, so observe can surface it.

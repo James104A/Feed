@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import App from "@/App"
-import { FakeIntersectionObserver, manualScheduler } from "@/test/fakeViewing"
+import { FakeIntersectionObserver, manualScheduler, waitUntilWatched } from "@/test/fakeViewing"
 import { makeFeed, makeItem, type FixtureFeed } from "@/test/feedFixture"
 import { feedSchemaErrors } from "@/test/schema"
 import { createSeenStore } from "./storage"
@@ -76,6 +76,9 @@ describe("AC-02 seen items sink on the next visit", () => {
     // Given the reader saw items A and B and opened C on the last visit, and D is unseen
     const first = visit(seenStore, "visit-1", FIRST_VISIT)
     await screen.findByText(itemA.title)
+    // AC-03: wait until the page is watching cards A and B before showing them.
+    await waitUntilWatched(cardOf(itemA.title))
+    await waitUntilWatched(cardOf(itemB.title))
     act(() => {
       show(cardOf(itemA.title), 1)
       show(cardOf(itemB.title), 1)
