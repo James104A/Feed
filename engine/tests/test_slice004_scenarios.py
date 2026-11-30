@@ -1,0 +1,114 @@
+"""Scenarios AC-01 to AC-07: the refresh workflow, replayed without GitHub (SLICE-004).
+
+The workflow file is parsed and its job and step rules replayed by `refresh_workflow.simulate`; the
+guard and feed-check decisions come from the real engine commands with an injected time, and every git
+step runs for real against a throwaway local `origin` (ADR-0004).
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from feed_engine.cli import main
+from git_sandbox import REPO_ROOT, make_sandbox
+from refresh_workflow import load_workflow, simulate, step_key, triggers
+from test_slice004_cron import cron_matches
+
+FEED_SCHEMA = REPO_ROOT / "contracts" / "feed.schema.json"
+SOURCE_LIST = """\
+settings: { window_hours: 36, max_items: 60 }
+topics:
+  - id: ai
+    label: AI
+    sources:
+      - { id: example-blog, url: "https://example.com/blog.xml" }
+"""
+
+
+def steps_of(workflow: dict[str, Any], job: str) -> dict[str, dict[str, Any]]:
+    """The steps of `job` by key, in file order."""
+    return {step_key(step): step for step in workflow["jobs"][job]["steps"]}
+
+
+def due_decision(event: str, now: str, output: Path) -> str:
+    """Run `feed-engine due` and return the `due` value it wrote for the workflow."""
+    assert main(["due", "--event", event, "--now", now, "--github-output", str(output)]) == 0
+    return output.read_text(encoding="utf-8").strip().removeprefix("due=")
+
+
+def test_ac01_a_daytime_scheduled_refresh_publishes_and_saves_memory(
+    tmp_path: Path, rss: Callable[..., bytes], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-01: at 09:00 EST on a Tuesday the refresh publishes and saves memory off the main history."""
+    now = datetime(2026, 11, 24, 14, 0, tzinfo=UTC)
+    assert now.weekday() == 1
+    workflow = load_workflow("refresh.yml")
+
+    # The timetable starts it, the guard lets it through and the run deploys and saves memory.
+    assert cron_matches(triggers(workflow)["schedule"][0]["cron"], now)
+    decision = due_decision("schedule", now.isoformat(), tmp_path / "github-output")
+    assert decision == "true"
+    result = simulate(workflow, event="schedule", job_outputs={"guard": {"due": decision}})
+    assert result.conclusion == "success"
+    assert result.jobs["refresh"].steps["deploy"] == "success"
+    assert result.jobs["refresh"].steps["save-memory"] == "success"
+
+    # The steps are wired in the order the scenario needs.
+    steps = steps_of(workflow, "refresh")
+    order = list(steps)
+    assert order.index("load-memory") < order.index("build-feed")
+    assert order.index("deploy") < order.index("save-memory")
+    assert "refresh-git.sh load-state" in steps["load-memory"]["run"]
+    assert "refresh-git.sh save-state" in steps["save-memory"]["run"]
+    build = steps["build-feed"]["run"]
+    assert "feed-engine refresh --config feeds.yaml --out site/data/feed.json" in build
+    assert "feed-engine check-feed" in build
+    assert "--feed site/data/feed.json" in build
+    assert "--schema contracts/feed.schema.json" in build
+    assert build.index("feed-engine refresh") < build.index("feed-engine check-feed")
+
+    # The same steps for real: load memory, build the feed, check it, save memory.
+    sandbox = make_sandbox(tmp_path)
+    work = sandbox.work
+    (work / "feeds.yaml").write_text(SOURCE_LIST, encoding="utf-8")
+    samples = work / "samples"
+    samples.mkdir()
+    entry = {
+        "title": "Blog one",
+        "link": "https://example.com/blog-one",
+        "published": now - timedelta(hours=3),
+        "description": "A teaser.",
+    }
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", [entry]))
+    feed_file = work / "site" / "data" / "feed.json"
+    main_before = sandbox.origin_rev("refs/heads/main")
+
+    assert sandbox.run_script("load-state").returncode == 0
+    refresh_args = [
+        "refresh",
+        "--config",
+        str(work / "feeds.yaml"),
+        "--sample-feeds",
+        str(samples),
+        "--out",
+        str(feed_file),
+        "--now",
+        now.isoformat(),
+    ]
+    assert main(refresh_args) == 0
+    assert main(["check-feed", "--feed", str(feed_file), "--schema", str(FEED_SCHEMA)]) == 0
+    assert json.loads(feed_file.read_text(encoding="utf-8"))["items"]
+    assert capsys.readouterr().err == ""
+    assert sandbox.run_script("save-state").returncode == 0
+
+    state = work / "state" / "items.json"
+    assert sandbox.origin_files("refs/heads/data") == ["state/items.json"]
+    assert sandbox.origin_bytes("refs/heads/data", "state/items.json") == state.read_bytes()
+    assert sandbox.origin_rev("refs/heads/main") == main_before
+    assert sandbox.origin_commit_count("refs/heads/main") == 1
