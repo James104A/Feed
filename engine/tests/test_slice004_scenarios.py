@@ -130,3 +130,17 @@ def test_ac02_no_scheduled_refresh_runs_at_2am_eastern_in_summer_or_winter(
     assert result.jobs["keepalive"].status == "skipped"
     assert [ran for ran in result.ran_steps() if ran[0] != "guard"] == []
     assert result.conclusion == "success"
+
+
+def test_ac03_a_refresh_started_by_hand_runs_at_once_at_1am(tmp_path: Path) -> None:
+    """AC-03: the reader starts a refresh at 01:00 EST; the guard says due and the run deploys."""
+    workflow = load_workflow("refresh.yml")
+    assert "workflow_dispatch" in triggers(workflow)
+
+    decision = due_decision("workflow_dispatch", "2026-11-24T06:00:00+00:00", tmp_path / "github-output")
+    result = simulate(workflow, event="workflow_dispatch", job_outputs={"guard": {"due": decision}})
+
+    assert decision == "true"
+    assert result.jobs["refresh"].status == "success"
+    assert result.jobs["refresh"].steps["deploy"] == "success"
+    assert result.conclusion == "success"
