@@ -14,6 +14,7 @@ from feed_engine.build import write_feed
 from feed_engine.config import ConfigError, load_config
 from feed_engine.fetch import Fetcher, HttpFetcher, SampleFeedFetcher
 from feed_engine.refresh import Judging, run_refresh
+from feed_engine.schedule import eastern, is_due
 from feed_engine.score import make_judge
 from feed_engine.state import load_state, prune, save_state
 from feed_engine.text import one_line
@@ -34,6 +35,10 @@ def build_parser() -> argparse.ArgumentParser:
     refresh.add_argument("--out", type=Path, default=Path("site/data/feed.json"), help="the feed file")
     refresh.add_argument("--sample-feeds", type=Path, default=None, help="read <DIR>/<source-id>.xml")
     refresh.add_argument("--now", default=None, help="the refresh time, ISO 8601 with an offset")
+    due = commands.add_parser("due", help="say whether a run that has started should refresh")
+    due.add_argument("--event", required=True, help="what started the run: schedule or workflow_dispatch")
+    due.add_argument("--now", default=None, help="the run time, ISO 8601 with an offset")
+    due.add_argument("--github-output", type=Path, default=None, help="append due=true or due=false here")
     return parser
 
 
@@ -95,11 +100,31 @@ def _refresh(args: argparse.Namespace) -> int:
     return 0
 
 
+def _append_output(path: Path, line: str) -> None:
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(line + "\n")
+
+
+def _due(args: argparse.Namespace) -> int:
+    try:
+        now = _parse_now(args.now)
+        due = is_due(args.event, now)
+        if args.github_output is not None:
+            _append_output(args.github_output, f"due={'true' if due else 'false'}")
+    except (ValueError, OSError) as error:
+        return _refuse(str(error))
+    summary = {"due": due, "event": args.event, "eastern_time": eastern(now).isoformat()}
+    print(json.dumps(summary))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "refresh":
         return _refresh(args)
+    if args.command == "due":
+        return _due(args)
     parser.print_help()
     return 0
 
