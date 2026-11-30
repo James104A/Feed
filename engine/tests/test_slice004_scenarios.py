@@ -189,3 +189,15 @@ def test_ac04_a_quiet_repository_gets_one_heartbeat_commit_from_the_keepalive_jo
     assert sandbox.origin_changed_files("refs/heads/main") == [".github/heartbeat"]
     heartbeat = sandbox.origin_bytes("refs/heads/main", ".github/heartbeat").decode("utf-8")
     assert len(heartbeat.splitlines()) == 1
+
+
+def test_ac05_every_refresh_joins_one_queue_and_none_is_cancelled() -> None:
+    """AC-05, FR-08, INV-02: one constant concurrency group, nothing cancelled, and no trigger outside it."""
+    workflow = load_workflow("refresh.yml")
+
+    concurrency = workflow["concurrency"]
+    assert concurrency["group"] == "refresh"
+    assert "${{" not in concurrency["group"]
+    assert concurrency.get("cancel-in-progress", False) is False
+    assert [name for name, job in workflow["jobs"].items() if "concurrency" in job] == []
+    assert set(triggers(workflow)) == {"schedule", "workflow_dispatch"}
