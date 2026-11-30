@@ -8,9 +8,11 @@ import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from feed_engine import __version__
 from feed_engine.build import write_feed
+from feed_engine.check_feed import feed_problems
 from feed_engine.config import ConfigError, load_config
 from feed_engine.fetch import Fetcher, HttpFetcher, SampleFeedFetcher
 from feed_engine.refresh import Judging, run_refresh
@@ -39,6 +41,9 @@ def build_parser() -> argparse.ArgumentParser:
     due.add_argument("--event", required=True, help="what started the run: schedule or workflow_dispatch")
     due.add_argument("--now", default=None, help="the run time, ISO 8601 with an offset")
     due.add_argument("--github-output", type=Path, default=None, help="append due=true or due=false here")
+    check = commands.add_parser("check-feed", help="check the feed file against the feed contract")
+    check.add_argument("--feed", type=Path, required=True, help="the feed file to check")
+    check.add_argument("--schema", type=Path, required=True, help="the feed contract (JSON Schema)")
     return parser
 
 
@@ -118,6 +123,31 @@ def _due(args: argparse.Namespace) -> int:
     return 0
 
 
+def _read_json(path: Path, what: str) -> Any:
+    """Read a JSON file, or raise ValueError with a one-line reason naming `what`."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise ValueError(f"Cannot read the {what} {path}: {error.strerror or error}") from error
+    except ValueError as error:
+        raise ValueError(f"The {what} {path} is not JSON: {error}") from error
+
+
+def _check_feed(args: argparse.Namespace) -> int:
+    try:
+        feed = _read_json(args.feed, "feed file")
+        schema = _read_json(args.schema, "feed contract")
+    except ValueError as error:
+        return _refuse(str(error))
+    problems = feed_problems(feed, schema)
+    if problems:
+        for problem in problems:
+            print(one_line(problem), file=sys.stderr)
+        return 1
+    print(json.dumps({"path": str(args.feed), "valid": True, "item_count": len(feed["items"])}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -125,6 +155,8 @@ def main(argv: list[str] | None = None) -> int:
         return _refresh(args)
     if args.command == "due":
         return _due(args)
+    if args.command == "check-feed":
+        return _check_feed(args)
     parser.print_help()
     return 0
 

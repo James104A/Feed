@@ -46,5 +46,5 @@ mypy_path = "src"
 packages = ["feed_engine"]
 
 [[tool.mypy.overrides]]
-module = ["feedparser"]
+module = ["feedparser", "jsonschema", "jsonschema.*"]
 ignore_missing_imports = true
