@@ -201,3 +201,75 @@ def test_ac05_every_refresh_joins_one_queue_and_none_is_cancelled() -> None:
     assert concurrency.get("cancel-in-progress", False) is False
     assert [name for name, job in workflow["jobs"].items() if "concurrency" in job] == []
     assert set(triggers(workflow)) == {"schedule", "workflow_dispatch"}
+
+
+def test_ac06_a_feed_that_fails_the_check_leaves_the_last_deployment_in_place(
+    tmp_path: Path, rss: Callable[..., bytes], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-06, FR-07: the 09:30 run's bad feed fails `build-feed`, so only the 09:00 run deployed."""
+    workflow = load_workflow("refresh.yml")
+    first = datetime(2026, 11, 24, 14, 0, tzinfo=UTC)
+    second = first + timedelta(minutes=30)
+
+    # 09:00 EST: nothing fails, so the run deploys.
+    first_decision = due_decision("schedule", first.isoformat(), tmp_path / "output-first")
+    first_run = simulate(workflow, event="schedule", job_outputs={"guard": {"due": first_decision}})
+    assert first_run.jobs["refresh"].steps["deploy"] == "success"
+
+    # 09:30 EST: the feed the engine wrote has lost `generated_at`, so the check fails the build.
+    (tmp_path / "feeds.yaml").write_text(SOURCE_LIST, encoding="utf-8")
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    entry = {
+        "title": "Blog one",
+        "link": "https://example.com/blog-one",
+        "published": second - timedelta(hours=3),
+        "description": "A teaser.",
+    }
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", [entry]))
+    feed_file = tmp_path / "site" / "data" / "feed.json"
+    refresh_args = ["refresh", "--config", str(tmp_path / "feeds.yaml"), "--sample-feeds", str(samples)]
+    assert main([*refresh_args, "--out", str(feed_file), "--now", second.isoformat()]) == 0
+    feed = json.loads(feed_file.read_text(encoding="utf-8"))
+    del feed["generated_at"]
+    feed_file.write_text(json.dumps(feed), encoding="utf-8")
+    capsys.readouterr()
+    check_code = main(["check-feed", "--feed", str(feed_file), "--schema", str(FEED_SCHEMA)])
+    assert check_code == 1
+
+    second_decision = due_decision("schedule", second.isoformat(), tmp_path / "output-second")
+    failing = ["build-feed"] if check_code != 0 else []
+    second_run = simulate(
+        workflow,
+        event="schedule",
+        job_outputs={"guard": {"due": second_decision}},
+        failing_steps=failing,
+    )
+    refresh = second_run.jobs["refresh"]
+    assert refresh.steps["build-feed"] == "failure"
+    for later in ("upload", "deploy", "save-memory"):
+        assert refresh.steps[later] == "skipped", later
+    assert second_run.conclusion == "failure"
+    deployed = [
+        run for run in (first_run, second_run) if run.jobs["refresh"].steps.get("deploy") == "success"
+    ]
+    assert deployed == [first_run]
+
+    # `deploy` is the only publishing step, comes after both build steps, and nothing in the job
+    # carries on past a failure.
+    steps = steps_of(workflow, "refresh")
+    order = list(steps)
+    publishing = [
+        (job_name, key)
+        for job_name in workflow["jobs"]
+        for key, step in steps_of(workflow, job_name).items()
+        if str(step.get("uses", "")).startswith("actions/deploy-pages")
+    ]
+    assert publishing == [("refresh", "deploy")]
+    assert order.index("deploy") > order.index("build-feed")
+    assert order.index("deploy") > order.index("build-page")
+    for step in steps.values():
+        condition = str(step.get("if", ""))
+        assert "always()" not in condition
+        assert "failure()" not in condition
+        assert "continue-on-error" not in step
