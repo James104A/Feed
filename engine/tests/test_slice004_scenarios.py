@@ -112,3 +112,21 @@ def test_ac01_a_daytime_scheduled_refresh_publishes_and_saves_memory(
     assert sandbox.origin_bytes("refs/heads/data", "state/items.json") == state.read_bytes()
     assert sandbox.origin_rev("refs/heads/main") == main_before
     assert sandbox.origin_commit_count("refs/heads/main") == 1
+
+
+@pytest.mark.parametrize("now", ["2026-07-15T06:00:00+00:00", "2026-01-15T07:00:00+00:00"])
+def test_ac02_no_scheduled_refresh_runs_at_2am_eastern_in_summer_or_winter(
+    now: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-02: at 02:00 Eastern in July and in January the schedule's run skips the refresh and succeeds."""
+    workflow = load_workflow("refresh.yml")
+
+    decision = due_decision("schedule", now, tmp_path / "github-output")
+    result = simulate(workflow, event="schedule", job_outputs={"guard": {"due": decision}})
+
+    assert decision == "false"
+    assert capsys.readouterr().err == ""
+    assert result.jobs["refresh"].status == "skipped"
+    assert result.jobs["keepalive"].status == "skipped"
+    assert [ran for ran in result.ran_steps() if ran[0] != "guard"] == []
+    assert result.conclusion == "success"
