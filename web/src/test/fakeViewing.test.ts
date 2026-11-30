@@ -109,4 +109,25 @@ describe("waiting until the page watches a card", () => {
     FakeIntersectionObserver.reset()
     expect(isWatched(card)).toBe(false)
   })
+
+  // AC-06 A card the page never watches fails the test (FR-02, FR-04).
+  test("AC-06: a card no observer watches fails after about 1 second, naming the cause", async () => {
+    const { card } = makeCard()
+    // Given an observer exists for the page but it never observes this card
+    new FakeIntersectionObserver(vi.fn())
+
+    // When a test waits for the page to watch the card
+    const started = performance.now()
+    const outcome = await waitUntilWatched(card).then(
+      () => undefined,
+      (error: unknown) => error,
+    )
+    const waited = performance.now() - started
+
+    // Then after 1 second the test fails with the cause named
+    expect(outcome).toBeInstanceOf(Error)
+    expect((outcome as Error).message).toBe("The page never started watching this card")
+    expect(waited).toBeGreaterThanOrEqual(900)
+    expect(waited).toBeLessThan(2000)
+  })
 })
