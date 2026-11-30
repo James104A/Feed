@@ -192,3 +192,15 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 ### 31. Flaky web test seen by two builders
 - **What:** `web/src/features/seen/` tests (`ac01-view-marks-seen`, `matrix` R2-1) failed once each in LOCAL-010's and LOCAL-007's runs with no related change, then passed on rerun. MACH's gates refused the step correctly, but had no notion of a known-flaky test.
 - **Suggestion:** have the build station record a test that fails then passes on identical code as "suspected flaky" in the run record, so observe can surface it.
+
+### 32. Reviewer seats stop when the coordinator's prompt lacks the brief paths
+- **What:** I started three reviewers with only the packet path. Each correctly stopped, because the brief, checklist and review script paths were missing. The exact prompt is in mach-review's SKILL.md, but `review.py start` only says "start one fresh reviewer per panel seat".
+- **Suggestion:** have `review.py start` print the ready-to-use prompt for each seat, with absolute paths, as `run.py next` does for other stations.
+
+### 33. A flaky inherited test sends an approved ticket back for a revision round
+- **What:** LOCAL-010 was approved 3/3, then the merge recheck failed on a flaky SLICE-008 test it never touched. The ticket went to `revise`, used one of its three rounds, and needed a full re-verify and re-review, though its own code didn't change.
+- **Suggestion:** when the merge recheck fails only in tests outside the ticket's touch map, rerun once, or offer the person a "retry merge" decision instead of a counted revision round.
+
+### 34. No way to prioritise a ready slice
+- **What:** SLICE-004 (auto-refresh, needed to go live) was re-issued at rev 2, so "oldest ready first" puts it behind four newer-epic slices across epics. `product dispatch SLICE-004` is refused while places are reserved for the slices ahead.
+- **Suggestion:** a PM- or engineer-set priority (`product dispatch --first SLICE-004`, or epic order across epics) that the dispatch order honours.
