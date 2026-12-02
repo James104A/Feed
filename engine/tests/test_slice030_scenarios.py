@@ -7,10 +7,15 @@ reaches the network: the commit identifiers are checked against the table below,
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
+from feed_engine.cli import main
 from refresh_workflow import check_workflow, load_workflow, simulate, workflow_files
-from test_slice004_scenarios import due_decision, secret_names, steps_of
+from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, secret_names, steps_of
 
 # The commit each tag in use points to (read with git ls-remote on 2026-12-02, peeled for annotated tags).
 PINNED = {
@@ -113,3 +118,38 @@ def test_ac10_only_the_feed_building_step_receives_the_scoring_and_reddit_keys()
     assert holders == [("refresh.yml", "refresh", "build-feed")]
 
     assert not set(secret_names("ci.yml")) & set(SIGN_IN_KEYS)
+
+
+def test_ac11_a_refresh_with_no_reddit_keys_stored_still_builds_the_feed(
+    tmp_path: Path, rss: Callable[..., bytes], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AC-11, FR-09: both keys arrive as empty text, no condition reads them, and the feed is built."""
+    workflow = load_workflow("refresh.yml")
+    build_feed = steps_of(workflow, "refresh")["build-feed"]
+    assert {"REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"} <= set(build_feed["env"])
+    conditions = [str(job.get("if", "")) for job in workflow["jobs"].values()] + [
+        str(step.get("if", "")) for job in workflow["jobs"].values() for step in job["steps"]
+    ]
+    for condition in conditions:
+        assert "REDDIT" not in condition
+        assert "secrets" not in condition
+
+    monkeypatch.setenv("REDDIT_CLIENT_ID", "")
+    monkeypatch.setenv("REDDIT_CLIENT_SECRET", "")
+    now = datetime(2026, 11, 24, 14, 0, tzinfo=UTC)
+    config = tmp_path / "feeds.yaml"
+    config.write_text(SOURCE_LIST, encoding="utf-8")
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    entry = {
+        "title": "Blog one",
+        "link": "https://example.com/blog-one",
+        "published": now - timedelta(hours=3),
+        "description": "A teaser.",
+    }
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", [entry]))
+    feed_file = tmp_path / "site" / "data" / "feed.json"
+
+    refresh_args = ["refresh", "--config", str(config), "--sample-feeds", str(samples)]
+    assert main([*refresh_args, "--out", str(feed_file), "--now", now.isoformat()]) == 0
+    assert main(["check-feed", "--feed", str(feed_file), "--schema", str(FEED_SCHEMA)]) == 0
