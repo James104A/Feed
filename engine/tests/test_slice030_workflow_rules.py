@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+import yaml
+
 from refresh_workflow import WORKFLOWS_DIR, check_workflow
 
 SHA = "d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86"
@@ -92,3 +94,50 @@ def test_fr06_unfixed_action_messages_come_before_shell_value_messages() -> None
 
     kinds = ["unfixed" if "without a full commit identifier" in message else "shell" for message in messages]
     assert kinds == ["unfixed", "unfixed", "shell"]
+
+
+SHELL_VALUE = 'bash .github/scripts/refresh-git.sh keepalive "${{ github.event.repository.default_branch }}"'
+
+
+def keepalive_run(text: str) -> str:
+    """The `run` value of the step `keepalive` in the keepalive job, read from the parsed workflow."""
+    steps = yaml.safe_load(text)["jobs"]["keepalive"]["steps"]
+    return next(step["run"] for step in steps if step.get("id") == "keepalive")
+
+
+def test_ac07_fr07_a_workflow_value_in_the_keepalive_command_is_caught() -> None:
+    """AC-07, FR-07: a copy of refresh.yml whose keepalive command holds a workflow value fails the checks."""
+    real = (WORKFLOWS_DIR / "refresh.yml").read_text(encoding="utf-8")
+    current = keepalive_run(real).strip()
+    assert real.count(current) == 1
+    text = real.replace(current, SHELL_VALUE)
+
+    messages = check_workflow("refresh.yml", text)
+
+    assert "refresh.yml: step keepalive puts a workflow value inside its shell command" in messages
+
+
+def test_fr07_a_workflow_value_outside_a_shell_command_is_not_reported() -> None:
+    """FR-07: a value in a step's env, with or if, or in a job's outputs is evaluated by GitHub."""
+    text = (
+        "name: sample\n"
+        "on: workflow_dispatch\n"
+        "jobs:\n"
+        "  only:\n"
+        "    runs-on: ubuntu-latest\n"
+        "    outputs:\n"
+        "      branch: ${{ steps.show.outputs.branch }}\n"
+        "    steps:\n"
+        "      - name: Set up uv\n"
+        f"        uses: astral-sh/setup-uv@{SHA} # v5\n"
+        "        with:\n"
+        "          version: ${{ github.event_name }}\n"
+        "      - name: show\n"
+        "        id: show\n"
+        "        if: ${{ github.event_name == 'workflow_dispatch' }}\n"
+        "        env:\n"
+        "          EVENT_NAME: ${{ github.event_name }}\n"
+        '        run: echo "$EVENT_NAME"\n'
+    )
+
+    assert check_workflow("sample.yml", text) == []
