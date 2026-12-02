@@ -6,18 +6,23 @@ links are kept, and every reddit.com link is rewritten to old.reddit.com so no l
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import html
 import io
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import feedparser
+import httpx
 
 from feed_engine.config import Source
+from feed_engine.fetch import FetchError, read_url
 from feed_engine.normalize import (
     _REMOVED_MARKS,
     MAX_TITLE_CHARS,
@@ -28,7 +33,11 @@ from feed_engine.normalize import (
     _lower_case_scheme,
     _published_at,
 )
-from feed_engine.text import MAX_TEASER_CHARS, to_plain_text
+from feed_engine.text import MAX_TEASER_CHARS, one_line, to_plain_text
+
+MAX_REASON_CHARS = 300
+FAILURE_PREFIX = "Reddit refused or could not be reached: "
+AUTH_URL = "https://www.reddit.com/api/v1/access_token"
 
 MAX_BODY_CHARS = 4000
 MAX_COUNT = 999_999_999
@@ -267,3 +276,74 @@ def parse_feed(source: Source, data: bytes) -> list[Item]:
         raise SourceUnreadable("Reddit did not return a readable feed")
     items = (_entry_item(source, entry) for entry in parsed.entries)
     return [item for item in items if item is not None]
+
+
+@dataclass(frozen=True)
+class RedditCredentials:
+    """The reader's own Reddit app keys; the secret never shows in `repr`."""
+
+    client_id: str
+    client_secret: str = field(repr=False)
+
+
+def credentials_from_env(env: Mapping[str, str]) -> RedditCredentials | None:
+    """Return the keys when `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` are both present and not blank."""
+    client_id = env.get("REDDIT_CLIENT_ID", "").strip()
+    client_secret = env.get("REDDIT_CLIENT_SECRET", "").strip()
+    return RedditCredentials(client_id, client_secret) if client_id and client_secret else None
+
+
+class RedditReader:
+    """Reads a subreddit's top posts of the day: the official API with keys, else the public feed.
+
+    The token, or its refusal, is remembered for the reader's life, so a refresh asks for it at most once.
+    When the API refuses or cannot be reached, the public feed is read before giving up.
+    """
+
+    def __init__(self, credentials: RedditCredentials | None, client: httpx.Client | None = None) -> None:
+        self._credentials = credentials
+        self._client = client if client is not None else httpx.Client()
+        self._token: str | None = None
+        self._token_asked = False
+
+    def _access_token(self) -> str | None:
+        if self._credentials is None or self._token_asked:
+            return self._token
+        self._token_asked = True
+        keys = f"{self._credentials.client_id}:{self._credentials.client_secret}".encode()
+        try:
+            answer = json.loads(
+                read_url(
+                    self._client,
+                    "POST",
+                    AUTH_URL,
+                    headers={"Authorization": f"Basic {base64.b64encode(keys).decode()}"},
+                    data={"grant_type": "client_credentials"},
+                )
+            )
+            token = answer["access_token"]
+        except (FetchError, ValueError, KeyError, TypeError):
+            return None
+        if isinstance(token, str) and token:
+            self._token = token
+        return self._token
+
+    def posts(self, source: Source) -> list[Item]:
+        """Return the subreddit's posts, or raise `FetchError` when every way in is refused."""
+        subreddit = quote(source.subreddit or "", safe="")
+        token = self._access_token()
+        if token is not None:
+            listing = f"https://oauth.reddit.com/r/{subreddit}/top?t=day"
+            try:
+                return parse_listing(
+                    source,
+                    read_url(self._client, "GET", listing, headers={"Authorization": f"bearer {token}"}),
+                )
+            except (FetchError, SourceUnreadable):
+                pass
+        try:
+            return parse_feed(
+                source, read_url(self._client, "GET", f"https://www.reddit.com/r/{subreddit}/top/.rss?t=day")
+            )
+        except (FetchError, SourceUnreadable) as error:
+            raise FetchError(one_line(f"{FAILURE_PREFIX}{error}")[:MAX_REASON_CHARS]) from error
