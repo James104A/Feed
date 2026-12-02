@@ -45,8 +45,12 @@ jobs:
       pages: write
       id-token: write
     steps:
+      # The checkout keeps no credentials in .git/config, so the feed and page builds cannot read the job
+      # token; only the step that saves the working memory is given it.
       - name: Check out
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Set up uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
       - name: Set up Python
@@ -77,6 +81,8 @@ jobs:
           cp -R web/dist/. site/
       - name: Save the working memory
         id: save-memory
+        env:
+          GIT_PUSH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/refresh-git.sh save-state
       - name: Upload the site
         id: upload
