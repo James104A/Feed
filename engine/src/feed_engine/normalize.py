@@ -46,6 +46,10 @@ class Item:
     removed: bool = False
     picture_only: bool = False
     also_covered_by: tuple[str, ...] = ()
+    kind: str = "link"
+    body: str | None = None
+    image: str | None = None
+    thread_url: str | None = None
 
 
 def _number_after(pattern: re.Pattern[str], text: str) -> int | None:

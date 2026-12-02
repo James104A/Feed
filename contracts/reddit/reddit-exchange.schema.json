@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feed.local/contracts/reddit/reddit-exchange.schema.json",
+  "title": "Reddit exchange (one subreddit, one refresh)",
+  "description": "What the engine asks Reddit for and the parts of Reddit's answers it reads, for a source with 'kind: reddit' and a 'subreddit' in the source list (ADR-0008). With the reader's keys (environment variables REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET, both non-blank) the engine gets an app-only token once per refresh and reads the subreddit's top posts of the day from the official API (FR-01); without them, or when the API refuses or cannot be reached, it reads the subreddit's public top-of-day feed (FR-03, Atom XML, described under 'x-endpoints' because JSON Schema cannot describe XML); when that is refused too, the source is listed as failing in feed.json and the refresh continues (FR-04). Reddit's answers are untrusted text (ADR-0006). Automated checks answer every request from saved examples under engine/tests/fixtures/reddit/, which validate against '$defs/tokenResponse' and '$defs/listing'; Reddit itself is never contacted (INV-01, ADR-0004). Reddit sends many more fields than listed here; the engine ignores them. Introduced by SLICE-012. Change additively only.",
+  "x-environment": {
+    "REDDIT_CLIENT_ID": "The reader's own free Reddit app id (ADR-0005: an optional Actions secret). Keys count as set up only when this and REDDIT_CLIENT_SECRET are both present and not blank (FR-01, FR-03).",
+    "REDDIT_CLIENT_SECRET": "The reader's own Reddit app secret. Never written to feed.json, the state file, a failure reason or a log line."
+  },
+  "x-endpoints": {
+    "token": {
+      "description": "App-only OAuth (client_credentials), at most once per refresh; its result, a token or a refusal, is reused for every Reddit source in that refresh (FR-01).",
+      "request": "POST https://www.reddit.com/api/v1/access_token, HTTP Basic auth with REDDIT_CLIENT_ID:REDDIT_CLIENT_SECRET, form body grant_type=client_credentials, the engine's User-Agent",
+      "response": { "$ref": "#/$defs/tokenResponse" }
+    },
+    "top": {
+      "description": "The subreddit's top posts of the day through the official API (FR-01, FR-02).",
+      "request": "GET https://oauth.reddit.com/r/<subreddit>/top?t=day, header 'Authorization: bearer <access_token>', the engine's User-Agent",
+      "response": { "$ref": "#/$defs/listing" }
+    },
+    "public_feed": {
+      "description": "The subreddit's public top-of-day feed (FR-03), an Atom document. Per entry the engine reads: 'link' (the thread), 'published' or 'updated', 'title', 'media:thumbnail' url (the preview picture), and in 'content' the post text inside <div class=\"md\"> and the href of the anchor whose text is '[link]' (the post's link; a link to the thread itself means a text post). The public feed carries no score or comment count: both are recorded as null.",
+      "request": "GET https://www.reddit.com/r/<subreddit>/top/.rss?t=day, the engine's User-Agent"
+    },
+    "limits": "Every request has the engine's 15-second time limit and 5 MB answer limit (contracts/cli/feed-engine-refresh.schema.json, SLICE-026). A non-200 status, a time-out, a failed connection, an answer over the limit or an unreadable answer is a refusal (FR-04)."
+  },
+  "x-failure-reason": "When both ways are refused (or the public feed alone, without keys), the source is listed in feed.json status.sources_failing with error 'Reddit refused or could not be reached: <reason of the last attempt>', one line, at most 300 characters, never containing a key or token (FR-04).",
+  "x-feed-item": {
+    "description": "How one Reddit post becomes one feed.json item (contracts/feed.schema.json, unchanged). FR-02, INV-02.",
+    "kind": "'text' for a text post ('is_self' true, or a public-feed '[link]' pointing at the thread), otherwise 'link'",
+    "url": "a link post's own link ('url_overridden_by_dest', else 'url'); a text post's thread. Only http(s) links are kept; any reddit.com link is rewritten to old.reddit.com (ADR-0008)",
+    "thread_url": "a text post's thread on old.reddit.com (ADR-0008); absent for link posts",
+    "body": "a text post's text as plain text, at most 4,000 characters (INV-02); absent for link posts and for text posts with no text",
+    "summary": "the first 600 plain characters of the body; empty for link posts",
+    "image": "the preview picture ('preview.images[0].source.url' with HTML entities decoded, or the public feed's thumbnail), only when it is an http(s) link; absent otherwise",
+    "engagement": "{ score: 'score', comments: 'num_comments' } from the API; both null from the public feed",
+    "source.name": "'r/<subreddit>'",
+    "published_at": "'created_utc' (API) or the entry's published time (public feed), in UTC"
+  },
+  "$defs": {
+    "tokenResponse": {
+      "description": "The token answer. Without a non-empty 'access_token' the API counts as refused and the public feed is tried (FR-04).",
+      "type": "object",
+      "required": ["access_token", "token_type"],
+      "properties": {
+        "access_token": { "type": "string", "minLength": 1 },
+        "token_type": { "type": "string" },
+        "expires_in": { "type": "integer" },
+        "scope": { "type": "string" }
+      }
+    },
+    "listing": {
+      "description": "The top-of-day answer: a Listing of posts ('t3' things). Children of any other kind are skipped.",
+      "type": "object",
+      "required": ["kind", "data"],
+      "properties": {
+        "kind": { "const": "Listing" },
+        "data": {
+          "type": "object",
+          "required": ["children"],
+          "properties": {
+            "children": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["kind", "data"],
+                "properties": {
+                  "kind": { "type": "string" },
+                  "data": { "$ref": "#/$defs/post" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "post": {
+      "description": "The fields of one post the engine reads (FR-02). A post missing a required field, or with no http(s) link, is left out.",
+      "type": "object",
+      "required": ["title", "permalink", "is_self", "score", "num_comments", "created_utc"],
+      "properties": {
+        "title": { "description": "Plain text after conversion, at most 300 characters.", "type": "string" },
+        "permalink": { "description": "The thread's path, such as /r/steelers/comments/abc123/slug/.", "type": "string" },
+        "url": { "description": "The post's link (a link post's destination, a text post's thread).", "type": "string" },
+        "url_overridden_by_dest": { "description": "A link post's destination, preferred over 'url' when present.", "type": "string" },
+        "is_self": { "description": "True for a text post (FR-02 kind).", "type": "boolean" },
+        "selftext": { "description": "The text in Markdown; used only when 'selftext_html' is absent.", "type": "string" },
+        "selftext_html": {
+          "description": "The text as HTML-escaped HTML; decoded, then converted to plain text and cut to 4,000 characters (INV-02).",
+          "type": ["string", "null"]
+        },
+        "score": { "description": "FR-02 score.", "type": "integer" },
+        "num_comments": { "description": "FR-02 comment count.", "type": "integer", "minimum": 0 },
+        "created_utc": { "description": "Seconds since 1970-01-01 UTC.", "type": "number" },
+        "removed_by_category": {
+          "description": "Non-null for a removed post, which is left out as junk (SLICE-005).",
+          "type": ["string", "null"]
+        },
+        "preview": {
+          "description": "FR-02 preview picture: images[0].source.url, HTML-escaped by Reddit.",
+          "type": "object",
+          "properties": {
+            "images": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "object",
+                    "properties": { "url": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -45,8 +45,11 @@ def test_fr04_a_source_without_min_score_gets_none(tmp_path: Path) -> None:
     assert scores["plain-blog"] is None
 
 
-def test_fr04_a_reddit_source_is_still_skipped(tmp_path: Path) -> None:
-    """FR-04: a `kind: reddit` source with a `min_score` is still left to a later slice."""
+def test_fr04_a_reddit_source_keeps_its_min_score(tmp_path: Path) -> None:
+    """FR-04: a `kind: reddit` source keeps its `min_score`."""
     config = load_config(write_config(tmp_path, SOURCE_LIST))
 
-    assert [source.id for source in config.sources] == ["example-blog", "plain-blog"]
+    scores = {source.id: source.min_score for source in config.sources}
+
+    assert [source.id for source in config.sources] == ["example-blog", "plain-blog", "reddit-claudeai"]
+    assert scores["reddit-claudeai"] == 100

@@ -8,12 +8,13 @@ from typing import Any
 
 from feed_engine.build import build_feed
 from feed_engine.clean import clean_items
-from feed_engine.config import Config
+from feed_engine.config import Config, Source
 from feed_engine.fetch import Fetcher, FetchError
 from feed_engine.normalize import Item, SourceUnreadable, normalize_source
 from feed_engine.rank import rank_items
 from feed_engine.score import Judge, judge_items
 from feed_engine.selection import select_items
+from feed_engine.sources.reddit import RedditReader, parse_feed
 from feed_engine.state import State
 
 
@@ -30,19 +31,33 @@ class Judging:
     state: State
 
 
+def _read_source(source: Source, fetcher: Fetcher, reddit: RedditReader | None) -> list[Item]:
+    """Read one source: a Reddit source through `reddit` when there is one, else from its fetched feed."""
+    if source.kind != "reddit":
+        return normalize_source(source, fetcher.fetch(source))
+    if reddit is not None:
+        return reddit.posts(source)
+    return parse_feed(source, fetcher.fetch(source))
+
+
 def run_refresh(
-    config: Config, fetcher: Fetcher, now: datetime, judging: Judging | None = None
+    config: Config,
+    fetcher: Fetcher,
+    now: datetime,
+    judging: Judging | None = None,
+    reddit: RedditReader | None = None,
 ) -> dict[str, Any]:
     """Read each source once and return the feed dictionary.
 
     A source that cannot be fetched or read is listed as failing and never stops the run. With no
-    `judging`, every new item is left unjudged and the feed reports AI off.
+    `judging`, every new item is left unjudged and the feed reports AI off. Reddit sources are read
+    through `reddit`; without one they are read from the `fetcher`'s feed bytes.
     """
     items: list[Item] = []
     failing: list[tuple[str, str]] = []
     for source in config.sources:
         try:
-            items.extend(normalize_source(source, fetcher.fetch(source)))
+            items.extend(_read_source(source, fetcher, reddit))
         except (FetchError, SourceUnreadable) as error:
             failing.append((source.id, str(error)))
     cleaned = clean_items(

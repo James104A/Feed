@@ -159,6 +159,13 @@ class StandInAnthropic:
 
 
 @pytest.fixture(autouse=True)
+def no_reddit_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Remove the reader's Reddit keys from the environment, so no test can reach for them (INV-01)."""
+    monkeypatch.delenv("REDDIT_CLIENT_ID", raising=False)
+    monkeypatch.delenv("REDDIT_CLIENT_SECRET", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def judging_stand_in(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     """Keep every test away from the real judging service (INV-05, ADR-0004).
 
