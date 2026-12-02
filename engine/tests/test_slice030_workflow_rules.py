@@ -73,6 +73,61 @@ def test_fr06_a_fixed_action_with_its_tag_comment_is_not_reported() -> None:
     assert check_workflow("sample.yml", inline_workflow(f"astral-sh/setup-uv@{SHA} # v5")) == []
 
 
+def two_step_workflow(first_uses: str, second_uses: str) -> str:
+    """A one-job workflow with a step "First" using `first_uses` and a step "Second" using `second_uses`."""
+    return (
+        "name: sample\n"
+        "on: workflow_dispatch\n"
+        "jobs:\n"
+        "  only:\n"
+        "    runs-on: ubuntu-latest\n"
+        "    steps:\n"
+        "      - name: First\n"
+        f"        uses: {first_uses}\n"
+        "      - name: Second\n"
+        f"        uses: {second_uses}\n"
+    )
+
+
+def test_fr06_the_same_pinned_action_on_two_steps_is_caught_when_only_the_second_has_no_tag() -> None:
+    """FR-06, INV-01: a tag comment on the first step does not stand in for the second step's own line."""
+    reference = f"astral-sh/setup-uv@{SHA}"
+
+    messages = check_workflow("sample.yml", two_step_workflow(f"{reference} # v5", reference))
+
+    assert messages == [
+        f"sample.yml: step Second uses {reference} without a full commit identifier and its tag"
+    ]
+
+
+def test_fr06_the_same_pinned_action_on_two_steps_is_caught_when_only_the_first_has_no_tag() -> None:
+    """FR-06, INV-01: a tag comment on the second step does not stand in for the first step's own line."""
+    reference = f"astral-sh/setup-uv@{SHA}"
+
+    messages = check_workflow("sample.yml", two_step_workflow(reference, f"{reference} # v5"))
+
+    assert messages == [
+        f"sample.yml: step First uses {reference} without a full commit identifier and its tag"
+    ]
+
+
+def test_fr06_the_keepalive_checkout_without_its_tag_comment_is_caught_in_the_real_refresh_workflow() -> None:
+    """FR-06, INV-01: refresh.yml names actions/checkout three times; losing the tag on one of them fails."""
+    lines = (WORKFLOWS_DIR / "refresh.yml").read_text(encoding="utf-8").splitlines(keepends=True)
+    step = next(i for i, line in enumerate(lines) if "name: Check out the default branch" in line)
+    own_line = lines[step + 1]
+    assert own_line.rstrip().endswith(" # v4")
+    lines[step + 1] = own_line.rstrip().removesuffix("# v4").rstrip() + "\n"
+    reference = lines[step + 1].strip().removeprefix("uses:").strip()
+
+    messages = check_workflow("refresh.yml", "".join(lines))
+
+    assert messages == [
+        f"refresh.yml: step Check out the default branch uses {reference} "
+        "without a full commit identifier and its tag"
+    ]
+
+
 def test_fr06_unfixed_action_messages_come_before_shell_value_messages() -> None:
     """FR-06: with both problems in one file, unfixed-action messages come before shell-value ones."""
     text = (
