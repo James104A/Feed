@@ -14,6 +14,10 @@ rules for which jobs and steps run and how the run concludes, from the parsed YA
 The `if` grammar is `success()`, `always()`, `failure()`, `needs.<job>.outputs.<name> == 'true'` and
 `steps.<id>.outputs.<name> == 'true'`, joined by `&&`, optionally inside `${{ }}`. Anything else raises
 `ValueError`, so a test fails rather than guesses. A step is named by its `id`, else its `name`.
+
+It also holds the checks of SLICE-030: `workflow_files()` lists the workflow files, and
+`check_workflow(file_name, text)` reports an outside action not fixed to a full commit identifier with its
+tag comment, and a workflow value (`${{ }}`) inside a step's shell command.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
 _STATUS_FUNCTIONS = ("success()", "always()", "failure()")
 _OUTPUT_TEST = re.compile(r"^(needs|steps)\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_-]+) == 'true'$")
 _WRAPPED = re.compile(r"^\$\{\{(.*)\}\}$", re.DOTALL)
+_FIXED_ACTION = re.compile(r"^[^\s@/]+/[^\s@/]+(?:/[^\s@]+)?@[0-9a-f]{40}$")
 
 
 def load_workflow(name: str) -> dict[str, Any]:
@@ -58,6 +63,42 @@ def step_key(step: Mapping[str, Any]) -> str:
     if not isinstance(key, str):
         raise ValueError(f"step has neither an id nor a name: {dict(step)!r}")
     return key
+
+
+def workflow_files() -> list[Path]:
+    """Every `.yml` and `.yaml` file in `.github/workflows/`, sorted."""
+    return sorted(path for path in WORKFLOWS_DIR.iterdir() if path.suffix in (".yml", ".yaml"))
+
+
+def _is_fixed(action: str, text: str) -> bool:
+    """An action is fixed when it names a 40-hex commit and its `uses` line ends with a `# <tag>` comment."""
+    if not _FIXED_ACTION.match(action):
+        return False
+    return (
+        re.search(rf"^[ \t]*(?:-[ \t]+)?uses:[ \t]*{re.escape(action)}[ \t]+# \S", text, re.MULTILINE)
+        is not None
+    )
+
+
+def check_workflow(file_name: str, text: str) -> list[str]:
+    """What is wrong with one workflow file's text: unfixed outside actions first, then shell values."""
+    parsed = yaml.safe_load(text)
+    unfixed: list[str] = []
+    shell_values: list[str] = []
+    for job in parsed.get("jobs", {}).values():
+        for step in job.get("steps", []):
+            name = step_key(step)
+            action = step.get("uses")
+            if isinstance(action, str) and not action.startswith("./") and not _is_fixed(action, text):
+                unfixed.append(
+                    f"{file_name}: step {name} uses {action} without a full commit identifier and its tag"
+                )
+            run = step.get("run")
+            if isinstance(run, str) and "${{" in run:
+                shell_values.append(
+                    f"{file_name}: step {name} puts a workflow value inside its shell command"
+                )
+    return unfixed + shell_values
 
 
 @dataclass
