@@ -64,7 +64,7 @@ def test_ac01_a_daytime_scheduled_refresh_publishes_and_saves_memory(
     steps = steps_of(workflow, "refresh")
     order = list(steps)
     assert order.index("load-memory") < order.index("build-feed")
-    assert order.index("deploy") < order.index("save-memory")
+    assert order.index("build-page") < order.index("save-memory") < order.index("upload")
     assert "refresh-git.sh load-state" in steps["load-memory"]["run"]
     assert "refresh-git.sh save-state" in steps["save-memory"]["run"]
     build = steps["build-feed"]["run"]

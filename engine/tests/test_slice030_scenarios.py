@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from feed_engine.cli import main
+from git_sandbox import make_sandbox
 from refresh_workflow import check_workflow, load_workflow, simulate, workflow_files
 from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, secret_names, steps_of
 
@@ -153,3 +154,52 @@ def test_ac11_a_refresh_with_no_reddit_keys_stored_still_builds_the_feed(
     refresh_args = ["refresh", "--config", str(config), "--sample-feeds", str(samples)]
     assert main([*refresh_args, "--out", str(feed_file), "--now", now.isoformat()]) == 0
     assert main(["check-feed", "--feed", str(feed_file), "--schema", str(FEED_SCHEMA)]) == 0
+
+
+def test_ac03_a_daytime_refresh_saves_its_memory_before_it_publishes(
+    tmp_path: Path, rss: Callable[..., bytes]
+) -> None:
+    """AC-03, FR-03, INV-03, INV-04: at 09:00 EST the save sits between the page build and the upload."""
+    now = datetime(2026, 11, 24, 14, 0, tzinfo=UTC)
+    assert now.weekday() == 1
+    workflow = load_workflow("refresh.yml")
+
+    decision = due_decision("schedule", now.isoformat(), tmp_path / "github-output")
+    assert decision == "true"
+    result = simulate(workflow, event="schedule", job_outputs={"guard": {"due": decision}})
+    assert result.conclusion == "success"
+    for key in ("build-feed", "build-page", "save-memory", "upload", "deploy"):
+        assert result.jobs["refresh"].steps[key] == "success", key
+
+    steps = steps_of(workflow, "refresh")
+    order = list(steps)
+    assert (
+        order.index("build-page") < order.index("save-memory") < order.index("upload") < order.index("deploy")
+    )
+    assert "refresh-git.sh save-state" in steps["save-memory"]["run"]
+
+    # The same steps for real: the data branch holds only the state file and `main` gains no commit.
+    sandbox = make_sandbox(tmp_path)
+    work = sandbox.work
+    (work / "feeds.yaml").write_text(SOURCE_LIST, encoding="utf-8")
+    samples = work / "samples"
+    samples.mkdir()
+    entry = {
+        "title": "Blog one",
+        "link": "https://example.com/blog-one",
+        "published": now - timedelta(hours=3),
+        "description": "A teaser.",
+    }
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", [entry]))
+    feed_file = work / "site" / "data" / "feed.json"
+    main_before = sandbox.origin_rev("refs/heads/main")
+
+    assert sandbox.run_script("load-state").returncode == 0
+    refresh_args = ["refresh", "--config", str(work / "feeds.yaml"), "--sample-feeds", str(samples)]
+    assert main([*refresh_args, "--out", str(feed_file), "--now", now.isoformat()]) == 0
+    assert main(["check-feed", "--feed", str(feed_file), "--schema", str(FEED_SCHEMA)]) == 0
+    assert sandbox.run_script("save-state").returncode == 0
+
+    assert sandbox.origin_files("refs/heads/data") == ["state/items.json"]
+    assert sandbox.origin_rev("refs/heads/main") == main_before
+    assert sandbox.origin_commit_count("refs/heads/main") == 1
