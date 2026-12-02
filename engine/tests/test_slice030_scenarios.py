@@ -7,6 +7,7 @@ reaches the network: the commit identifiers are checked against the table below,
 
 from __future__ import annotations
 
+import ast
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -291,3 +292,91 @@ def test_ac09_a_failed_build_saves_nothing_and_publishes_nothing(tmp_path: Path,
     order = list(steps_of(workflow, "refresh"))
     assert order.index("save-memory") > order.index("build-feed")
     assert order.index("save-memory") > order.index("build-page")
+
+
+SLICE004_TESTS = {
+    "test_slice004_check_feed.py": [
+        "test_the_check_schema_is_a_valid_json_schema",
+        "test_a_valid_feed_exits_0_and_prints_one_summary",
+        "test_a_feed_without_generated_at_fails_the_build",
+        "test_a_feed_with_a_javascript_link_fails_the_build",
+        "test_every_problem_gets_its_own_stderr_line",
+        "test_a_missing_feed_file_checks_nothing",
+        "test_a_feed_file_that_is_not_json_checks_nothing",
+        "test_a_missing_schema_file_checks_nothing",
+    ],
+    "test_slice004_cron.py": [
+        "test_the_matcher_tells_the_window_hours_apart",
+        "test_every_slot_from_6am_to_11_30pm_eastern_is_scheduled_and_due",
+        "test_no_slot_from_midnight_to_6am_eastern_both_fires_and_is_due",
+    ],
+    "test_slice004_decision_matrix.py": ["test_the_refresh_run_follows_the_decision_matrix"],
+    "test_slice004_due.py": [
+        "test_is_due_follows_the_eastern_window",
+        "test_is_due_refuses_any_other_event",
+        "test_due_schema_is_a_valid_json_schema",
+        "test_due_command_prints_one_summary_and_writes_the_output_line",
+        "test_due_command_refuses_bad_arguments",
+    ],
+    "test_slice004_keepalive.py": [
+        "test_a_quiet_repository_gains_one_heartbeat_commit",
+        "test_a_repository_active_within_45_days_is_left_alone",
+        "test_keepalive_never_touches_the_data_branch",
+    ],
+    "test_slice004_scenarios.py": [
+        "test_ac01_a_daytime_scheduled_refresh_publishes_and_saves_memory",
+        "test_ac02_no_scheduled_refresh_runs_at_2am_eastern_in_summer_or_winter",
+        "test_ac03_a_refresh_started_by_hand_runs_at_once_at_1am",
+        "test_ac04_a_quiet_repository_gets_one_heartbeat_commit_from_the_keepalive_job",
+        "test_ac05_every_refresh_joins_one_queue_and_none_is_cancelled",
+        "test_ac06_a_feed_that_fails_the_check_leaves_the_last_deployment_in_place",
+        "test_ac07_changes_and_proposed_changes_are_checked_without_any_stored_key",
+    ],
+    "test_slice004_state_branch.py": [
+        "test_the_first_save_creates_the_data_branch_with_one_file",
+        "test_the_second_save_adds_one_commit_on_top_of_the_first",
+        "test_saving_never_touches_the_main_history",
+        "test_load_with_no_data_branch_does_nothing",
+        "test_load_after_a_save_restores_the_state_file_byte_for_byte",
+        "test_saving_with_no_state_file_fails_and_changes_no_ref",
+        "test_an_unknown_subcommand_fails_with_one_line_on_stderr",
+    ],
+}
+# The four checks the slice replaces, each in its new form.
+REPLACED_CHECKS = {
+    "test_slice004_scenarios.py": [
+        'assert steps["keepalive"]["env"]["DEFAULT_BRANCH"] == default_branch',
+        "assert '\"$DEFAULT_BRANCH\"' in command",
+        'assert sorted(secret_names("refresh.yml")) == '
+        '["ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"]',
+        'assert order.index("build-page") < order.index("save-memory") < order.index("upload")',
+    ],
+    "test_slice004_decision_matrix.py": [
+        'assert guard_step(workflow)["env"]["EVENT_NAME"] == "${{ github.event_name }}"',
+        "assert '\"$EVENT_NAME\"' in run",
+    ],
+}
+
+
+def test_inv04_every_other_slice004_workflow_check_still_holds() -> None:
+    """INV-04, AC-08: the SLICE-004 tests keep their names, none is skipped, four checks changed."""
+    here = Path(__file__).parent
+    for file_name, expected in SLICE004_TESTS.items():
+        module = ast.parse((here / file_name).read_text(encoding="utf-8"))
+        defined = [
+            node.name
+            for node in ast.walk(module)
+            if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
+        ]
+        assert sorted(defined) == sorted(expected), file_name
+        for node in ast.walk(module):
+            if isinstance(node, ast.FunctionDef):
+                marks = " ".join(ast.unparse(decorator) for decorator in node.decorator_list)
+                assert "skip" not in marks, (file_name, node.name)
+                assert "xfail" not in marks, (file_name, node.name)
+            if isinstance(node, ast.Assign):
+                assert [t for t in node.targets if getattr(t, "id", "") == "pytestmark"] == [], file_name
+
+        assertions = {ast.unparse(node) for node in ast.walk(module) if isinstance(node, ast.Assert)}
+        for source in REPLACED_CHECKS.get(file_name, []):
+            assert ast.unparse(ast.parse(source)) in assertions, (file_name, source)
