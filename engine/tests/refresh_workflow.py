@@ -37,6 +37,7 @@ _STATUS_FUNCTIONS = ("success()", "always()", "failure()")
 _OUTPUT_TEST = re.compile(r"^(needs|steps)\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_-]+) == 'true'$")
 _WRAPPED = re.compile(r"^\$\{\{(.*)\}\}$", re.DOTALL)
 _FIXED_ACTION = re.compile(r"^[^\s@/]+/[^\s@/]+(?:/[^\s@]+)?@[0-9a-f]{40}$")
+_USES_LINE = re.compile(r"^[ \t]*(?:-[ \t]+)?uses:[ \t]*(?P<reference>\S+)")
 
 
 def load_workflow(name: str) -> dict[str, Any]:
@@ -70,34 +71,49 @@ def workflow_files() -> list[Path]:
     return sorted(path for path in WORKFLOWS_DIR.iterdir() if path.suffix in (".yml", ".yaml"))
 
 
-def _is_fixed(action: str, text: str) -> bool:
-    """An action is fixed when it names a 40-hex commit and its `uses` line ends with a `# <tag>` comment."""
-    if not _FIXED_ACTION.match(action):
-        return False
-    return (
-        re.search(rf"^[ \t]*(?:-[ \t]+)?uses:[ \t]*{re.escape(action)}[ \t]+# \S", text, re.MULTILINE)
-        is not None
-    )
+def _steps(parsed: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [step for job in parsed.get("jobs", {}).values() for step in job.get("steps", [])]
+
+
+def uses_lines(text: str) -> list[tuple[dict[str, Any], str]]:
+    """Each step of the workflow text that has a `uses`, paired with its own `uses:` line, in file order.
+
+    The two are matched by position, so a pinned reference named by several steps is judged once per step.
+    A file whose `uses:` lines do not line up with its steps' `uses` values (a job-level `uses`, say)
+    raises `ValueError`, so a test fails rather than guesses.
+    """
+    steps = [step for step in _steps(yaml.safe_load(text)) if isinstance(step.get("uses"), str)]
+    lines = [line for line in text.splitlines() if _USES_LINE.match(line)]
+    if len(lines) != len(steps):
+        raise ValueError(f"{len(lines)} `uses:` lines do not match the {len(steps)} steps that use an action")
+    for step, line in zip(steps, lines, strict=True):
+        match = _USES_LINE.match(line)
+        if match is None or match.group("reference") != step["uses"]:
+            raise ValueError(f"{line.strip()!r} is not the `uses:` line of the step using {step['uses']!r}")
+    return list(zip(steps, lines, strict=True))
+
+
+def _is_fixed(action: str, line: str) -> bool:
+    """An action is fixed when it names a 40-hex commit and its own `uses` line has a `# <tag>` comment."""
+    return _FIXED_ACTION.match(action) is not None and re.search(r"[ \t]# \S", line) is not None
+
+
+def _label(step: Mapping[str, Any]) -> object:
+    return step.get("id") or step.get("name") or step.get("uses") or step.get("run")
 
 
 def check_workflow(file_name: str, text: str) -> list[str]:
     """What is wrong with one workflow file's text: unfixed outside actions first, then shell values."""
-    parsed = yaml.safe_load(text)
-    unfixed: list[str] = []
-    shell_values: list[str] = []
-    for job in parsed.get("jobs", {}).values():
-        for step in job.get("steps", []):
-            name = step.get("id") or step.get("name") or step.get("uses") or step.get("run")
-            action = step.get("uses")
-            if isinstance(action, str) and not action.startswith("./") and not _is_fixed(action, text):
-                unfixed.append(
-                    f"{file_name}: step {name} uses {action} without a full commit identifier and its tag"
-                )
-            run = step.get("run")
-            if isinstance(run, str) and "${{" in run:
-                shell_values.append(
-                    f"{file_name}: step {name} puts a workflow value inside its shell command"
-                )
+    unfixed = [
+        f"{file_name}: step {_label(step)} uses {step['uses']} without a full commit identifier and its tag"
+        for step, line in uses_lines(text)
+        if not step["uses"].startswith("./") and not _is_fixed(step["uses"], line)
+    ]
+    shell_values = [
+        f"{file_name}: step {_label(step)} puts a workflow value inside its shell command"
+        for step in _steps(yaml.safe_load(text))
+        if isinstance(step.get("run"), str) and "${{" in step["run"]
+    ]
     return unfixed + shell_values
 
 
