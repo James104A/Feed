@@ -47,15 +47,16 @@ def test_fr01_every_source_loads_with_id_url_topic_and_paywalled_flag(tmp_path: 
 
     assert [(s.id, s.url, s.topic, s.paywalled) for s in config.sources] == [
         ("example-blog", "https://example.com/feed.xml", "ai", False),
+        ("reddit-claudeai", "https://old.reddit.com/r/ClaudeAI/", "ai", False),
         ("example-sports", "https://sports.example.com/atom", "nfl", True),
     ]
 
 
-def test_fr01_reddit_sources_are_not_loaded(tmp_path: Path) -> None:
-    """FR-01: sources with `kind: reddit` are left to a later slice."""
+def test_fr01_reddit_sources_are_loaded(tmp_path: Path) -> None:
+    """FR-01: sources with `kind: reddit` load with their kind."""
     config = load_config(write_config(tmp_path, SOURCE_LIST))
 
-    assert "reddit-claudeai" not in [s.id for s in config.sources]
+    assert [s.kind for s in config.sources if s.id == "reddit-claudeai"] == ["reddit"]
 
 
 def test_fr01_topics_are_loaded_with_their_labels(tmp_path: Path) -> None:
@@ -89,16 +90,8 @@ def test_fr01_unreadable_yaml_raises_config_error_with_a_one_line_reason(tmp_pat
     "text",
     [
         "settings: { window_hours: 36, max_items: 60 }\ntopics: []\n",
-        (
-            "settings: { window_hours: 36, max_items: 60 }\n"
-            "topics:\n"
-            "  - id: ai\n"
-            "    label: AI\n"
-            "    sources:\n"
-            "      - { id: reddit-claudeai, kind: reddit, subreddit: ClaudeAI }\n"
-        ),
     ],
-    ids=["no-topics", "only-reddit-sources"],
+    ids=["no-topics"],
 )
 def test_fr01_a_list_with_no_sources_raises_config_error(tmp_path: Path, text: str) -> None:
     """FR-01: a source list that names no readable source is refused."""
