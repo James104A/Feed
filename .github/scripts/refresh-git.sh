@@ -18,9 +18,6 @@
 #       HEAD to now (REFRESH_NOW in Unix seconds when set, else the clock). At 45 or more, write one line
 #       (the UTC time) to .github/heartbeat, commit only that file and push HEAD to origin's
 #       <default-branch>; below 45 change nothing. Prints one line saying which happened.
-#
-# Both pushes use GIT_PUSH_TOKEN when it is set: the refresh job's checkout keeps no credentials, so its
-# saving step is given the job token through that setting. When it is not set they push as the checkout allows.
 set -euo pipefail
 
 STATE_FILE="state/items.json"
@@ -32,20 +29,6 @@ BOT_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
 die() {
   echo "refresh-git.sh: $*" >&2
   exit 1
-}
-
-# Pushes the refspec given to origin. When GIT_PUSH_TOKEN is set, the push carries it the way
-# actions/checkout does (a basic-auth header for github.com) through git's environment settings, so the
-# token is neither written to .git/config nor put on a command line. Without it the push is the plain one.
-push_to_origin() {
-  if [ -n "${GIT_PUSH_TOKEN:-}" ]; then
-    local header
-    header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GIT_PUSH_TOKEN}" | base64 | tr -d '\n')"
-    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="${header}" \
-      git push --quiet origin "$@"
-  else
-    git push --quiet origin "$@"
-  fi
 }
 
 # Succeeds when origin has a `data` branch, fails when it has none, and stops the script when origin
@@ -86,7 +69,7 @@ save_state() {
       GIT_COMMITTER_NAME="${BOT_NAME}" GIT_COMMITTER_EMAIL="${BOT_EMAIL}" \
       git commit-tree "${tree}" ${parent_args[@]+"${parent_args[@]}"} -m "Save the refresh working memory"
   )"
-  push_to_origin "${commit}:refs/heads/data"
+  git push --quiet origin "${commit}:refs/heads/data"
 }
 
 keepalive() {
@@ -106,7 +89,7 @@ keepalive() {
   GIT_AUTHOR_NAME="${BOT_NAME}" GIT_AUTHOR_EMAIL="${BOT_EMAIL}" \
     GIT_COMMITTER_NAME="${BOT_NAME}" GIT_COMMITTER_EMAIL="${BOT_EMAIL}" \
     git commit --quiet --only -m "Keep the refresh schedule switched on" -- "${HEARTBEAT_FILE}"
-  push_to_origin "HEAD:refs/heads/${branch}"
+  git push --quiet origin "HEAD:refs/heads/${branch}"
   echo "keepalive needed: ${quiet_days} quiet days"
 }
 
