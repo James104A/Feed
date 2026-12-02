@@ -168,7 +168,8 @@ def test_ac04_a_quiet_repository_gets_one_heartbeat_commit_from_the_keepalive_jo
     assert keepalive_job["permissions"]["contents"] == "write"
     command = steps["keepalive"]["run"]
     assert "refresh-git.sh keepalive" in command
-    assert default_branch in command
+    assert steps["keepalive"]["env"]["DEFAULT_BRANCH"] == default_branch
+    assert '"$DEFAULT_BRANCH"' in command
 
     # It is the only step of any job that pushes to the default branch.
     pushing = [

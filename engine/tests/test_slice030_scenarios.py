@@ -7,8 +7,10 @@ reaches the network: the commit identifiers are checked against the table below,
 
 from __future__ import annotations
 
-from refresh_workflow import check_workflow, load_workflow, workflow_files
-from test_slice004_scenarios import secret_names, steps_of
+from pathlib import Path
+
+from refresh_workflow import check_workflow, load_workflow, simulate, workflow_files
+from test_slice004_scenarios import due_decision, secret_names, steps_of
 
 # The commit each tag in use points to (read with git ls-remote on 2026-12-02, peeled for annotated tags).
 PINNED = {
@@ -55,3 +57,37 @@ def test_inv01_the_checks_workflow_reads_no_stored_key_and_still_runs_its_comman
     commands = [str(step.get("run", "")).strip() for job in ci["jobs"].values() for step in job["steps"]]
     for command in ("make lint", "make test", "make build"):
         assert command in commands, command
+
+
+def no_shell_value_messages(name: str, text: str) -> list[str]:
+    return [m for m in check_workflow(name, text) if "inside its shell command" in m]
+
+
+def test_ac02_workflow_values_reach_shell_commands_only_through_named_settings(tmp_path: Path) -> None:
+    """AC-02, FR-02, INV-02, INV-04: the guard and keepalive commands read their values from `env`."""
+    for path in workflow_files():
+        text = path.read_text(encoding="utf-8")
+        assert no_shell_value_messages(path.name, text) == [], path.name
+
+    workflow = load_workflow("refresh.yml")
+    guard = steps_of(workflow, "guard")["due"]
+    assert guard["env"] == {"EVENT_NAME": "${{ github.event_name }}"}
+    assert '--event "$EVENT_NAME"' in guard["run"]
+
+    keepalive = steps_of(workflow, "keepalive")
+    assert keepalive["keepalive"]["env"] == {
+        "DEFAULT_BRANCH": "${{ github.event.repository.default_branch }}"
+    }
+    assert 'refresh-git.sh keepalive "$DEFAULT_BRANCH"' in keepalive["keepalive"]["run"]
+    checkout = next(
+        step for step in keepalive.values() if str(step.get("uses", "")).startswith("actions/checkout")
+    )
+    assert checkout["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+
+    # The guard still lets a hand-started run through at 01:00 EST and holds a scheduled one at 02:00 EST.
+    assert due_decision("workflow_dispatch", "2026-11-24T06:00:00+00:00", tmp_path / "by-hand") == "true"
+    assert due_decision("schedule", "2026-11-24T07:00:00+00:00", tmp_path / "scheduled") == "false"
+
+    # A run the guard lets through still runs the keepalive job.
+    result = simulate(workflow, event="schedule", job_outputs={"guard": {"due": "true"}})
+    assert result.jobs["keepalive"].status == "success"
