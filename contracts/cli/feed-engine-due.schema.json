@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feed.local/contracts/cli/feed-engine-due.schema.json",
+  "title": "feed-engine due: command-line contract",
+  "description": "The guard the refresh workflow runs first to decide whether this run refreshes (SLICE-004: FR-01, FR-02, INV-01, R1 to R5). A scheduled run is due only between 06:00 and 24:00 America/New_York, through daylight saving changes; a run the reader starts by hand is always due. This schema describes the summary object printed on stdout as one JSON line; 'x-arguments', 'x-bounds' and 'x-exit-codes' document the invocation. Change additively only.",
+  "x-command": "feed-engine due --event EVENT [--now ISO-8601] [--github-output PATH]",
+  "x-arguments": {
+    "--event": {
+      "description": "What started the run, as the code-hosting service names it: 'schedule' (the timetable, FR-01) or 'workflow_dispatch' (the reader, by hand, FR-02). Any other value is refused with exit code 2.",
+      "enum": ["schedule", "workflow_dispatch"],
+      "default": null
+    },
+    "--now": {
+      "description": "The run time, as an ISO 8601 date-time with an offset. Defaults to the current time. It is converted to America/New_York to apply the 06:00 to 24:00 window (INV-01).",
+      "default": "the current time"
+    },
+    "--github-output": {
+      "description": "When given, exactly the line 'due=true' or 'due=false' is appended to this file, so the workflow can read the decision as a step output. stdout is unchanged.",
+      "default": null
+    }
+  },
+  "x-bounds": {
+    "active_window": "06:00 inclusive to 24:00 exclusive, America/New_York local time, so the last scheduled start of the day is 23:30 (INV-01, FR-01, accepted default)"
+  },
+  "x-exit-codes": {
+    "0": "The decision was made, whether or not the run is due. A run that is not due prints its summary and nothing else, and nothing on stderr: no message is shown (R1).",
+    "2": "No decision: an unknown --event, or a --now that is not an ISO 8601 date-time with an offset. A one-line reason is printed on stderr, nothing on stdout, and nothing is appended to --github-output."
+  },
+  "type": "object",
+  "required": ["due", "event", "eastern_time"],
+  "additionalProperties": false,
+  "properties": {
+    "due": {
+      "description": "True when this run refreshes: always for 'workflow_dispatch' (FR-02, R3, R5); for 'schedule' only when eastern_time is from 06:00 up to midnight (FR-01, R2, R4). False for 'schedule' from midnight up to 06:00 (INV-01, R1).",
+      "type": "boolean"
+    },
+    "event": {
+      "description": "The --event that was given (FR-01, FR-02).",
+      "type": "string",
+      "enum": ["schedule", "workflow_dispatch"]
+    },
+    "eastern_time": {
+      "description": "The run time in America/New_York with its offset (-05:00 in winter, -04:00 in summer), so a reader of the run log can see which side of the window it fell on (INV-01).",
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
