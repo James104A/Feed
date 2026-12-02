@@ -267,3 +267,27 @@ def test_ac05_a_failed_publish_keeps_the_saved_memory(tmp_path: Path, failing: s
         command = str(step.get("run", ""))
         assert "save-state" not in command, key
         assert "git push" not in command, key
+
+
+@pytest.mark.parametrize("failing", ["build-feed", "build-page"])
+def test_ac09_a_failed_build_saves_nothing_and_publishes_nothing(tmp_path: Path, failing: str) -> None:
+    """AC-09, INV-03: a failed build skips the save, the upload and the publish, and fails the run."""
+    workflow = load_workflow("refresh.yml")
+    now = datetime(2026, 11, 24, 14, 30, tzinfo=UTC)
+
+    decision = due_decision("schedule", now.isoformat(), tmp_path / "github-output")
+    run = simulate(
+        workflow,
+        event="schedule",
+        job_outputs={"guard": {"due": decision}},
+        failing_steps=[failing],
+    )
+    steps = run.jobs["refresh"].steps
+    assert steps[failing] == "failure"
+    for later in ("save-memory", "upload", "deploy"):
+        assert steps[later] == "skipped", later
+    assert run.conclusion == "failure"
+
+    order = list(steps_of(workflow, "refresh"))
+    assert order.index("save-memory") > order.index("build-feed")
+    assert order.index("save-memory") > order.index("build-page")
