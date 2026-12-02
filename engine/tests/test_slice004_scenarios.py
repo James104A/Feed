@@ -319,7 +319,11 @@ def test_ac07_changes_and_proposed_changes_are_checked_without_any_stored_key() 
     # `refresh` is triggered only by the schedule and by hand, and its one secret goes to `build-feed` alone.
     refresh = load_workflow("refresh.yml")
     assert set(triggers(refresh)) == {"schedule", "workflow_dispatch"}
-    assert secret_names("refresh.yml") == ["ANTHROPIC_API_KEY"]
+    assert sorted(secret_names("refresh.yml")) == [
+        "ANTHROPIC_API_KEY",
+        "REDDIT_CLIENT_ID",
+        "REDDIT_CLIENT_SECRET",
+    ]
     holders = [
         (job_name, key)
         for job_name, job in refresh["jobs"].items()

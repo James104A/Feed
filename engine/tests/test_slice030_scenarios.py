@@ -91,3 +91,25 @@ def test_ac02_workflow_values_reach_shell_commands_only_through_named_settings(t
     # A run the guard lets through still runs the keepalive job.
     result = simulate(workflow, event="schedule", job_outputs={"guard": {"due": "true"}})
     assert result.jobs["keepalive"].status == "success"
+
+
+SIGN_IN_KEYS = ("ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET")
+
+
+def test_ac10_only_the_feed_building_step_receives_the_scoring_and_reddit_keys() -> None:
+    """AC-10, FR-08, INV-05, INV-04: the three keys are in `build-feed`'s `env` and nowhere else."""
+    build_feed = steps_of(load_workflow("refresh.yml"), "refresh")["build-feed"]
+    assert build_feed["env"] == {key: "${{ secrets." + key + " }}" for key in SIGN_IN_KEYS}
+
+    holders = []
+    for path in workflow_files():
+        workflow = load_workflow(path.name)
+        assert not any(key in str(workflow.get("env", {})) for key in SIGN_IN_KEYS), path.name
+        for job_name, job in workflow["jobs"].items():
+            assert not any(key in str(job.get("env", {})) for key in SIGN_IN_KEYS), (path.name, job_name)
+            for step in job["steps"]:
+                if any(key in str(step.get("env", {})) for key in SIGN_IN_KEYS):
+                    holders.append((path.name, job_name, step["id"]))
+    assert holders == [("refresh.yml", "refresh", "build-feed")]
+
+    assert not set(secret_names("ci.yml")) & set(SIGN_IN_KEYS)
