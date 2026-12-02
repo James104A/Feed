@@ -1,0 +1,22 @@
+{
+  "dependencies": [],
+  "epic": {
+    "epic_id": "EPIC-003",
+    "title": "It feels like an app, not a web page"
+  },
+  "revision": 1,
+  "schema_version": 1,
+  "slice_id": "SLICE-028",
+  "small": {
+    "change": "adjustment",
+    "kind": "small",
+    "shipped_rule": null,
+    "widened": {
+      "at": "2026-12-02T01:37:58Z",
+      "rule": "changed-rules"
+    }
+  },
+  "spec_sha256": "3a03f98ca5c5cd69ca4dc0049280a97bf62d70a4f1dd0967670cd2b98bec6bae",
+  "title": "Return to my place only if I am back soon",
+  "why_sha256": "edf323236da35183bb3ba5d5f292f440bc49396e6c7dc485cfde58b536a52e28"
+}
