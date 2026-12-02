@@ -31,7 +31,9 @@ jobs:
           python-version: "3.12"
       - name: Decide whether to refresh
         id: due
-        run: uv run --frozen --project engine feed-engine due --event "${{ github.event_name }}" --github-output "$GITHUB_OUTPUT"
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: uv run --frozen --project engine feed-engine due --event "$EVENT_NAME" --github-output "$GITHUB_OUTPUT"
 
   refresh:
     needs: guard
@@ -96,4 +98,6 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
       - name: Keep the schedule switched on
         id: keepalive
-        run: bash .github/scripts/refresh-git.sh keepalive "${{ github.event.repository.default_branch }}"
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: bash .github/scripts/refresh-git.sh keepalive "$DEFAULT_BRANCH"
