@@ -87,7 +87,7 @@ def check_workflow(file_name: str, text: str) -> list[str]:
     shell_values: list[str] = []
     for job in parsed.get("jobs", {}).values():
         for step in job.get("steps", []):
-            name = step_key(step)
+            name = step.get("id") or step.get("name") or step.get("uses") or step.get("run")
             action = step.get("uses")
             if isinstance(action, str) and not action.startswith("./") and not _is_fixed(action, text):
                 unfixed.append(
