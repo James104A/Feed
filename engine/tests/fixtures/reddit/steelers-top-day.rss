@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <category term="steelers" label="r/steelers"/>
+  <updated>2026-11-24T11:00:00+00:00</updated>
+  <icon>https://www.redditstatic.com/icon.png/</icon>
+  <id>/r/steelers/top/.rss?t=day</id>
+  <link rel="self" href="https://www.reddit.com/r/steelers/top/.rss?t=day" type="application/atom+xml"/>
+  <link rel="alternate" href="https://www.reddit.com/r/steelers/top/?t=day" type="text/html"/>
+  <title>top scoring links : steelers</title>
+  <entry>
+    <author><name>/u/film_fan</name><uri>https://www.reddit.com/user/film_fan</uri></author>
+    <category term="steelers" label="r/steelers"/>
+    <content type="html">&lt;table&gt; &lt;tr&gt;&lt;td&gt; &lt;a href="https://www.reddit.com/r/steelers/comments/t1/film_room_how_the_line_held_up/"&gt; &lt;img src="https://external-preview.redd.it/film.jpg?width=640&amp;amp;s=abc" alt="Film room: how the line held up in the fourth quarter" title="Film room: how the line held up in the fourth quarter" /&gt; &lt;/a&gt; &lt;/td&gt;&lt;td&gt; &amp;#32; submitted by &amp;#32; &lt;a href="https://www.reddit.com/user/film_fan"&gt; /u/film_fan &lt;/a&gt; &lt;br/&gt; &lt;span&gt;&lt;a href="https://steelersdepot.com/2026/11/film-room-line/"&gt;[link]&lt;/a&gt;&lt;/span&gt; &amp;#32; &lt;span&gt;&lt;a href="https://www.reddit.com/r/steelers/comments/t1/film_room_how_the_line_held_up/"&gt;[comments]&lt;/a&gt;&lt;/span&gt; &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</content>
+    <id>t3_t1</id>
+    <media:thumbnail url="https://external-preview.redd.it/film.jpg?width=640&amp;s=abc"/>
+    <link href="https://www.reddit.com/r/steelers/comments/t1/film_room_how_the_line_held_up/"/>
+    <updated>2026-11-24T09:00:00+00:00</updated>
+    <published>2026-11-24T09:00:00+00:00</published>
+    <title>Film room: how the line held up in the fourth quarter</title>
+  </entry>
+  <entry>
+    <author><name>/u/tape_watcher</name><uri>https://www.reddit.com/user/tape_watcher</uri></author>
+    <category term="steelers" label="r/steelers"/>
+    <content type="html">&lt;!-- SC_OFF --&gt;&lt;div class="md"&gt;&lt;p&gt;Watching the tape again this week, the thing that stands out is how often the line held its ground on early downs.&lt;/p&gt;
+
+&lt;p&gt;On defense the story is similar, because the front seven kept the edges sealed.&lt;/p&gt;
+&lt;/div&gt;&lt;!-- SC_ON --&gt; &amp;#32; submitted by &amp;#32; &lt;a href="https://www.reddit.com/user/tape_watcher"&gt; /u/tape_watcher &lt;/a&gt; &lt;br/&gt; &lt;span&gt;&lt;a href="https://www.reddit.com/r/steelers/comments/t2/weekly_thoughts/"&gt;[link]&lt;/a&gt;&lt;/span&gt; &amp;#32; &lt;span&gt;&lt;a href="https://www.reddit.com/r/steelers/comments/t2/weekly_thoughts/"&gt;[comments]&lt;/a&gt;&lt;/span&gt;</content>
+    <id>t3_t2</id>
+    <link href="https://www.reddit.com/r/steelers/comments/t2/weekly_thoughts/"/>
+    <updated>2026-11-24T07:30:00+00:00</updated>
+    <published>2026-11-24T07:30:00+00:00</published>
+    <title>Weekly thoughts: what did you notice on Sunday?</title>
+  </entry>
+</feed>
