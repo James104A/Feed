@@ -1,0 +1,57 @@
+"""Scenarios of SLICE-030: the refresh is safe to run in public, replayed without GitHub.
+
+The workflow files are parsed and checked by `refresh_workflow` (`check_workflow`, `simulate`); the guard
+and feed-check decisions come from the real engine commands with an injected time (ADR-0004). Nothing here
+reaches the network: the commit identifiers are checked against the table below, not against GitHub.
+"""
+
+from __future__ import annotations
+
+from refresh_workflow import check_workflow, load_workflow, workflow_files
+from test_slice004_scenarios import secret_names, steps_of
+
+# The commit each tag in use points to (read with git ls-remote on 2026-12-02, peeled for annotated tags).
+PINNED = {
+    "actions/checkout": ("v4", "11d5960a326750d5838078e36cf38b85af677262"),
+    "astral-sh/setup-uv": ("v5", "d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86"),
+    "actions/setup-python": ("v5", "a26af69be951a213d495a4c3e4e4022e16d87065"),
+    "actions/setup-node": ("v4", "49933ea5288caeca8642d1e84afbd3f7d6820020"),
+    "actions/upload-pages-artifact": ("v3", "56afc609e74202658d3ffba0e8f6dda462b719fa"),
+    "actions/deploy-pages": ("v4", "d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e"),
+    "gitleaks/gitleaks-action": ("v2", "ff98106e4c7b2bc287b24eaf42907196329070c7"),
+}
+
+
+def test_ac01_every_outside_action_is_fixed_to_the_commit_listed_for_its_tag() -> None:
+    """AC-01, FR-01, INV-01: each `uses` names `<action>@<commit>` with a `# <tag>` comment, in every file."""
+    used: set[str] = set()
+    for path in workflow_files():
+        text = path.read_text(encoding="utf-8")
+        lines = text.splitlines()
+        workflow = load_workflow(path.name)
+        for job in workflow["jobs"].values():
+            for step in job["steps"]:
+                reference = step.get("uses")
+                if reference is None:
+                    continue
+                action, _, commit = reference.partition("@")
+                assert action in PINNED, (path.name, reference)
+                tag, expected = PINNED[action]
+                assert commit == expected, (path.name, reference)
+                line = next(line for line in lines if f"uses: {reference}" in line)
+                assert line.rstrip().endswith(f"# {tag}"), (path.name, line)
+                used.add(action)
+        assert not [m for m in check_workflow(path.name, text) if "without a full commit" in m], path.name
+    assert used == set(PINNED)
+
+    refresh = steps_of(load_workflow("refresh.yml"), "refresh")
+    assert refresh["Set up uv"]["uses"] == "astral-sh/setup-uv@" + PINNED["astral-sh/setup-uv"][1]
+
+
+def test_inv01_the_checks_workflow_reads_no_stored_key_and_still_runs_its_commands() -> None:
+    """INV-01, AC-01: after the change `ci.yml` reads only GITHUB_TOKEN and runs lint, tests and the build."""
+    assert set(secret_names("ci.yml")) <= {"GITHUB_TOKEN"}
+    ci = load_workflow("ci.yml")
+    commands = [str(step.get("run", "")).strip() for job in ci["jobs"].values() for step in job["steps"]]
+    for command in ("make lint", "make test", "make build"):
+        assert command in commands, command
