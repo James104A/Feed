@@ -203,3 +203,36 @@ def test_ac03_a_daytime_refresh_saves_its_memory_before_it_publishes(
     assert sandbox.origin_files("refs/heads/data") == ["state/items.json"]
     assert sandbox.origin_rev("refs/heads/main") == main_before
     assert sandbox.origin_commit_count("refs/heads/main") == 1
+
+
+def test_ac04_a_failed_save_publishes_nothing(tmp_path: Path) -> None:
+    """AC-04, FR-04, INV-03: with no state file the real save fails and the run publishes nothing."""
+    workflow = load_workflow("refresh.yml")
+    first = datetime(2026, 11, 24, 14, 0, tzinfo=UTC)
+    second = first + timedelta(minutes=30)
+
+    # The real save step fails when the engine left no working memory behind.
+    sandbox = make_sandbox(tmp_path)
+    assert not (sandbox.work / "state" / "items.json").exists()
+    assert sandbox.run_script("save-state").returncode != 0
+
+    # 09:00 EST: nothing fails, so the run deploys.
+    first_decision = due_decision("schedule", first.isoformat(), tmp_path / "output-first")
+    first_run = simulate(workflow, event="schedule", job_outputs={"guard": {"due": first_decision}})
+    assert first_run.jobs["refresh"].steps["deploy"] == "success"
+
+    # 09:30 EST: the save fails, so the job stops before anything is uploaded or published.
+    second_decision = due_decision("schedule", second.isoformat(), tmp_path / "output-second")
+    second_run = simulate(
+        workflow,
+        event="schedule",
+        job_outputs={"guard": {"due": second_decision}},
+        failing_steps=["save-memory"],
+    )
+    refresh = second_run.jobs["refresh"]
+    assert refresh.steps["save-memory"] == "failure"
+    assert refresh.steps["upload"] == "skipped"
+    assert refresh.steps["deploy"] == "skipped"
+    assert second_run.conclusion == "failure"
+    deployed = [run for run in (first_run, second_run) if run.jobs["refresh"].steps["deploy"] == "success"]
+    assert deployed == [first_run]
