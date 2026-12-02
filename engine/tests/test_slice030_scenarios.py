@@ -236,3 +236,34 @@ def test_ac04_a_failed_save_publishes_nothing(tmp_path: Path) -> None:
     assert second_run.conclusion == "failure"
     deployed = [run for run in (first_run, second_run) if run.jobs["refresh"].steps["deploy"] == "success"]
     assert deployed == [first_run]
+
+
+@pytest.mark.parametrize("failing", ["deploy", "upload"])
+def test_ac05_a_failed_publish_keeps_the_saved_memory(tmp_path: Path, failing: str) -> None:
+    """AC-05, FR-05: when the upload or the publish fails, the memory is already saved."""
+    workflow = load_workflow("refresh.yml")
+    now = datetime(2026, 11, 24, 14, 30, tzinfo=UTC)
+
+    decision = due_decision("schedule", now.isoformat(), tmp_path / "github-output")
+    run = simulate(
+        workflow,
+        event="schedule",
+        job_outputs={"guard": {"due": decision}},
+        failing_steps=[failing],
+    )
+    steps = run.jobs["refresh"].steps
+    assert steps["save-memory"] == "success"
+    assert steps["deploy"] != "success"
+    assert run.conclusion == "failure"
+
+    # No step after the save runs on a failure or touches the data branch.
+    job_steps = steps_of(workflow, "refresh")
+    order = list(job_steps)
+    for key in order[order.index("save-memory") + 1 :]:
+        step = job_steps[key]
+        condition = str(step.get("if", ""))
+        assert "always()" not in condition, key
+        assert "failure()" not in condition, key
+        command = str(step.get("run", ""))
+        assert "save-state" not in command, key
+        assert "git push" not in command, key
