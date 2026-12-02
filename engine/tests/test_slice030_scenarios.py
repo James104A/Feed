@@ -16,7 +16,7 @@ import pytest
 
 from feed_engine.cli import main
 from git_sandbox import make_sandbox
-from refresh_workflow import check_workflow, load_workflow, simulate, workflow_files
+from refresh_workflow import check_workflow, load_workflow, simulate, uses_lines, workflow_files
 from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, secret_names, steps_of
 
 # The commit each tag in use points to (read with git ls-remote on 2026-12-02, peeled for annotated tags).
@@ -36,20 +36,14 @@ def test_ac01_every_outside_action_is_fixed_to_the_commit_listed_for_its_tag() -
     used: set[str] = set()
     for path in workflow_files():
         text = path.read_text(encoding="utf-8")
-        lines = text.splitlines()
-        workflow = load_workflow(path.name)
-        for job in workflow["jobs"].values():
-            for step in job["steps"]:
-                reference = step.get("uses")
-                if reference is None:
-                    continue
-                action, _, commit = reference.partition("@")
-                assert action in PINNED, (path.name, reference)
-                tag, expected = PINNED[action]
-                assert commit == expected, (path.name, reference)
-                line = next(line for line in lines if f"uses: {reference}" in line)
-                assert line.rstrip().endswith(f"# {tag}"), (path.name, line)
-                used.add(action)
+        for step, line in uses_lines(text):
+            reference = step["uses"]
+            action, _, commit = reference.partition("@")
+            assert action in PINNED, (path.name, reference)
+            tag, expected = PINNED[action]
+            assert commit == expected, (path.name, reference)
+            assert line.rstrip().endswith(f"# {tag}"), (path.name, line)
+            used.add(action)
         assert not [m for m in check_workflow(path.name, text) if "without a full commit" in m], path.name
     assert used == set(PINNED)
 
