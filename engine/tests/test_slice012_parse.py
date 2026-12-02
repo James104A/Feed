@@ -13,10 +13,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from feed_engine.sources.reddit import parse_feed, parse_listing
 
 from feed_engine.config import Source
 from feed_engine.normalize import Item, SourceUnreadable
+from feed_engine.sources.reddit import parse_feed, parse_listing
 from feed_engine.text import to_plain_text
 
 FIXTURES = Path(__file__).parent / "fixtures" / "reddit"
