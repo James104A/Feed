@@ -64,6 +64,8 @@ jobs:
         id: build-feed
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
         run: |
           uv run --frozen --project engine feed-engine refresh --config feeds.yaml --out site/data/feed.json
           uv run --frozen --project engine feed-engine check-feed --feed site/data/feed.json --schema contracts/feed.schema.json
