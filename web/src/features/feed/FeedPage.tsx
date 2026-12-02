@@ -229,7 +229,7 @@ export function FeedPage({
   if (feed.items.length === 0) {
     return (
       <>
-        <StatusLine feed={feed} />
+        <StatusLine feed={feed} now={now} />
         {savedNote}
         <div className="text-muted-foreground mt-4">
           <p>Nothing new worth your time right now</p>
@@ -275,7 +275,7 @@ export function FeedPage({
 
   return (
     <>
-      <StatusLine feed={feed} />
+      <StatusLine feed={feed} now={now} />
       {savedNote}
       <div className="mt-4">
         <TopicChips chips={chips} chosen={chosen} onChoose={choose} />
