@@ -39,6 +39,11 @@ _WRAPPED = re.compile(r"^\$\{\{(.*)\}\}$", re.DOTALL)
 _FIXED_ACTION = re.compile(r"^[^\s@/]+/[^\s@/]+(?:/[^\s@]+)?@[0-9a-f]{40}$")
 _USES_LINE = re.compile(r"^[ \t]*(?:-[ \t]+)?uses:[ \t]*(?P<reference>\S+)")
 
+# Test scaffolding shared by the SLICE-030 tests: the reference of the "Set up uv" step with its tag comment,
+# and a keepalive command that puts a workflow value inside the shell command.
+UV_REFERENCE = re.compile(r"astral-sh/setup-uv@\S+(?:[ \t]+#[^\n]*)?")
+SHELL_VALUE = 'bash .github/scripts/refresh-git.sh keepalive "${{ github.event.repository.default_branch }}"'
+
 
 def load_workflow(name: str) -> dict[str, Any]:
     """Parse `.github/workflows/<name>`; a missing or malformed file raises."""
@@ -96,6 +101,12 @@ def uses_lines(text: str) -> list[tuple[dict[str, Any], str]]:
 def _is_fixed(action: str, line: str) -> bool:
     """An action is fixed when it names a 40-hex commit and its own `uses` line has a `# <tag>` comment."""
     return _FIXED_ACTION.match(action) is not None and re.search(r"[ \t]# \S", line) is not None
+
+
+def keepalive_run(text: str) -> str:
+    """The `run` value of the step `keepalive` in the keepalive job, read from the parsed workflow."""
+    steps = yaml.safe_load(text)["jobs"]["keepalive"]["steps"]
+    return next(step["run"] for step in steps if step.get("id") == "keepalive")
 
 
 def _label(step: Mapping[str, Any]) -> object:

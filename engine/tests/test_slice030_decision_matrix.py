@@ -10,9 +10,17 @@ from __future__ import annotations
 
 import pytest
 
-from refresh_workflow import WORKFLOWS_DIR, check_workflow, load_workflow, simulate, workflow_files
+from refresh_workflow import (
+    SHELL_VALUE,
+    UV_REFERENCE,
+    WORKFLOWS_DIR,
+    check_workflow,
+    keepalive_run,
+    load_workflow,
+    simulate,
+    workflow_files,
+)
 from test_slice004_scenarios import steps_of
-from test_slice030_workflow_rules import SHELL_VALUE, UV_REFERENCE, keepalive_run
 
 UNFIXED = (
     "refresh.yml: step Set up uv uses astral-sh/setup-uv@v5 without a full commit identifier and its tag"

@@ -2,14 +2,9 @@
 
 from __future__ import annotations
 
-import re
-
-import yaml
-
-from refresh_workflow import WORKFLOWS_DIR, check_workflow
+from refresh_workflow import SHELL_VALUE, UV_REFERENCE, WORKFLOWS_DIR, check_workflow, keepalive_run
 
 SHA = "d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86"
-UV_REFERENCE = re.compile(r"astral-sh/setup-uv@\S+(?:[ \t]+#[^\n]*)?")
 
 
 def inline_workflow(uses: str, *, run: str = "echo hello") -> str:
@@ -149,15 +144,6 @@ def test_fr06_unfixed_action_messages_come_before_shell_value_messages() -> None
 
     kinds = ["unfixed" if "without a full commit identifier" in message else "shell" for message in messages]
     assert kinds == ["unfixed", "unfixed", "shell"]
-
-
-SHELL_VALUE = 'bash .github/scripts/refresh-git.sh keepalive "${{ github.event.repository.default_branch }}"'
-
-
-def keepalive_run(text: str) -> str:
-    """The `run` value of the step `keepalive` in the keepalive job, read from the parsed workflow."""
-    steps = yaml.safe_load(text)["jobs"]["keepalive"]["steps"]
-    return next(step["run"] for step in steps if step.get("id") == "keepalive")
 
 
 def test_ac07_fr07_a_workflow_value_in_the_keepalive_command_is_caught() -> None:
