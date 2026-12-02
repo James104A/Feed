@@ -26,6 +26,7 @@ class Source(_Frozen):
     min_score: int | None = None
     prior: float = 0.0
     kind: str = "feed"
+    subreddit: str | None = None
 
 
 class Topic(_Frozen):
@@ -63,6 +64,7 @@ class _RawSource(_Frozen):
     paywalled: bool = False
     min_score: int | None = None
     prior: float = 0.0
+    subreddit: str | None = None
 
 
 class _RawTopic(_Frozen):
@@ -120,19 +122,23 @@ def load_config(path: Path) -> Config:
     sources: list[Source] = []
     for topic in raw.topics:
         for source in topic.sources:
-            if source.kind == "reddit":
+            if source.kind == "reddit" and not source.subreddit:
                 continue
-            if source.url is None:
+            url = source.url
+            if source.kind == "reddit":
+                url = f"https://old.reddit.com/r/{source.subreddit}/"
+            if url is None:
                 raise ConfigError(f"Source {source.id} in the source list {path} has no url")
             sources.append(
                 Source(
                     id=source.id,
-                    url=source.url,
+                    url=url,
                     topic=topic.id,
                     paywalled=source.paywalled,
                     min_score=source.min_score,
                     prior=source.prior,
                     kind=source.kind or "feed",
+                    subreddit=source.subreddit,
                 )
             )
     if not sources:

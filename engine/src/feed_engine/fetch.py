@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Protocol
 
@@ -44,6 +45,47 @@ class SampleFeedFetcher:
         return data
 
 
+def read_url(
+    client: httpx.Client,
+    method: str,
+    url: str,
+    *,
+    headers: Mapping[str, str] | None = None,
+    data: Mapping[str, str] | None = None,
+) -> bytes:
+    """Return the body of `url` with a 15-second timeout and a 5 MB cap, following redirects.
+
+    Every failure is a `FetchError` with a one-line reason: a status other than 200, a time-out, a failed
+    connection, an answer over the cap or any other HTTP error.
+    """
+    try:
+        with client.stream(
+            method,
+            url,
+            headers={"User-Agent": USER_AGENT, **(headers or {})},
+            data=data,
+            timeout=TIMEOUT_SECONDS,
+            follow_redirects=True,
+        ) as response:
+            if response.status_code != 200:
+                raise FetchError(f"The source answered with HTTP status {response.status_code}")
+            declared = response.headers.get("content-length", "")
+            if declared.isdigit() and int(declared) > MAX_SOURCE_BYTES:
+                raise FetchError(TOO_LARGE)
+            body = bytearray()
+            for chunk in response.iter_bytes(chunk_size=CHUNK_BYTES):
+                body.extend(chunk)
+                if len(body) > MAX_SOURCE_BYTES:
+                    raise FetchError(TOO_LARGE)
+            return bytes(body)
+    except httpx.TimeoutException as error:
+        raise FetchError(f"The source timed out after {TIMEOUT_SECONDS:.0f} seconds") from error
+    except httpx.ConnectError as error:
+        raise FetchError("Could not connect to the source") from error
+    except httpx.HTTPError as error:
+        raise FetchError(f"The source could not be fetched ({type(error).__name__})") from error
+
+
 class HttpFetcher:
     """Fetches a source's url with a 15-second timeout, following redirects."""
 
@@ -51,28 +93,4 @@ class HttpFetcher:
         self._client = client if client is not None else httpx.Client()
 
     def fetch(self, source: Source) -> bytes:
-        try:
-            with self._client.stream(
-                "GET",
-                source.url,
-                headers={"User-Agent": USER_AGENT},
-                timeout=TIMEOUT_SECONDS,
-                follow_redirects=True,
-            ) as response:
-                if response.status_code != 200:
-                    raise FetchError(f"The source answered with HTTP status {response.status_code}")
-                declared = response.headers.get("content-length", "")
-                if declared.isdigit() and int(declared) > MAX_SOURCE_BYTES:
-                    raise FetchError(TOO_LARGE)
-                body = bytearray()
-                for chunk in response.iter_bytes(chunk_size=CHUNK_BYTES):
-                    body.extend(chunk)
-                    if len(body) > MAX_SOURCE_BYTES:
-                        raise FetchError(TOO_LARGE)
-                return bytes(body)
-        except httpx.TimeoutException as error:
-            raise FetchError(f"The source timed out after {TIMEOUT_SECONDS:.0f} seconds") from error
-        except httpx.ConnectError as error:
-            raise FetchError("Could not connect to the source") from error
-        except httpx.HTTPError as error:
-            raise FetchError(f"The source could not be fetched ({type(error).__name__})") from error
+        return read_url(self._client, "GET", source.url)

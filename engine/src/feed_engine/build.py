@@ -65,9 +65,12 @@ def build_feed(
                 "published_at": item.published_at.isoformat(),
                 "summary": item.summary,
                 "paywalled": paywalled[item.source_id],
-                "kind": "link",
+                "kind": item.kind,
                 "also_covered_by": list(item.also_covered_by),
                 "engagement": _engagement(item),
+                **({"body": item.body} if item.body is not None else {}),
+                **({"image": item.image} if item.image is not None else {}),
+                **({"thread_url": item.thread_url} if item.thread_url is not None else {}),
                 **({"why": reasons[item.id]} if item.id in reasons else {}),
                 **({"rank_score": rank_scores[item.id]} if item.id in rank_scores else {}),
             }

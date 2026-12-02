@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <category term="nfl" label="r/nfl"/>
+  <updated>2026-11-24T11:00:00+00:00</updated>
+  <icon>https://www.redditstatic.com/icon.png/</icon>
+  <id>/r/nfl/top/.rss?t=day</id>
+  <link rel="self" href="https://www.reddit.com/r/nfl/top/.rss?t=day" type="application/atom+xml"/>
+  <link rel="alternate" href="https://www.reddit.com/r/nfl/top/?t=day" type="text/html"/>
+  <title>top scoring links : nfl</title>
+  <entry>
+    <author><name>/u/gridiron_one</name><uri>https://www.reddit.com/user/gridiron_one</uri></author>
+    <category term="nfl" label="r/nfl"/>
+    <content type="html">&lt;table&gt; &lt;tr&gt;&lt;td&gt; &amp;#32; submitted by &amp;#32; &lt;a href="https://www.reddit.com/user/gridiron_one"&gt; /u/gridiron_one &lt;/a&gt; &lt;br/&gt; &lt;span&gt;&lt;a href="https://nflnews.example.com/2026/11/ravens-clinch-division/"&gt;[link]&lt;/a&gt;&lt;/span&gt; &amp;#32; &lt;span&gt;&lt;a href="https://www.reddit.com/r/nfl/comments/n1/ravens_clinch_the_division/"&gt;[comments]&lt;/a&gt;&lt;/span&gt; &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</content>
+    <id>t3_n1</id>
+    <media:thumbnail url="https://external-preview.redd.it/ravens.jpg?width=640&amp;s=n1"/>
+    <link href="https://www.reddit.com/r/nfl/comments/n1/ravens_clinch_the_division/"/>
+    <updated>2026-11-24T10:30:00+00:00</updated>
+    <published>2026-11-24T10:30:00+00:00</published>
+    <title>Ravens clinch the division with a late field goal</title>
+  </entry>
+  <entry>
+    <author><name>/u/gridiron_two</name><uri>https://www.reddit.com/user/gridiron_two</uri></author>
+    <category term="nfl" label="r/nfl"/>
+    <content type="html">&lt;table&gt; &lt;tr&gt;&lt;td&gt; &amp;#32; submitted by &amp;#32; &lt;a href="https://www.reddit.com/user/gridiron_two"&gt; /u/gridiron_two &lt;/a&gt; &lt;br/&gt; &lt;span&gt;&lt;a href="https://leaguewire.example.com/2026/11/kickoff-rule-trial/"&gt;[link]&lt;/a&gt;&lt;/span&gt; &amp;#32; &lt;span&gt;&lt;a href="https://www.reddit.com/r/nfl/comments/n2/league_announces_kickoff_rule_trial/"&gt;[comments]&lt;/a&gt;&lt;/span&gt; &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</content>
+    <id>t3_n2</id>
+    <media:thumbnail url="https://external-preview.redd.it/kickoff.jpg?width=640&amp;s=n2"/>
+    <link href="https://www.reddit.com/r/nfl/comments/n2/league_announces_kickoff_rule_trial/"/>
+    <updated>2026-11-24T10:00:00+00:00</updated>
+    <published>2026-11-24T10:00:00+00:00</published>
+    <title>League announces new kickoff rule trial for next season</title>
+  </entry>
+  <entry>
+    <author><name>/u/gridiron_three</name><uri>https://www.reddit.com/user/gridiron_three</uri></author>
+    <category term="nfl" label="r/nfl"/>
+    <content type="html">&lt;table&gt; &lt;tr&gt;&lt;td&gt; &amp;#32; submitted by &amp;#32; &lt;a href="https://www.reddit.com/user/gridiron_three"&gt; /u/gridiron_three &lt;/a&gt; &lt;br/&gt; &lt;span&gt;&lt;a href="https://injuryreport.example.com/2026/11/thursday-night-injuries/"&gt;[link]&lt;/a&gt;&lt;/span&gt; &amp;#32; &lt;span&gt;&lt;a href="https://www.reddit.com/r/nfl/comments/n3/injury_report_thursday_night/"&gt;[comments]&lt;/a&gt;&lt;/span&gt; &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</content>
+    <id>t3_n3</id>
+    <link href="https://www.reddit.com/r/nfl/comments/n3/injury_report_thursday_night/"/>
+    <updated>2026-11-24T09:15:00+00:00</updated>
+    <published>2026-11-24T09:15:00+00:00</published>
+    <title>Injury report: three starters questionable for Thursday night</title>
+  </entry>
+  <entry>
+    <author><name>/u/gridiron_four</name><uri>https://www.reddit.com/user/gridiron_four</uri></author>
+    <category term="nfl" label="r/nfl"/>
+    <content type="html">&lt;!-- SC_OFF --&gt;&lt;div class="md"&gt;&lt;p&gt;Teams keep going for two when the chart says to kick, and the chart was built a long time ago. Has anyone seen a recent study on whether the conversion rate supports it?&lt;/p&gt;
+&lt;/div&gt;&lt;!-- SC_ON --&gt; &amp;#32; submitted by &amp;#32; &lt;a href="https://www.reddit.com/user/gridiron_four"&gt; /u/gridiron_four &lt;/a&gt; &lt;br/&gt; &lt;span&gt;&lt;a href="https://www.reddit.com/r/nfl/comments/n4/two_point_chart_discussion/"&gt;[link]&lt;/a&gt;&lt;/span&gt; &amp;#32; &lt;span&gt;&lt;a href="https://www.reddit.com/r/nfl/comments/n4/two_point_chart_discussion/"&gt;[comments]&lt;/a&gt;&lt;/span&gt;</content>
+    <id>t3_n4</id>
+    <link href="https://www.reddit.com/r/nfl/comments/n4/two_point_chart_discussion/"/>
+    <updated>2026-11-24T08:00:00+00:00</updated>
+    <published>2026-11-24T08:00:00+00:00</published>
+    <title>Discussion: is the two point conversion chart too aggressive?</title>
+  </entry>
+  <entry>
+    <author><name>/u/gridiron_five</name><uri>https://www.reddit.com/user/gridiron_five</uri></author>
+    <category term="nfl" label="r/nfl"/>
+    <content type="html">&lt;!-- SC_OFF --&gt;&lt;div class="md"&gt;&lt;p&gt;Point 1. Watching the tape again this week, the thing that stands out is how often the line held its ground on early downs, and how much that opened up for the rest of the offense. When the guards win their first step, the running backs get a clean read, and the quarterback gets to stay on schedule instead of living in third and long. None of that is flashy, and it rarely shows up in the box score, but it decides whether a drive stalls or keeps moving.&lt;/p&gt;
+
+&lt;p&gt;Point 2. On defense the story is similar, because the front seven kept the edges sealed and forced the ball back inside to where the help was waiting. The secondary then had time to play the ball rather than chase it. Put those pieces together and you get a team that wins the quiet parts of the game, the snaps nobody posts clips of. I would like to hear what everyone else noticed, especially about the rotation at tackle and whether the new alignment on short yardage is here to stay or just a one week wrinkle against this opponent.&lt;/p&gt;
+
+&lt;p&gt;Point 3. Watching the tape again this week, the thing that stands out is how often the line held its ground on early downs, and how much that opened up for the rest of the offense. When the guards win their first step, the running backs get a clean read, and the quarterback gets to stay on schedule instead of living in third and long. None of that is flashy, and it rarely shows up in the box score, but it decides whether a drive stalls or keeps moving. On defense the story is similar, because the front seven kept the edges sealed and forced the ball back inside to where the help was waiting.&lt;/p&gt;
+
+&lt;p&gt;Point 4. The secondary then had time to play the ball rather than chase it. Put those pieces together and you get a team that wins the quiet parts of the game, the snaps nobody posts clips of. I would like to hear what everyone else noticed, especially about the rotation at tackle and whether the new alignment on short yardage is here to stay or just a one week wrinkle against this opponent. Watching the tape again this week, the thing that stands out is how often the line held its ground on early downs, and how much that opened up for the rest of the offense.&lt;/p&gt;
+
+&lt;p&gt;Point 5. When the guards win their first step, the running backs get a clean read, and the quarterback gets to stay on schedule instead of living in third and long. None of that is flashy, and it rarely shows up in the box score, but it decides whether a drive stalls or keeps moving. On defense the story is similar, because the front seven kept the edges sealed and forced the ball back inside to where the help was waiting. The secondary then had time to play the ball rather than chase it. Put those pieces together and you get a team that wins the quiet parts of the game, the snaps nobody posts clips of.&lt;/p&gt;
+
+&lt;p&gt;Point 6. I would like to hear what everyone else noticed, especially about the rotation at tackle and whether the new alignment on short yardage is here to stay or just a one week wrinkle against this opponent. Watching the tape again this week, the thing that stands out is how often the line held its ground on early downs, and how much that opened up for the rest of the offense. When the guards win their first step, the running backs get a clean read, and the quarterback gets to stay on schedule instead of living in third and long. None of that is flashy, and it rarely shows up in the box score, but it decides whether a drive stalls or keeps moving.&lt;/p&gt;
+
+&lt;p&gt;Point 7. On defense the story is similar, because the front seven kept the edges sealed and forced the ball back inside to where the help was waiting. The secondary then had time to play the ball rather than chase it. Put those pieces together and you get a team that wins the quiet parts of the game, the snaps nobody posts clips of. I would like to hear what everyone else noticed, especially about the rotation at tackle and whether the new alignment on short yardage is here to stay or just a one week wrinkle against this opponent.&lt;/p&gt;
+&lt;/div&gt;&lt;!-- SC_ON --&gt; &amp;#32; submitted by &amp;#32; &lt;a href="https://www.reddit.com/user/gridiron_five"&gt; /u/gridiron_five &lt;/a&gt; &lt;br/&gt; &lt;span&gt;&lt;a href="https://www.reddit.com/r/nfl/comments/n5/replay_review_long_rant/"&gt;[link]&lt;/a&gt;&lt;/span&gt; &amp;#32; &lt;span&gt;&lt;a href="https://www.reddit.com/r/nfl/comments/n5/replay_review_long_rant/"&gt;[comments]&lt;/a&gt;&lt;/span&gt;</content>
+    <id>t3_n5</id>
+    <link href="https://www.reddit.com/r/nfl/comments/n5/replay_review_long_rant/"/>
+    <updated>2026-11-24T06:45:00+00:00</updated>
+    <published>2026-11-24T06:45:00+00:00</published>
+    <title>A long look at replay review and the spot of the ball</title>
+  </entry>
+</feed>

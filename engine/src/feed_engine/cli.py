@@ -18,6 +18,7 @@ from feed_engine.fetch import Fetcher, HttpFetcher, SampleFeedFetcher
 from feed_engine.refresh import Judging, run_refresh
 from feed_engine.schedule import eastern, is_due
 from feed_engine.score import make_judge
+from feed_engine.sources.reddit import RedditReader, credentials_from_env
 from feed_engine.state import load_state, prune, save_state
 from feed_engine.text import one_line
 
@@ -84,7 +85,8 @@ def _refresh(args: argparse.Namespace) -> int:
     state_path = args.config.parent / STATE_FILE
     state = prune(load_state(state_path), now)
     judging = Judging(judge=judge, interests=interests or "", state=state)
-    feed = run_refresh(config, fetcher, now, judging=judging)
+    reddit = None if args.sample_feeds is not None else RedditReader(credentials_from_env(os.environ))
+    feed = run_refresh(config, fetcher, now, judging=judging, reddit=reddit)
     try:
         write_feed(feed, args.out)
     except OSError as error:
