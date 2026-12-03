@@ -7,7 +7,7 @@ the schema is read from the repository's `contracts/` folder.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from datetime import UTC, date, datetime
 from email.utils import format_datetime
 from pathlib import Path
@@ -22,6 +22,8 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from feed_engine.score import ScoreBatch, ScoreItem
 from feed_engine.state import Budget, LastRefresh, State, StoredItem, save_state
+from git_host_stand_in import GitHostStandIn
+from git_sandbox import Sandbox
 
 CONTRACTS_DIR = Path(__file__).resolve().parents[2] / "contracts"
 
@@ -150,6 +152,26 @@ def engine_state(tmp_path: Path) -> bytes:
     path = tmp_path / "engine-state-source" / "items.json"
     save_state(state, path)
     return path.read_bytes()
+
+
+@pytest.fixture
+def git_host() -> Iterator[Callable[..., GitHostStandIn]]:
+    """Start a `GitHostStandIn` for a `Sandbox` and point its `work` checkout's `origin` at it.
+
+    Call it as `git_host(sandbox, require_sign_in=False)`; every host it started is stopped at teardown.
+    """
+    started: list[GitHostStandIn] = []
+
+    def start(sandbox: Sandbox, *, require_sign_in: bool = False) -> GitHostStandIn:
+        host = GitHostStandIn(sandbox, require_sign_in=require_sign_in)
+        host.start()
+        started.append(host)
+        sandbox.git("remote", "set-url", "origin", host.url)
+        return host
+
+    yield start
+    for host in started:
+        host.stop()
 
 
 @pytest.fixture(scope="session")

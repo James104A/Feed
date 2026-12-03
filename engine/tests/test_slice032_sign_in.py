@@ -1,0 +1,59 @@
+"""The sign-in the refresh scripts send and the hooks they never run (SLICE-032: FR-04 to FR-12, INV-04)."""
+
+from __future__ import annotations
+
+import base64
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from git_host_stand_in import GitHostStandIn
+from git_sandbox import make_sandbox
+
+NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
+TOKEN = "test-token-123"  # noqa: S105 (a made-up value for a stand-in host on this machine)
+STATE_PATH = "state/items.json"
+HEARTBEAT = ".github/heartbeat"
+SEEDED = b'{"version": 1, "items": {"a": 1}}\n'
+CHANGED = b'{"version": 1, "items": {"a": 1, "b": 2}}\n'
+
+
+def write_state(folder: Path, content: bytes) -> None:
+    target = folder / STATE_PATH
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(content)
+
+
+def test_each_fetch_and_push_sends_exactly_one_sign_in_made_with_the_steps_own_token(
+    tmp_path: Path, git_host: Callable[..., GitHostStandIn]
+) -> None:
+    """AC-09, FR-04, FR-09, FR-10, INV-04: load, save and keepalive each sign in once with the token."""
+    sandbox = make_sandbox(tmp_path, committed_at=NOW - timedelta(days=46))
+    write_state(sandbox.work, SEEDED)
+    assert sandbox.run_script("save-state").returncode == 0
+    host = git_host(sandbox, require_sign_in=True)
+    env = {"REFRESH_GIT_TOKEN": TOKEN, "REFRESH_NOW": str(int(NOW.timestamp()))}
+    expected = "Basic " + base64.b64encode(f"x-access-token:{TOKEN}".encode()).decode()
+
+    (sandbox.work / STATE_PATH).unlink()
+    seen = len(host.requests)
+    loaded = sandbox.run_script("load-state", env=env)
+    assert loaded.returncode == 0, loaded.stderr
+    assert (sandbox.work / STATE_PATH).read_bytes() == SEEDED
+    assert len(host.requests) > seen
+
+    write_state(sandbox.work, CHANGED)
+    seen = len(host.requests)
+    saved = sandbox.run_script("save-state", env=env)
+    assert saved.returncode == 0, saved.stderr
+    assert sandbox.origin_commit_count("refs/heads/data") == 2
+    assert len(host.requests) > seen
+
+    seen = len(host.requests)
+    kept = sandbox.run_script("keepalive", "main", env=env)
+    assert kept.returncode == 0, kept.stderr
+    assert sandbox.origin_commit_count("refs/heads/main") == 2
+    assert sandbox.origin_changed_files("refs/heads/main") == [HEARTBEAT]
+    assert len(host.requests) > seen
+
+    assert all(request.authorization == [expected] for request in host.requests)
