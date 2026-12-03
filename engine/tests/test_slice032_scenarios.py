@@ -60,3 +60,17 @@ def test_ac02_only_the_save_job_and_the_keepalive_job_can_write_and_one_step_in_
         assert steps[holder]["env"]["REFRESH_GIT_TOKEN"] == OWN_CREDENTIAL
 
     assert workflow["jobs"]["publish"]["permissions"] == {"pages": "write", "id-token": "write"}
+
+
+def test_ac03_no_checkout_keeps_a_sign_in() -> None:
+    """AC-03, INV-03: every checkout step sets `persist-credentials` to false; four jobs have exactly one."""
+    workflow = load_workflow("refresh.yml")
+    checkouts: dict[str, list[dict[str, object]]] = {}
+    for job_name, job in workflow["jobs"].items():
+        checkouts[job_name] = [
+            step for step in job["steps"] if str(step.get("uses", "")).startswith("actions/checkout@")
+        ]
+        for step in checkouts[job_name]:
+            assert step.get("with", {}).get("persist-credentials") is False, job_name
+    for job_name in ("guard", "refresh", "save", "keepalive"):
+        assert len(checkouts.get(job_name, [])) == 1, job_name
