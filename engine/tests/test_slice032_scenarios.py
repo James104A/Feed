@@ -18,7 +18,7 @@ import pytest
 
 from feed_engine.cli import main
 from git_sandbox import make_sandbox
-from refresh_workflow import RunResult, load_workflow, simulate, workflow_files
+from refresh_workflow import RunResult, check_workflow, load_workflow, simulate, workflow_files
 from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, secret_names, steps_of
 from test_slice030_scenarios import SIGN_IN_KEYS
 from test_slice032_check_state import LIMIT, MISMATCH, NOT_SINGLE, STATE_SCHEMA, TOO_LARGE
@@ -418,3 +418,45 @@ def test_ac15_the_stored_keys_still_reach_only_the_feed_building_step(
     refresh_args = ["refresh", "--config", str(config), "--sample-feeds", str(samples)]
     assert main([*refresh_args, "--out", str(feed_file), "--now", now.isoformat()]) == 0
     assert main(["check-feed", "--feed", str(feed_file), "--schema", str(FEED_SCHEMA)]) == 0
+
+
+def test_ac16_the_schedule_the_guard_the_queue_and_the_keepalive_still_behave_as_before(
+    tmp_path: Path,
+) -> None:
+    """AC-16, FR-09: a hand-started run publishes, a 2am one is held back, the keepalive adds one change."""
+    workflow = load_workflow("refresh.yml")
+
+    by_hand = due_decision("workflow_dispatch", "2026-11-24T06:00:00+00:00", tmp_path / "by-hand")
+    assert by_hand == "true"
+    run = simulate(workflow, event="workflow_dispatch", job_outputs={"guard": {"due": by_hand}})
+    assert run.step_status("publish", "deploy") == "success"
+
+    scheduled = due_decision("schedule", "2026-11-24T07:00:00+00:00", tmp_path / "scheduled")
+    assert scheduled == "false"
+    held_back = simulate(workflow, event="schedule", job_outputs={"guard": {"due": scheduled}})
+    assert [ran for ran in held_back.ran_steps() if ran[0] != "guard"] == []
+
+    keepalive = workflow["jobs"]["keepalive"]
+    assert keepalive["needs"] == "guard"
+    checkout = steps_using(workflow, "keepalive", "actions/checkout")
+    assert [settings_of(step) for step in checkout.values()] == [
+        {"ref": "${{ github.event.repository.default_branch }}", "persist-credentials": False}
+    ]
+    assert steps_of(workflow, "keepalive")["keepalive"]["env"] == {
+        "DEFAULT_BRANCH": "${{ github.event.repository.default_branch }}",
+        "REFRESH_GIT_TOKEN": OWN_CREDENTIAL,
+    }
+
+    sandbox = make_sandbox(tmp_path, committed_at=FIRST_RUN - timedelta(days=46))
+    kept = sandbox.run_script("keepalive", "main", env={"REFRESH_NOW": str(int(FIRST_RUN.timestamp()))})
+    assert kept.returncode == 0, kept.stderr
+    assert sandbox.origin_commit_count("refs/heads/main") == 2
+    assert sandbox.origin_changed_files("refs/heads/main") == [".github/heartbeat"]
+
+    concurrency = workflow["concurrency"]
+    assert concurrency["group"] == "refresh"
+    assert concurrency.get("cancel-in-progress", False) is False
+    assert [name for name, job in workflow["jobs"].items() if "concurrency" in job] == []
+    for path in workflow_files():
+        messages = check_workflow(path.name, path.read_text(encoding="utf-8"))
+        assert [m for m in messages if "inside its shell command" in m] == [], path.name
