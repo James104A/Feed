@@ -31,6 +31,17 @@ class RecordedRequest:
     authorization: list[str]
 
 
+def serve_origin_of(sandbox: Sandbox, *, require_sign_in: bool = False) -> GitHostStandIn:
+    """Start a `GitHostStandIn` for `sandbox` and point the `work` checkout's `origin` at it.
+
+    The caller stops the host.
+    """
+    host = GitHostStandIn(sandbox, require_sign_in=require_sign_in)
+    host.start()
+    sandbox.git("remote", "set-url", "origin", host.url)
+    return host
+
+
 class GitHostStandIn:
     """Serves `sandbox.origin` as `http://127.0.0.1:<port>/origin.git` and records each request."""
 

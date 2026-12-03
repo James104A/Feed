@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from feed_engine.cli import main
+from slice032_scaffolding import CheckRun, put_memory, put_memory_with_hook, run_check_state
 
 CONTRACTS_DIR = Path(__file__).resolve().parents[2] / "contracts"
 STATE_SCHEMA = CONTRACTS_DIR / "data" / "engine-state.schema.json"
@@ -24,7 +24,7 @@ TOO_LARGE = "The working memory to save is larger than 5000000 bytes; nothing wa
 MISMATCH = "The working memory to save does not match its contract; nothing was saved."
 PREVIOUS = "the file that was here before"
 
-Run = tuple[int, str, str]
+Run = CheckRun
 
 
 @pytest.fixture
@@ -40,23 +40,13 @@ def out(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def run(artifact: Path, out: Path, capsys: pytest.CaptureFixture[str]) -> Callable[..., Run]:
-    """Call `feed-engine check-state` through `main`; return the exit code, stdout and stderr."""
+def run(artifact: Path, out: Path) -> Callable[..., Run]:
+    """Call `feed-engine check-state` on `artifact`; return the exit code, stdout and stderr."""
 
     def call(schema: Path = STATE_SCHEMA) -> Run:
-        capsys.readouterr()
-        code = main(["check-state", "--artifact", str(artifact), "--schema", str(schema), "--out", str(out)])
-        captured = capsys.readouterr()
-        return code, captured.out, captured.err
+        return run_check_state(artifact, out, schema)
 
     return call
-
-
-def _put_memory(artifact: Path, content: bytes) -> Path:
-    artifact.mkdir(parents=True, exist_ok=True)
-    path = artifact / "items.json"
-    path.write_bytes(content)
-    return path
 
 
 def _refused(result: Run, message: str, out: Path) -> None:
@@ -82,7 +72,7 @@ def test_a_folder_holding_only_the_state_file_is_checked_and_copied(
     artifact: Path, out: Path, engine_state: bytes, run: Callable[..., Run]
 ) -> None:
     """FR-05, FR-06, FR-07, INV-05: a valid single file passes and is copied byte for byte."""
-    _put_memory(artifact, engine_state)
+    put_memory(artifact, engine_state)
     code, stdout, stderr = run()
     assert code == 0
     assert stderr == ""
@@ -101,19 +91,13 @@ def _empty_folder(artifact: Path, state: bytes) -> None:
     artifact.mkdir()
 
 
-def _with_hook(artifact: Path, state: bytes) -> None:
-    _put_memory(artifact, state)
-    (artifact / "hooks").mkdir()
-    (artifact / "hooks" / "pre-push").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
-
-
 def _with_notes(artifact: Path, state: bytes) -> None:
-    _put_memory(artifact, state)
+    put_memory(artifact, state)
     (artifact / "notes.txt").write_text("notes", encoding="utf-8")
 
 
 def _with_a_thousand_files(artifact: Path, state: bytes) -> None:
-    _put_memory(artifact, state)
+    put_memory(artifact, state)
     for number in range(1000):
         (artifact / f"other-{number}.txt").write_text("x", encoding="utf-8")
 
@@ -142,7 +126,7 @@ def _only_memory_json(artifact: Path, state: bytes) -> None:
 NOT_SINGLE_CASES = {
     "missing folder": _missing_folder,
     "empty folder": _empty_folder,
-    "items.json plus hooks/pre-push": _with_hook,
+    "items.json plus hooks/pre-push": put_memory_with_hook,
     "items.json plus notes.txt": _with_notes,
     "items.json plus 1000 other files": _with_a_thousand_files,
     "only state/items.json": _only_nested_state_file,
@@ -171,7 +155,7 @@ def test_a_state_file_one_byte_over_the_limit_is_refused(
     artifact: Path, out: Path, engine_state: bytes, run: Callable[..., Run]
 ) -> None:
     """FR-06, INV-05, R3: 5,000,001 bytes is too large."""
-    _put_memory(artifact, engine_state + b" " * (LIMIT + 1 - len(engine_state)))
+    put_memory(artifact, engine_state + b" " * (LIMIT + 1 - len(engine_state)))
     out.parent.mkdir(parents=True)
     out.write_text(PREVIOUS, encoding="utf-8")
     _refused(run(), TOO_LARGE, out)
@@ -181,7 +165,7 @@ def test_a_four_gib_sparse_state_file_is_refused_without_reading_it_all(
     artifact: Path, out: Path, run: Callable[..., Run]
 ) -> None:
     """FR-06, INV-05, R3: a file far over the limit is refused after reading at most the limit plus one."""
-    path = _put_memory(artifact, b"")
+    path = put_memory(artifact, b"")
     os.truncate(path, 4 * 1024**3)
     out.parent.mkdir(parents=True)
     out.write_text(PREVIOUS, encoding="utf-8")
@@ -194,7 +178,7 @@ def test_a_state_file_of_exactly_the_limit_is_accepted(
     """FR-06, INV-05: 5,000,000 bytes of valid JSON is not refused for its size."""
     padded = engine_state + b" " * (LIMIT - len(engine_state))
     assert len(padded) == LIMIT
-    _put_memory(artifact, padded)
+    put_memory(artifact, padded)
     code, stdout, stderr = run()
     assert code == 0
     assert stderr == ""
@@ -232,7 +216,7 @@ def test_a_state_file_that_breaks_its_contract_is_refused(
     run: Callable[..., Run],
 ) -> None:
     """FR-07, INV-05, R4: not JSON, not UTF-8 or a missing budget does not match the contract."""
-    _put_memory(artifact, damage(engine_state))
+    put_memory(artifact, damage(engine_state))
     out.parent.mkdir(parents=True)
     out.write_text(PREVIOUS, encoding="utf-8")
     _refused(run(), MISMATCH, out)
@@ -242,7 +226,7 @@ def test_an_extra_file_beside_an_oversized_state_file_gives_the_single_file_mess
     artifact: Path, out: Path, run: Callable[..., Run]
 ) -> None:
     """FR-05, FR-06, R2: the single-file check comes before the size check."""
-    _put_memory(artifact, b" " * (LIMIT + 1))
+    put_memory(artifact, b" " * (LIMIT + 1))
     (artifact / "notes.txt").write_text("notes", encoding="utf-8")
     out.parent.mkdir(parents=True)
     out.write_text(PREVIOUS, encoding="utf-8")
@@ -253,7 +237,7 @@ def test_an_oversized_file_that_is_not_json_gives_the_size_message(
     artifact: Path, out: Path, run: Callable[..., Run]
 ) -> None:
     """FR-06, FR-07, R3: the size check comes before the contract check."""
-    _put_memory(artifact, b"x" * (LIMIT + 1))
+    put_memory(artifact, b"x" * (LIMIT + 1))
     out.parent.mkdir(parents=True)
     out.write_text(PREVIOUS, encoding="utf-8")
     _refused(run(), TOO_LARGE, out)
@@ -263,7 +247,7 @@ def test_a_missing_state_contract_stops_the_check_with_exit_2(
     artifact: Path, out: Path, tmp_path: Path, engine_state: bytes, run: Callable[..., Run]
 ) -> None:
     """FR-07, INV-05: nothing is checked when the engine state contract cannot be read."""
-    _put_memory(artifact, engine_state)
+    put_memory(artifact, engine_state)
     code, stdout, stderr = run(schema=tmp_path / "no-such-contract.json")
     assert code == 2
     assert stdout == ""
@@ -276,7 +260,7 @@ def test_a_state_contract_that_is_not_json_stops_the_check_with_exit_2(
     artifact: Path, out: Path, tmp_path: Path, engine_state: bytes, run: Callable[..., Run]
 ) -> None:
     """FR-07, INV-05: nothing is checked when the engine state contract is not JSON."""
-    _put_memory(artifact, engine_state)
+    put_memory(artifact, engine_state)
     broken = tmp_path / "broken-contract.json"
     broken.write_text("{not json", encoding="utf-8")
     code, stdout, stderr = run(schema=broken)

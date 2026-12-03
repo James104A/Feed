@@ -22,7 +22,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from feed_engine.score import ScoreBatch, ScoreItem
 from feed_engine.state import Budget, LastRefresh, State, StoredItem, save_state
-from git_host_stand_in import GitHostStandIn
+from git_host_stand_in import GitHostStandIn, serve_origin_of
 from git_sandbox import Sandbox
 
 CONTRACTS_DIR = Path(__file__).resolve().parents[2] / "contracts"
@@ -163,10 +163,8 @@ def git_host() -> Iterator[Callable[..., GitHostStandIn]]:
     started: list[GitHostStandIn] = []
 
     def start(sandbox: Sandbox, *, require_sign_in: bool = False) -> GitHostStandIn:
-        host = GitHostStandIn(sandbox, require_sign_in=require_sign_in)
-        host.start()
+        host = serve_origin_of(sandbox, require_sign_in=require_sign_in)
         started.append(host)
-        sandbox.git("remote", "set-url", "origin", host.url)
         return host
 
     yield start

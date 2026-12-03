@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import subprocess
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -12,19 +11,12 @@ import pytest
 
 from git_host_stand_in import GitHostStandIn
 from git_sandbox import Sandbox, make_sandbox
+from slice032_scaffolding import sign_in_header
+from test_slice004_state_branch import FIRST_STATE, SECOND_STATE, STATE_PATH, write_state
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
 TOKEN = "test-token-123"  # noqa: S105 (a made-up value for a stand-in host on this machine)
-STATE_PATH = "state/items.json"
 HEARTBEAT = ".github/heartbeat"
-SEEDED = b'{"version": 1, "items": {"a": 1}}\n'
-CHANGED = b'{"version": 1, "items": {"a": 1, "b": 2}}\n'
-
-
-def write_state(folder: Path, content: bytes) -> None:
-    target = folder / STATE_PATH
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(content)
 
 
 def test_each_fetch_and_push_sends_exactly_one_sign_in_made_with_the_steps_own_token(
@@ -32,20 +24,20 @@ def test_each_fetch_and_push_sends_exactly_one_sign_in_made_with_the_steps_own_t
 ) -> None:
     """AC-09, FR-04, FR-09, FR-10, INV-04: load, save and keepalive each sign in once with the token."""
     sandbox = make_sandbox(tmp_path, committed_at=NOW - timedelta(days=46))
-    write_state(sandbox.work, SEEDED)
+    write_state(sandbox.work, FIRST_STATE)
     assert sandbox.run_script("save-state").returncode == 0
     host = git_host(sandbox, require_sign_in=True)
     env = {"REFRESH_GIT_TOKEN": TOKEN, "REFRESH_NOW": str(int(NOW.timestamp()))}
-    expected = "Basic " + base64.b64encode(f"x-access-token:{TOKEN}".encode()).decode()
+    expected = sign_in_header(TOKEN)
 
     (sandbox.work / STATE_PATH).unlink()
     seen = len(host.requests)
     loaded = sandbox.run_script("load-state", env=env)
     assert loaded.returncode == 0, loaded.stderr
-    assert (sandbox.work / STATE_PATH).read_bytes() == SEEDED
+    assert (sandbox.work / STATE_PATH).read_bytes() == FIRST_STATE
     assert len(host.requests) > seen
 
-    write_state(sandbox.work, CHANGED)
+    write_state(sandbox.work, SECOND_STATE)
     seen = len(host.requests)
     saved = sandbox.run_script("save-state", env=env)
     assert saved.returncode == 0, saved.stderr
@@ -92,7 +84,7 @@ def test_a_checkout_that_holds_a_sign_in_header_is_refused_instead_of_sending_tw
 ) -> None:
     """AC-10, FR-11, INV-03, INV-04: an `extraheader` in the checkout's own configuration is refused."""
     sandbox = make_sandbox(tmp_path, committed_at=NOW - timedelta(days=46))
-    write_state(sandbox.work, SEEDED)
+    write_state(sandbox.work, FIRST_STATE)
     host = git_host(sandbox)
     sandbox.git(
         "config", f"http.{host.url.removesuffix('origin.git')}.extraheader", "AUTHORIZATION: basic abc"
@@ -109,7 +101,7 @@ def test_an_origin_address_with_a_user_and_password_is_refused_instead_of_sendin
 ) -> None:
     """AC-10, FR-11, INV-03, INV-04: a user part in the address of `origin` is refused the same way."""
     sandbox = make_sandbox(tmp_path, committed_at=NOW - timedelta(days=46))
-    write_state(sandbox.work, SEEDED)
+    write_state(sandbox.work, FIRST_STATE)
     host = git_host(sandbox)
     user_part = "x" + ":" + "y"
     sandbox.git("remote", "set-url", "origin", host.url.replace("://", f"://{user_part}@"))
@@ -125,7 +117,7 @@ def test_with_no_token_the_scripts_send_no_sign_in_of_their_own(
 ) -> None:
     """AC-11, FR-12, INV-04: without `REFRESH_GIT_TOKEN` a save and a load send no `Authorization` header."""
     sandbox = make_sandbox(tmp_path)
-    write_state(sandbox.work, SEEDED)
+    write_state(sandbox.work, FIRST_STATE)
     host = git_host(sandbox)
     fresh = sandbox.clone("fresh-checkout")
     sandbox.git("remote", "set-url", "origin", host.url, cwd=fresh)

@@ -29,6 +29,7 @@ from refresh_workflow import (
     uses_lines,
     workflow_files,
 )
+from slice032_scaffolding import put_memory, put_memory_with_hook, run_check_state
 from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, secret_names, steps_of
 from test_slice030_scenarios import PINNED, SIGN_IN_KEYS, SLICE004_TESTS
 from test_slice032_check_state import LIMIT, MISMATCH, NOT_SINGLE, STATE_SCHEMA, TOO_LARGE
@@ -240,27 +241,21 @@ def assert_nothing_saved_or_published(run: RunResult) -> None:
 
 
 def test_ac05_extra_files_passed_on_as_working_memory_are_refused(
-    tmp_path: Path, engine_state: bytes, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, engine_state: bytes
 ) -> None:
     """AC-05, FR-05: a second file beside `items.json` is refused and nothing is saved or published."""
     artifact = tmp_path / "working-memory"
-    (artifact / "hooks").mkdir(parents=True)
-    (artifact / "items.json").write_bytes(engine_state)
-    (artifact / "hooks" / "pre-push").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    put_memory_with_hook(artifact, engine_state)
     out = tmp_path / "checkout" / "state" / "items.json"
     (tmp_path / "sandbox").mkdir()
     sandbox = make_sandbox(tmp_path / "sandbox")
     refs_before = sandbox.origin_refs()
-    capsys.readouterr()
 
-    code = main(
-        ["check-state", "--artifact", str(artifact), "--schema", str(STATE_SCHEMA), "--out", str(out)]
-    )
+    code, stdout, stderr = run_check_state(artifact, out, STATE_SCHEMA)
 
-    captured = capsys.readouterr()
     assert code == 1
-    assert captured.out == ""
-    assert captured.err == NOT_SINGLE + "\n"
+    assert stdout == ""
+    assert stderr == NOT_SINGLE + "\n"
     assert not out.exists()
     assert sandbox.origin_refs() == refs_before
 
@@ -269,24 +264,15 @@ def test_ac05_extra_files_passed_on_as_working_memory_are_refused(
     assert_nothing_saved_or_published(run)
 
 
-def check_memory_in(folder: Path, out: Path, capsys: pytest.CaptureFixture[str]) -> tuple[int, str, str]:
-    """Run `feed-engine check-state` on `folder`; return the exit code, stdout and stderr."""
-    capsys.readouterr()
-    code = main(["check-state", "--artifact", str(folder), "--schema", str(STATE_SCHEMA), "--out", str(out)])
-    captured = capsys.readouterr()
-    return code, captured.out, captured.err
-
-
 def test_ac06_an_oversized_working_memory_is_refused_and_the_run_still_ends(
-    tmp_path: Path, engine_state: bytes, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, engine_state: bytes
 ) -> None:
     """AC-06, FR-06, INV-05: 5,000,001 bytes is refused, 5,000,000 bytes that match the contract is not."""
     artifact = tmp_path / "working-memory"
-    artifact.mkdir()
     out = tmp_path / "checkout" / "state" / "items.json"
 
-    (artifact / "items.json").write_bytes(engine_state + b" " * (LIMIT + 1 - len(engine_state)))
-    code, stdout, stderr = check_memory_in(artifact, out, capsys)
+    put_memory(artifact, engine_state + b" " * (LIMIT + 1 - len(engine_state)))
+    code, stdout, stderr = run_check_state(artifact, out, STATE_SCHEMA)
     assert (code, stdout, stderr) == (1, "", TOO_LARGE + "\n")
     assert not out.exists()
 
@@ -294,24 +280,23 @@ def test_ac06_an_oversized_working_memory_is_refused_and_the_run_still_ends(
     assert run.jobs["save"].steps["check-memory"] == "failure"
     assert_nothing_saved_or_published(run)
 
-    (artifact / "items.json").write_bytes(engine_state + b" " * (LIMIT - len(engine_state)))
-    code, stdout, stderr = check_memory_in(artifact, out, capsys)
+    put_memory(artifact, engine_state + b" " * (LIMIT - len(engine_state)))
+    code, stdout, stderr = run_check_state(artifact, out, STATE_SCHEMA)
     assert (code, stderr) == (0, "")
     assert out.stat().st_size == LIMIT
 
 
 def test_ac07_a_working_memory_that_breaks_its_contract_is_refused(
-    tmp_path: Path, engine_state: bytes, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, engine_state: bytes
 ) -> None:
     """AC-07, FR-07: a memory with no `budget` is refused and nothing is saved or published."""
     document = json.loads(engine_state)
     del document["budget"]
     artifact = tmp_path / "working-memory"
-    artifact.mkdir()
-    (artifact / "items.json").write_text(json.dumps(document), encoding="utf-8")
+    put_memory(artifact, json.dumps(document).encode("utf-8"))
     out = tmp_path / "checkout" / "state" / "items.json"
 
-    code, stdout, stderr = check_memory_in(artifact, out, capsys)
+    code, stdout, stderr = run_check_state(artifact, out, STATE_SCHEMA)
 
     assert (code, stdout, stderr) == (1, "", MISMATCH + "\n")
     assert not out.exists()

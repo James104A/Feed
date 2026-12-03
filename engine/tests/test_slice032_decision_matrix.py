@@ -8,9 +8,7 @@ its cases is checked against that observation. Nothing here needs GitHub, the ne
 
 from __future__ import annotations
 
-import base64
 import contextlib
-import io
 import itertools
 import re
 from collections import Counter
@@ -20,13 +18,14 @@ from pathlib import Path
 
 import pytest
 
-from feed_engine.cli import main
-from git_host_stand_in import GitHostStandIn
+from git_host_stand_in import GitHostStandIn, serve_origin_of
 from git_sandbox import Sandbox, make_sandbox
 from refresh_workflow import RunResult, load_workflow
+from slice032_scaffolding import put_memory, put_memory_with_hook, run_check_state, sign_in_header
+from test_slice004_state_branch import FIRST_STATE, write_state
 from test_slice032_check_state import LIMIT, STATE_SCHEMA
 from test_slice032_scenarios import run_that_fails
-from test_slice032_sign_in import EXISTING_SIGN_IN, SEEDED, TOKEN, write_state
+from test_slice032_sign_in import EXISTING_SIGN_IN, TOKEN
 
 ANY = "-"
 BOTH = ("Yes", "No")
@@ -169,27 +168,9 @@ class Observed:
 
 
 def check_memory(folder: Path, out: Path) -> Refusal:
-    """Run the real `feed-engine check-state` on `folder`, keeping its output."""
-    stdout, stderr = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-        code = main(
-            ["check-state", "--artifact", str(folder), "--schema", str(STATE_SCHEMA), "--out", str(out)]
-        )
-    return Refusal(code, stdout.getvalue(), stderr.getvalue(), out.exists())
-
-
-def single_file(folder: Path, content: bytes) -> Path:
-    folder.mkdir()
-    (folder / "items.json").write_bytes(content)
-    return folder
-
-
-def not_single_artifact(folder: Path) -> Path:
-    """The artifact of AC-05: the state file and a second file, `hooks/pre-push`."""
-    single_file(folder, b"{}")
-    (folder / "hooks").mkdir()
-    (folder / "hooks" / "pre-push").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
-    return folder
+    """Run the real `feed-engine check-state` on `folder`, keeping its output and whether it wrote `out`."""
+    ran = run_check_state(folder, out, STATE_SCHEMA)
+    return Refusal(ran.code, ran.stdout, ran.stderr, out.exists())
 
 
 def git_run(sandbox: Sandbox, host: GitHostStandIn, env: dict[str, str], refs_before: str) -> GitRun:
@@ -214,29 +195,20 @@ def observed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, Obs
             folder = root / name
             folder.mkdir()
             sandbox = make_sandbox(folder)
-            write_state(sandbox.work, SEEDED)
-            host = GitHostStandIn(sandbox, require_sign_in=require_sign_in)
-            host.start()
+            write_state(sandbox.work, FIRST_STATE)
+            host = serve_origin_of(sandbox, require_sign_in=require_sign_in)
             stack.callback(host.stop)
-            sandbox.git("remote", "set-url", "origin", host.url)
             return sandbox, host
 
+        put_memory_with_hook(root / "r2", b"{}")
+        put_memory(root / "r3", b" " * (LIMIT + 1))
+        put_memory(root / "r4", b'{"version": 1, "items": {}}')
         refusing = run_that_fails(workflow, "check-memory")
         results = {
             "R1": Observed([run_that_fails(workflow, "build-feed"), run_that_fails(workflow, "build-page")]),
-            "R2": Observed(
-                [refusing], check_memory(not_single_artifact(root / "r2"), root / "r2-out" / "items.json")
-            ),
-            "R3": Observed(
-                [refusing],
-                check_memory(single_file(root / "r3", b" " * (LIMIT + 1)), root / "r3-out" / "items.json"),
-            ),
-            "R4": Observed(
-                [refusing],
-                check_memory(
-                    single_file(root / "r4", b'{"version": 1, "items": {}}'), root / "r4-out" / "items.json"
-                ),
-            ),
+            "R2": Observed([refusing], check_memory(root / "r2", root / "r2-out" / "items.json")),
+            "R3": Observed([refusing], check_memory(root / "r3", root / "r3-out" / "items.json")),
+            "R4": Observed([refusing], check_memory(root / "r4", root / "r4-out" / "items.json")),
             "R5": Observed([run_that_fails(workflow, "save-memory")]),
             "R6": Observed([run_that_fails(workflow, "upload"), run_that_fails(workflow, "deploy")]),
             "R7": Observed([run_that_fails(workflow)]),
@@ -289,7 +261,7 @@ def check_refresh_case(case: Case, seen: Observed) -> None:
 
 def check_sign_in_case(case: Case, seen: Observed) -> None:
     assert seen.git is not None
-    expected = "Basic " + base64.b64encode(f"x-access-token:{TOKEN}".encode()).decode()
+    expected = sign_in_header(TOKEN)
     if case.outcome.startswith("Refused"):
         assert seen.git.returncode != 0, case.id
         assert seen.git.stderr == re.findall(r'"([^"]+)"', case.outcome)[0] + "\n", case.id

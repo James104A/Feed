@@ -10,14 +10,8 @@ import pytest
 
 from git_host_stand_in import GitHostStandIn
 from git_sandbox import make_sandbox
-from test_slice032_sign_in import (
-    COMMANDS,
-    NOW,
-    SEEDED,
-    assert_refused_before_any_request,
-    run_with_token,
-    write_state,
-)
+from test_slice004_state_branch import FIRST_STATE, write_state
+from test_slice032_sign_in import COMMANDS, NOW, assert_refused_before_any_request, run_with_token
 
 UNSCOPED_KEYS = ["http.extraheader", "http.extraHeader", "HTTP.EXTRAHEADER"]
 
@@ -29,7 +23,7 @@ def test_a_checkout_with_an_unscoped_sign_in_header_is_refused_instead_of_sendin
 ) -> None:
     """R9, AC-10, FR-11, INV-03, INV-04: `http.extraheader`, in any letter case, is refused up front."""
     sandbox = make_sandbox(tmp_path, committed_at=NOW - timedelta(days=46))
-    write_state(sandbox.work, SEEDED)
+    write_state(sandbox.work, FIRST_STATE)
     host = git_host(sandbox)
     sandbox.git("config", key, "AUTHORIZATION: basic abc")
     refs_before = sandbox.origin_refs()
