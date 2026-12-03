@@ -13,11 +13,13 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from feed_engine.cli import main
 from git_sandbox import make_sandbox
-from refresh_workflow import load_workflow, simulate
+from refresh_workflow import RunResult, load_workflow, simulate
 from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, steps_of
-from test_slice032_check_state import STATE_SCHEMA
+from test_slice032_check_state import NOT_SINGLE, STATE_SCHEMA
 
 OWN_CREDENTIAL = "${{ github.token }}"
 
@@ -211,3 +213,45 @@ def test_ac04_a_daytime_refresh_saves_the_checked_memory_in_its_own_job_and_then
     assert sandbox.origin_bytes("refs/heads/data", "state/items.json") == built
     assert sandbox.origin_rev("refs/heads/main") == main_before
     assert sandbox.origin_commit_count("refs/heads/main") == 1
+
+
+def run_that_fails(workflow: dict[str, Any], *failing: str) -> RunResult:
+    """Replay a scheduled run that the guard lets through, with the named steps failing."""
+    return simulate(workflow, event="schedule", job_outputs={"guard": {"due": "true"}}, failing_steps=failing)
+
+
+def assert_nothing_saved_or_published(run: RunResult) -> None:
+    """The save step and the whole publish job were skipped and the run concluded `failure`."""
+    assert run.step_status("save", "save-memory") == "skipped"
+    assert run.jobs["publish"].status == "skipped"
+    assert run.conclusion == "failure"
+
+
+def test_ac05_extra_files_passed_on_as_working_memory_are_refused(
+    tmp_path: Path, engine_state: bytes, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-05, FR-05: a second file beside `items.json` is refused and nothing is saved or published."""
+    artifact = tmp_path / "working-memory"
+    (artifact / "hooks").mkdir(parents=True)
+    (artifact / "items.json").write_bytes(engine_state)
+    (artifact / "hooks" / "pre-push").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    out = tmp_path / "checkout" / "state" / "items.json"
+    (tmp_path / "sandbox").mkdir()
+    sandbox = make_sandbox(tmp_path / "sandbox")
+    refs_before = sandbox.origin_refs()
+    capsys.readouterr()
+
+    code = main(
+        ["check-state", "--artifact", str(artifact), "--schema", str(STATE_SCHEMA), "--out", str(out)]
+    )
+
+    captured = capsys.readouterr()
+    assert code == 1
+    assert captured.out == ""
+    assert captured.err == NOT_SINGLE + "\n"
+    assert not out.exists()
+    assert sandbox.origin_refs() == refs_before
+
+    run = run_that_fails(load_workflow("refresh.yml"), "check-memory")
+    assert run.jobs["save"].steps["check-memory"] == "failure"
+    assert_nothing_saved_or_published(run)
