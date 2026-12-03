@@ -18,9 +18,18 @@ import pytest
 
 from feed_engine.cli import main
 from git_sandbox import make_sandbox
-from refresh_workflow import RunResult, check_workflow, load_workflow, simulate, workflow_files
+from refresh_workflow import (
+    WORKFLOWS_DIR,
+    RunResult,
+    check_workflow,
+    load_workflow,
+    simulate,
+    triggers,
+    uses_lines,
+    workflow_files,
+)
 from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, secret_names, steps_of
-from test_slice030_scenarios import SIGN_IN_KEYS
+from test_slice030_scenarios import PINNED, SIGN_IN_KEYS
 from test_slice032_check_state import LIMIT, MISMATCH, NOT_SINGLE, STATE_SCHEMA, TOO_LARGE
 
 OWN_CREDENTIAL = "${{ github.token }}"
@@ -460,3 +469,38 @@ def test_ac16_the_schedule_the_guard_the_queue_and_the_keepalive_still_behave_as
     for path in workflow_files():
         messages = check_workflow(path.name, path.read_text(encoding="utf-8"))
         assert [m for m in messages if "inside its shell command" in m] == [], path.name
+
+
+PASSING_ACTIONS = ("actions/upload-artifact", "actions/download-artifact")
+
+
+def test_ac17_every_action_the_new_ones_included_is_fixed_to_an_exact_commit() -> None:
+    """AC-17, INV-02: the two actions that pass files between jobs are fixed like the rest."""
+    assert PINNED["actions/upload-artifact"] == ("v4", "ea165f8d65b6e75b540449e92b4886f43607fa02")
+    assert PINNED["actions/download-artifact"] == ("v4", "d3f86a106a0bac45b974a628896c90dbdf5c8093")
+
+    text = (WORKFLOWS_DIR / "refresh.yml").read_text(encoding="utf-8")
+    for action in PASSING_ACTIONS:
+        tag, commit = PINNED[action]
+        used = [line for step, line in uses_lines(text) if step["uses"].startswith(action + "@")]
+        assert used, action
+        for line in used:
+            assert line.split("uses:", 1)[1].strip() == f"{action}@{commit} # {tag}", line
+    assert check_workflow("refresh.yml", text) == []
+
+    # A copy whose `take-memory` step names the tag alone fails the checks.
+    lines = text.splitlines(keepends=True)
+    first = next(i for i, line in enumerate(lines) if "take-memory" in line)
+    uses = next(i for i in range(first, len(lines)) if "uses:" in lines[i])
+    indent = lines[uses][: len(lines[uses]) - len(lines[uses].lstrip())]
+    lines[uses] = f"{indent}uses: actions/download-artifact@v4\n"
+    assert check_workflow("refresh.yml", "".join(lines)) == [
+        "refresh.yml: step take-memory uses actions/download-artifact@v4 "
+        "without a full commit identifier and its tag"
+    ]
+
+    ci = load_workflow("ci.yml")
+    assert set(triggers(ci)) == {"push", "pull_request"}
+    commands = [str(step.get("run", "")).strip() for job in ci["jobs"].values() for step in job["steps"]]
+    for command in ("make lint", "make test", "make build"):
+        assert command in commands, command
