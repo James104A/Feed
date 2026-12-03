@@ -7,6 +7,7 @@ throwaway sandbox (ADR-0004). Nothing here reaches the network.
 
 from __future__ import annotations
 
+import json
 import shutil
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -19,7 +20,7 @@ from feed_engine.cli import main
 from git_sandbox import make_sandbox
 from refresh_workflow import RunResult, load_workflow, simulate
 from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, steps_of
-from test_slice032_check_state import LIMIT, NOT_SINGLE, STATE_SCHEMA, TOO_LARGE
+from test_slice032_check_state import LIMIT, MISMATCH, NOT_SINGLE, STATE_SCHEMA, TOO_LARGE
 
 OWN_CREDENTIAL = "${{ github.token }}"
 
@@ -286,3 +287,23 @@ def test_ac06_an_oversized_working_memory_is_refused_and_the_run_still_ends(
     code, stdout, stderr = check_memory_in(artifact, out, capsys)
     assert (code, stderr) == (0, "")
     assert out.stat().st_size == LIMIT
+
+
+def test_ac07_a_working_memory_that_breaks_its_contract_is_refused(
+    tmp_path: Path, engine_state: bytes, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-07, FR-07: a memory with no `budget` is refused and nothing is saved or published."""
+    document = json.loads(engine_state)
+    del document["budget"]
+    artifact = tmp_path / "working-memory"
+    artifact.mkdir()
+    (artifact / "items.json").write_text(json.dumps(document), encoding="utf-8")
+    out = tmp_path / "checkout" / "state" / "items.json"
+
+    code, stdout, stderr = check_memory_in(artifact, out, capsys)
+
+    assert (code, stdout, stderr) == (1, "", MISMATCH + "\n")
+    assert not out.exists()
+    run = run_that_fails(load_workflow("refresh.yml"), "check-memory")
+    assert run.jobs["save"].steps["check-memory"] == "failure"
+    assert_nothing_saved_or_published(run)
