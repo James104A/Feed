@@ -67,7 +67,8 @@ def guard_decision(
     """Run the guard step's command through the engine and return the `due` value it wrote."""
     run = guard_step(workflow)["run"]
     assert "feed-engine due" in run
-    assert "github.event_name" in run
+    assert guard_step(workflow)["env"]["EVENT_NAME"] == "${{ github.event_name }}"
+    assert '"$EVENT_NAME"' in run
     assert "--github-output" in run
     assert "due" in workflow["jobs"]["guard"]["outputs"]
 

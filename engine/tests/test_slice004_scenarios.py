@@ -64,7 +64,7 @@ def test_ac01_a_daytime_scheduled_refresh_publishes_and_saves_memory(
     steps = steps_of(workflow, "refresh")
     order = list(steps)
     assert order.index("load-memory") < order.index("build-feed")
-    assert order.index("deploy") < order.index("save-memory")
+    assert order.index("build-page") < order.index("save-memory") < order.index("upload")
     assert "refresh-git.sh load-state" in steps["load-memory"]["run"]
     assert "refresh-git.sh save-state" in steps["save-memory"]["run"]
     build = steps["build-feed"]["run"]
@@ -168,7 +168,8 @@ def test_ac04_a_quiet_repository_gets_one_heartbeat_commit_from_the_keepalive_jo
     assert keepalive_job["permissions"]["contents"] == "write"
     command = steps["keepalive"]["run"]
     assert "refresh-git.sh keepalive" in command
-    assert default_branch in command
+    assert steps["keepalive"]["env"]["DEFAULT_BRANCH"] == default_branch
+    assert '"$DEFAULT_BRANCH"' in command
 
     # It is the only step of any job that pushes to the default branch.
     pushing = [
@@ -318,7 +319,11 @@ def test_ac07_changes_and_proposed_changes_are_checked_without_any_stored_key() 
     # `refresh` is triggered only by the schedule and by hand, and its one secret goes to `build-feed` alone.
     refresh = load_workflow("refresh.yml")
     assert set(triggers(refresh)) == {"schedule", "workflow_dispatch"}
-    assert secret_names("refresh.yml") == ["ANTHROPIC_API_KEY"]
+    assert sorted(secret_names("refresh.yml")) == [
+        "ANTHROPIC_API_KEY",
+        "REDDIT_CLIENT_ID",
+        "REDDIT_CLIENT_SECRET",
+    ]
     holders = [
         (job_name, key)
         for job_name, job in refresh["jobs"].items()
