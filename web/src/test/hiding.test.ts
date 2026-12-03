@@ -90,4 +90,24 @@ describe("waiting until the page listens for Feed being hidden", () => {
     document.removeEventListener("visibilitychange", onVisibility)
     expect(hiding.isListening()).toBe(false)
   })
+
+  // AC-04 A page that never listens fails the test (FR-02, FR-03).
+  test("AC-04: a page that never listens fails after about 1 second, naming the cause", async () => {
+    // Given a test page that is not listening for Feed being hidden or closed
+    const hiding = trackHiding()
+
+    // When a test waits for the page to listen
+    const started = performance.now()
+    const outcome = await hiding.waitUntilListening().then(
+      () => undefined,
+      (error: unknown) => error,
+    )
+    const waited = performance.now() - started
+
+    // Then after 1 second the test fails with the cause named
+    expect(outcome).toBeInstanceOf(Error)
+    expect((outcome as Error).message).toBe("The page never started listening for Feed being hidden")
+    expect(waited).toBeGreaterThanOrEqual(900)
+    expect(waited).toBeLessThan(2000)
+  })
 })
