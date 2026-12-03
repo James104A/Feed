@@ -7,6 +7,7 @@ throwaway sandbox (ADR-0004). Nothing here reaches the network.
 
 from __future__ import annotations
 
+import ast
 import json
 import shutil
 from collections.abc import Callable
@@ -29,7 +30,7 @@ from refresh_workflow import (
     workflow_files,
 )
 from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, secret_names, steps_of
-from test_slice030_scenarios import PINNED, SIGN_IN_KEYS
+from test_slice030_scenarios import PINNED, SIGN_IN_KEYS, SLICE004_TESTS
 from test_slice032_check_state import LIMIT, MISMATCH, NOT_SINGLE, STATE_SCHEMA, TOO_LARGE
 
 OWN_CREDENTIAL = "${{ github.token }}"
@@ -504,3 +505,90 @@ def test_ac17_every_action_the_new_ones_included_is_fixed_to_an_exact_commit() -
     commands = [str(step.get("run", "")).strip() for job in ci["jobs"].values() for step in job["steps"]]
     for command in ("make lint", "make test", "make build"):
         assert command in commands, command
+
+
+# The test functions of the SLICE-030 files as they were at the integration branch's commit eee1567.
+SLICE030_TESTS = {
+    "test_slice030_scenarios.py": [
+        "test_ac01_every_outside_action_is_fixed_to_the_commit_listed_for_its_tag",
+        "test_inv01_the_checks_workflow_reads_no_stored_key_and_still_runs_its_commands",
+        "test_ac02_workflow_values_reach_shell_commands_only_through_named_settings",
+        "test_ac10_only_the_feed_building_step_receives_the_scoring_and_reddit_keys",
+        "test_ac11_a_refresh_with_no_reddit_keys_stored_still_builds_the_feed",
+        "test_ac03_a_daytime_refresh_saves_its_memory_before_it_publishes",
+        "test_ac04_a_failed_save_publishes_nothing",
+        "test_ac05_a_failed_publish_keeps_the_saved_memory",
+        "test_ac09_a_failed_build_saves_nothing_and_publishes_nothing",
+        "test_inv04_every_other_slice004_workflow_check_still_holds",
+    ],
+    "test_slice030_decision_matrix.py": ["test_the_decision_matrix"],
+    "test_slice030_workflow_rules.py": [
+        "test_ac06_fr06_an_action_named_by_tag_only_is_caught_in_the_real_refresh_workflow",
+        "test_fr06_a_full_identifier_with_no_tag_comment_is_caught",
+        "test_fr06_a_seven_character_identifier_is_caught",
+        "test_fr06_an_action_inside_the_project_is_not_reported",
+        "test_fr06_a_fixed_action_with_its_tag_comment_is_not_reported",
+        "test_fr06_the_same_pinned_action_on_two_steps_is_caught_when_only_the_second_has_no_tag",
+        "test_fr06_the_same_pinned_action_on_two_steps_is_caught_when_only_the_first_has_no_tag",
+        "test_fr06_the_keepalive_checkout_without_its_tag_comment_is_caught_in_the_real_refresh_workflow",
+        "test_fr06_unfixed_action_messages_come_before_shell_value_messages",
+        "test_ac07_fr07_a_workflow_value_in_the_keepalive_command_is_caught",
+        "test_fr07_a_workflow_value_outside_a_shell_command_is_not_reported",
+    ],
+}
+REPOINTED_CHECKS = {
+    "test_slice004_scenarios.py": [
+        'assert ran.index(("refresh", "build-page")) < ran.index(("save", "save-memory")) '
+        '< ran.index(("publish", "upload"))',
+        'assert publishing == [("publish", "deploy")]',
+    ],
+    "test_slice030_scenarios.py": [
+        'assert keepalive["keepalive"]["env"] == {'
+        '"DEFAULT_BRANCH": "${{ github.event.repository.default_branch }}", '
+        '"REFRESH_GIT_TOKEN": "${{ github.token }}"}',
+    ],
+}
+NEW_PINNED_ROWS = {
+    "actions/upload-artifact": ("v4", "ea165f8d65b6e75b540449e92b4886f43607fa02"),
+    "actions/download-artifact": ("v4", "d3f86a106a0bac45b974a628896c90dbdf5c8093"),
+}
+
+
+def test_ac18_every_other_slice004_and_slice030_workflow_check_still_holds() -> None:
+    """AC-18, INV-06: no check is removed, renamed or skipped, and the re-pointed checks are in place."""
+    here = Path(__file__).parent
+    expected = {**SLICE004_TESTS, **SLICE030_TESTS}
+    modules = {name: ast.parse((here / name).read_text(encoding="utf-8")) for name in expected}
+    for file_name, names in expected.items():
+        module = modules[file_name]
+        defined = [
+            node.name
+            for node in ast.walk(module)
+            if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
+        ]
+        assert sorted(defined) == sorted(names), file_name
+        for node in ast.walk(module):
+            if isinstance(node, ast.FunctionDef):
+                marks = " ".join(ast.unparse(decorator) for decorator in node.decorator_list)
+                assert "skip" not in marks, (file_name, node.name)
+                assert "xfail" not in marks, (file_name, node.name)
+            if isinstance(node, ast.Assign):
+                assert [t for t in node.targets if getattr(t, "id", "") == "pytestmark"] == [], file_name
+
+    for file_name, sources in REPOINTED_CHECKS.items():
+        assertions = {
+            ast.unparse(node) for node in ast.walk(modules[file_name]) if isinstance(node, ast.Assert)
+        }
+        for source in sources:
+            assert ast.unparse(ast.parse(source)) in assertions, (file_name, source)
+
+    rows = [
+        ast.literal_eval(node.value)
+        for node in ast.walk(modules["test_slice030_scenarios.py"])
+        if isinstance(node, ast.Assign)
+        and any(getattr(target, "id", "") == "PINNED" for target in node.targets)
+    ]
+    assert len(rows) == 1
+    for action, row in NEW_PINNED_ROWS.items():
+        assert rows[0][action] == row, action
+        assert PINNED[action] == row, action
