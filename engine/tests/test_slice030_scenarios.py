@@ -28,6 +28,9 @@ PINNED = {
     "actions/upload-pages-artifact": ("v3", "56afc609e74202658d3ffba0e8f6dda462b719fa"),
     "actions/deploy-pages": ("v4", "d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e"),
     "gitleaks/gitleaks-action": ("v2", "ff98106e4c7b2bc287b24eaf42907196329070c7"),
+    # INV-06, AC-18: SLICE-032 passes the memory and the site between jobs with these two actions.
+    "actions/upload-artifact": ("v4", "ea165f8d65b6e75b540449e92b4886f43607fa02"),
+    "actions/download-artifact": ("v4", "d3f86a106a0bac45b974a628896c90dbdf5c8093"),
 }
 
 
@@ -76,8 +79,10 @@ def test_ac02_workflow_values_reach_shell_commands_only_through_named_settings(t
     assert '--event "$EVENT_NAME"' in guard["run"]
 
     keepalive = steps_of(workflow, "keepalive")
+    # INV-06, AC-18: the keepalive step now also gets the job's own token (SLICE-032: FR-09).
     assert keepalive["keepalive"]["env"] == {
-        "DEFAULT_BRANCH": "${{ github.event.repository.default_branch }}"
+        "DEFAULT_BRANCH": "${{ github.event.repository.default_branch }}",
+        "REFRESH_GIT_TOKEN": "${{ github.token }}",
     }
     assert 'refresh-git.sh keepalive "$DEFAULT_BRANCH"' in keepalive["keepalive"]["run"]
     checkout = next(
