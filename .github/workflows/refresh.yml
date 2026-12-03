@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Set up uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
       - name: Set up Python
@@ -35,18 +37,20 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: uv run --frozen --project engine feed-engine due --event "$EVENT_NAME" --github-output "$GITHUB_OUTPUT"
 
+  # Builds the feed and the page: it can only read the repository, keeps no sign-in in its checkout and
+  # holds no write token. Only the load step gets the job's own (read-only) token. It passes on the working
+  # memory file and the built site, and nothing else.
   refresh:
     needs: guard
     if: needs.guard.outputs.due == 'true'
     runs-on: ubuntu-latest
-    environment: github-pages
     permissions:
-      contents: write
-      pages: write
-      id-token: write
+      contents: read
     steps:
       - name: Check out
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Set up uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
       - name: Set up Python
@@ -59,6 +63,8 @@ jobs:
           node-version: "22"
       - name: Load the working memory
         id: load-memory
+        env:
+          REFRESH_GIT_TOKEN: ${{ github.token }}
         run: bash .github/scripts/refresh-git.sh load-state
       - name: Build the feed
         id: build-feed
@@ -75,9 +81,73 @@ jobs:
           npm ci --no-audit --no-fund --prefix web
           npm run build --prefix web
           cp -R web/dist/. site/
+      - name: Pass on the working memory
+        id: pass-memory
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: working-memory
+          path: state/items.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Pass on the site
+        id: pass-site
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site
+          path: site
+          retention-days: 1
+
+  # Saves the working memory: the only job that writes to the repository besides the keepalive. It starts
+  # from a fresh checkout, runs none of the build, checks what the refresh job passed on and gives the
+  # job's own token to the save step alone.
+  save:
+    needs: refresh
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Take the working memory
+        id: take-memory
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: working-memory
+          path: ${{ runner.temp }}/working-memory
+      - name: Check the working memory
+        id: check-memory
+        env:
+          MEMORY_DIR: ${{ runner.temp }}/working-memory
+        run: uv run --frozen --project engine feed-engine check-state --artifact "$MEMORY_DIR" --schema contracts/data/engine-state.schema.json --out state/items.json
       - name: Save the working memory
         id: save-memory
+        env:
+          REFRESH_GIT_TOKEN: ${{ github.token }}
         run: bash .github/scripts/refresh-git.sh save-state
+
+  # Publishes the site, only after the memory is saved. It cannot write to the repository.
+  publish:
+    needs: [refresh, save]
+    runs-on: ubuntu-latest
+    environment: github-pages
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Take the site
+        id: take-site
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: site
+          path: site
       - name: Upload the site
         id: upload
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
@@ -98,8 +168,10 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
       - name: Keep the schedule switched on
         id: keepalive
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          REFRESH_GIT_TOKEN: ${{ github.token }}
         run: bash .github/scripts/refresh-git.sh keepalive "$DEFAULT_BRANCH"
