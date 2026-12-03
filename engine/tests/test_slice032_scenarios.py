@@ -18,8 +18,9 @@ import pytest
 
 from feed_engine.cli import main
 from git_sandbox import make_sandbox
-from refresh_workflow import RunResult, load_workflow, simulate
-from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, steps_of
+from refresh_workflow import RunResult, load_workflow, simulate, workflow_files
+from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, secret_names, steps_of
+from test_slice030_scenarios import SIGN_IN_KEYS
 from test_slice032_check_state import LIMIT, MISMATCH, NOT_SINGLE, STATE_SCHEMA, TOO_LARGE
 
 OWN_CREDENTIAL = "${{ github.token }}"
@@ -376,3 +377,44 @@ def test_ac14_a_failed_build_saves_nothing_and_publishes_nothing(tmp_path: Path,
     assert second_run.conclusion == "failure"
     deployed = [run for run in (first_run, second_run) if run.step_status("publish", "deploy") == "success"]
     assert deployed == [first_run]
+
+
+def test_ac15_the_stored_keys_still_reach_only_the_feed_building_step(
+    tmp_path: Path, rss: Callable[..., bytes], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AC-15, INV-01: only `build-feed` names the stored keys, and a feed builds without the Reddit keys."""
+    holders = []
+    for path in workflow_files():
+        workflow = load_workflow(path.name)
+        for job_name, job in workflow["jobs"].items():
+            for step in job["steps"]:
+                if any(key in str(step.get("env", {})) for key in SIGN_IN_KEYS):
+                    holders.append((path.name, job_name, step["id"]))
+    assert holders == [("refresh.yml", "refresh", "build-feed")]
+
+    refresh = load_workflow("refresh.yml")
+    assert "secrets." not in str(refresh.get("env", {}))
+    for job_name in ("save", "publish", "keepalive"):
+        assert job_name in refresh["jobs"], job_name
+        assert "secrets." not in str(refresh["jobs"][job_name]), job_name
+    assert not set(secret_names("ci.yml")) & set(SIGN_IN_KEYS)
+
+    monkeypatch.setenv("REDDIT_CLIENT_ID", "")
+    monkeypatch.setenv("REDDIT_CLIENT_SECRET", "")
+    now = FIRST_RUN
+    config = tmp_path / "feeds.yaml"
+    config.write_text(SOURCE_LIST, encoding="utf-8")
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    entry = {
+        "title": "Blog one",
+        "link": "https://example.com/blog-one",
+        "published": now - timedelta(hours=3),
+        "description": "A teaser.",
+    }
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", [entry]))
+    feed_file = tmp_path / "site" / "data" / "feed.json"
+
+    refresh_args = ["refresh", "--config", str(config), "--sample-feeds", str(samples)]
+    assert main([*refresh_args, "--out", str(feed_file), "--now", now.isoformat()]) == 0
+    assert main(["check-feed", "--feed", str(feed_file), "--schema", str(FEED_SCHEMA)]) == 0
