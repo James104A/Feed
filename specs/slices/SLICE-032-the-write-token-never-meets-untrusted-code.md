@@ -38,7 +38,7 @@
 - **INV-03:** Every checkout in the refresh workflow MUST leave no sign-in stored in the checkout.
 - **INV-04:** A fetch or push made by the refresh scripts MUST send at most one sign-in.
 - **INV-05:** The save job MUST save only a working memory that is the single state file, is at most 5,000,000 bytes and matches the engine state contract, and MUST NOT take any other file from the refresh job.
-- **INV-06:** Every check the SLICE-004 and SLICE-030 workflow tests made before this slice MUST still be made unchanged, except that a check naming the refresh job as the place of the save, upload or publish step names the save job or the publish job instead.
+- **INV-06:** Every check the SLICE-004 and SLICE-030 workflow tests made before this slice MUST still be made unchanged, except that a check naming the refresh job as the place of the save, upload or publish step names the save job or the publish job instead, the check of the keepalive step's settings also allows the keepalive job's own token, and the table of fixed actions also lists the two actions that pass files between jobs.
 - **INV-07:** The refresh scripts MUST NOT run any hook found in the checkout while they save the working memory or add the keepalive change.
 
 ## Functional requirements
@@ -217,7 +217,7 @@
 - **Covers:** INV-06
 - **Given** the SLICE-004 and SLICE-030 workflow tests as they were before this slice
 - **When** the full project test run runs on this slice's workflow files
-- **Then** every one of those checks is still made unchanged and passes, except the checks that named the refresh job as the place of the save, upload or publish step, which name the save job or the publish job instead
+- **Then** every one of those checks is still made unchanged and passes, except the checks that named the refresh job as the place of the save, upload or publish step, which name the save job or the publish job instead, the check of the keepalive step's settings, which also allows the keepalive job's own token, and the table of fixed actions, which also lists the two actions that pass files between jobs
 - **And** no test of either slice is removed, renamed or skipped
 
 ## Effects on shipped behaviour
@@ -253,7 +253,7 @@
 | SLICE-030/INV-01 | kept | AC-17 | Every action, the two new ones included, is fixed to a commit with its tag. |
 | SLICE-030/INV-02 | kept | AC-16 | No shell command contains a workflow value. |
 | SLICE-030/INV-03 | kept | AC-12 | The site is still uploaded only after the memory was saved in the same run. |
-| SLICE-030/INV-04 | changed | INV-06 | The product owner's answer of 2026-12-03. The SLICE-004 and SLICE-030 checks that name the refresh job as the place of the save, upload or publish step name the save job or the publish job instead: in SLICE-004, AC-01 (the deploy and save-memory results, and the order build-page, save-memory, upload), AC-03 (the deploy result), AC-06 (the skipped upload, deploy and save-memory, the deployed run, and deploy as the only publishing step after both builds) and R2, R3, R4 and R5 of the decision matrix test (the deploy, save-memory and upload results); in SLICE-030, the same steps in AC-03, AC-04, AC-05, AC-09, R1 to R4 of the decision matrix test, and the replaced order check that the INV-04 test looks for. Every other check stays unchanged. |
+| SLICE-030/INV-04 | changed | INV-06 | The product owner's answer of 2026-12-03. The SLICE-004 and SLICE-030 checks that name the refresh job as the place of the save, upload or publish step name the save job or the publish job instead: in SLICE-004, AC-01 (the deploy and save-memory results, and the order build-page, save-memory, upload), AC-03 (the deploy result), AC-06 (the skipped upload, deploy and save-memory, the deployed run, and deploy as the only publishing step after both builds) and R2, R3, R4 and R5 of the decision matrix test (the deploy, save-memory and upload results); in SLICE-030, the same steps in AC-03, AC-04, AC-05, AC-09, R1 to R4 of the decision matrix test, and the replaced order check that the INV-04 test looks for. By the owner's second answer of 2026-12-03, two more SLICE-030 checks change: the AC-02 check of the keepalive step's settings also allows the keepalive job's own token, and the AC-01 table of fixed actions also lists actions/upload-artifact v4 and actions/download-artifact v4. Every other check stays unchanged. |
 | SLICE-030/INV-05 | kept | AC-15 | The stored keys still reach only the refresh job's feed-building step. |
 | SLICE-030/R1 | kept | AC-14 | A failed build still saves nothing. |
 | SLICE-030/R2 | kept | AC-12 | A failed save still publishes nothing. |
@@ -287,6 +287,7 @@
 - Decided without a PM: the tokens are each job's own token from the run, never a stored key, so SLICE-004/INV-04 and SLICE-030/INV-05 are untouched and the reader stores nothing new.
 - Decided without a PM: the refusal messages copy the voice of the existing refresh-git.sh and check-feed messages.
 - The product owner (James) answered on 2026-12-03: yes, SLICE-030/INV-04 becomes this slice's INV-06; the SLICE-004 and SLICE-030 workflow checks that name the refresh job as the place of the save, upload or publish step name the save job or the publish job instead, and every other check stays unchanged.
+- The product owner (James) answered a second question on 2026-12-03: yes, the SLICE-030 AC-02 check of the keepalive step's settings may also allow the keepalive job's own token, and the SLICE-030 AC-01 table of fixed actions may also list actions/upload-artifact v4 (ea165f8d65b6e75b540449e92b4886f43607fa02) and actions/download-artifact v4 (d3f86a106a0bac45b974a628896c90dbdf5c8093); every other assertion stays as it is.
 - Must be confirmed on the first live run, because the tests cannot reach the real code host: the save job's push to the data branch and the keepalive's push succeed with the job's own token sent as the one sign-in; the working memory and the built site pass between the jobs; the publish job publishes the site; and the run's log shows no step of the refresh job with write access.
 
 ## Accepted defaults
