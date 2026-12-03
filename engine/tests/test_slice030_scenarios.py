@@ -168,15 +168,24 @@ def test_ac03_a_daytime_refresh_saves_its_memory_before_it_publishes(
     assert decision == "true"
     result = simulate(workflow, event="schedule", job_outputs={"guard": {"due": decision}})
     assert result.conclusion == "success"
-    for key in ("build-feed", "build-page", "save-memory", "upload", "deploy"):
-        assert result.jobs["refresh"].steps[key] == "success", key
+    # INV-06, AC-18, FR-03, FR-13, INV-03: each step is read from the job that now holds it.
+    for job, key in (
+        ("refresh", "build-feed"),
+        ("refresh", "build-page"),
+        ("save", "save-memory"),
+        ("publish", "upload"),
+        ("publish", "deploy"),
+    ):
+        assert result.jobs[job].steps[key] == "success", key
 
-    steps = steps_of(workflow, "refresh")
-    order = list(steps)
+    ran = result.ran_steps()
     assert (
-        order.index("build-page") < order.index("save-memory") < order.index("upload") < order.index("deploy")
+        ran.index(("refresh", "build-page"))
+        < ran.index(("save", "save-memory"))
+        < ran.index(("publish", "upload"))
+        < ran.index(("publish", "deploy"))
     )
-    assert "refresh-git.sh save-state" in steps["save-memory"]["run"]
+    assert "refresh-git.sh save-state" in steps_of(workflow, "save")["save-memory"]["run"]
 
     # The same steps for real: the data branch holds only the state file and `main` gains no commit.
     sandbox = make_sandbox(tmp_path)
@@ -219,7 +228,7 @@ def test_ac04_a_failed_save_publishes_nothing(tmp_path: Path) -> None:
     # 09:00 EST: nothing fails, so the run deploys.
     first_decision = due_decision("schedule", first.isoformat(), tmp_path / "output-first")
     first_run = simulate(workflow, event="schedule", job_outputs={"guard": {"due": first_decision}})
-    assert first_run.jobs["refresh"].steps["deploy"] == "success"
+    assert first_run.jobs["publish"].steps["deploy"] == "success"
 
     # 09:30 EST: the save fails, so the job stops before anything is uploaded or published.
     second_decision = due_decision("schedule", second.isoformat(), tmp_path / "output-second")
@@ -229,12 +238,11 @@ def test_ac04_a_failed_save_publishes_nothing(tmp_path: Path) -> None:
         job_outputs={"guard": {"due": second_decision}},
         failing_steps=["save-memory"],
     )
-    refresh = second_run.jobs["refresh"]
-    assert refresh.steps["save-memory"] == "failure"
-    assert refresh.steps["upload"] == "skipped"
-    assert refresh.steps["deploy"] == "skipped"
+    assert second_run.jobs["save"].steps["save-memory"] == "failure"
+    assert second_run.step_status("publish", "upload") == "skipped"
+    assert second_run.step_status("publish", "deploy") == "skipped"
     assert second_run.conclusion == "failure"
-    deployed = [run for run in (first_run, second_run) if run.jobs["refresh"].steps["deploy"] == "success"]
+    deployed = [run for run in (first_run, second_run) if run.step_status("publish", "deploy") == "success"]
     assert deployed == [first_run]
 
 
@@ -251,16 +259,17 @@ def test_ac05_a_failed_publish_keeps_the_saved_memory(tmp_path: Path, failing: s
         job_outputs={"guard": {"due": decision}},
         failing_steps=[failing],
     )
-    steps = run.jobs["refresh"].steps
-    assert steps["save-memory"] == "success"
-    assert steps["deploy"] != "success"
+    assert run.jobs["save"].steps["save-memory"] == "success"
+    assert run.jobs["publish"].steps["deploy"] != "success"
     assert run.conclusion == "failure"
 
-    # No step after the save runs on a failure or touches the data branch.
-    job_steps = steps_of(workflow, "refresh")
-    order = list(job_steps)
-    for key in order[order.index("save-memory") + 1 :]:
-        step = job_steps[key]
+    # No step after the save, in the save job or the publish job, runs on a failure or touches the
+    # data branch (INV-06, AC-18).
+    save_steps = steps_of(workflow, "save")
+    save_order = list(save_steps)
+    after_save = {key: save_steps[key] for key in save_order[save_order.index("save-memory") + 1 :]}
+    after_save.update({f"publish/{key}": step for key, step in steps_of(workflow, "publish").items()})
+    for key, step in after_save.items():
         condition = str(step.get("if", ""))
         assert "always()" not in condition, key
         assert "failure()" not in condition, key
@@ -282,15 +291,15 @@ def test_ac09_a_failed_build_saves_nothing_and_publishes_nothing(tmp_path: Path,
         job_outputs={"guard": {"due": decision}},
         failing_steps=[failing],
     )
-    steps = run.jobs["refresh"].steps
-    assert steps[failing] == "failure"
-    for later in ("save-memory", "upload", "deploy"):
-        assert steps[later] == "skipped", later
+    assert run.jobs["refresh"].steps[failing] == "failure"
+    for job, later in (("save", "save-memory"), ("publish", "upload"), ("publish", "deploy")):
+        assert run.step_status(job, later) == "skipped", later
     assert run.conclusion == "failure"
 
-    order = list(steps_of(workflow, "refresh"))
-    assert order.index("save-memory") > order.index("build-feed")
-    assert order.index("save-memory") > order.index("build-page")
+    # INV-06, AC-18: in a successful run the save comes after both build steps.
+    ran = simulate(workflow, event="schedule", job_outputs={"guard": {"due": decision}}).ran_steps()
+    assert ran.index(("save", "save-memory")) > ran.index(("refresh", "build-feed"))
+    assert ran.index(("save", "save-memory")) > ran.index(("refresh", "build-page"))
 
 
 SLICE004_TESTS = {
@@ -348,7 +357,8 @@ REPLACED_CHECKS = {
         "assert '\"$DEFAULT_BRANCH\"' in command",
         'assert sorted(secret_names("refresh.yml")) == '
         '["ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"]',
-        'assert order.index("build-page") < order.index("save-memory") < order.index("upload")',
+        'assert ran.index(("refresh", "build-page")) < ran.index(("save", "save-memory")) '
+        '< ran.index(("publish", "upload"))',
     ],
     "test_slice004_decision_matrix.py": [
         'assert guard_step(workflow)["env"]["EVENT_NAME"] == "${{ github.event_name }}"',
