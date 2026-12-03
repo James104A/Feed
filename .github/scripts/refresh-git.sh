@@ -22,7 +22,7 @@
 # The sign-in (SLICE-032). When the step gives REFRESH_GIT_TOKEN (the job's own token), every fetch and
 # push sends one `Authorization: Basic` header made from `x-access-token:<token>`, set through the
 # GIT_CONFIG_COUNT environment settings so the token is never on a command line or in the output. When
-# the checkout already holds a sign-in for origin (any http.*.extraheader setting, or a user in the
+# the checkout already holds a sign-in for origin (an http.extraheader setting, with or without a URL in its key, or a user in the
 # address of origin) the script refuses, before any request, instead of sending a second one. With no
 # token it adds no sign-in of its own. The settings also set core.hooksPath=/dev/null for every
 # subcommand, so no hook planted in the checkout runs.
@@ -111,7 +111,9 @@ configure_git() {
   count=$((count + 1))
   if [ -n "${REFRESH_GIT_TOKEN:-}" ]; then
     local origin_url=""
-    if git config --get-regexp '^http\..*\.extraheader$' >/dev/null 2>&1; then
+    # git lowercases the section and the name of a setting when it lists them, so this matches
+    # `http.extraheader` and `http.<url>.extraheader` in any letter case.
+    if git config --get-regexp '^http\.(.*\.)?extraheader$' >/dev/null 2>&1; then
       die "the checkout already holds a sign-in for origin; refusing to send a second one"
     fi
     origin_url="$(git remote get-url origin 2>/dev/null || true)"
