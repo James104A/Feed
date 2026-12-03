@@ -307,3 +307,33 @@ def test_ac07_a_working_memory_that_breaks_its_contract_is_refused(
     run = run_that_fails(load_workflow("refresh.yml"), "check-memory")
     assert run.jobs["save"].steps["check-memory"] == "failure"
     assert_nothing_saved_or_published(run)
+
+
+FIRST_RUN = datetime(2026, 11, 24, 14, 0, tzinfo=UTC)
+SECOND_RUN = FIRST_RUN + timedelta(minutes=30)
+
+
+def run_at(workflow: dict[str, Any], tmp_path: Path, when: datetime, *failing: str) -> RunResult:
+    """Replay the scheduled run at `when`, after the real guard decided, with the named steps failing."""
+    decision = due_decision("schedule", when.isoformat(), tmp_path / f"output-{when:%H%M}-{len(failing)}")
+    assert decision == "true"
+    return simulate(
+        workflow, event="schedule", job_outputs={"guard": {"due": decision}}, failing_steps=failing
+    )
+
+
+def test_ac12_a_failed_save_publishes_nothing(tmp_path: Path) -> None:
+    """AC-12, FR-13: the 09:30 save fails, so the publish job is skipped and only 09:00 is deployed."""
+    workflow = load_workflow("refresh.yml")
+    first_run = run_at(workflow, tmp_path, FIRST_RUN)
+    assert first_run.step_status("publish", "deploy") == "success"
+
+    second_run = run_at(workflow, tmp_path, SECOND_RUN, "save-memory")
+
+    assert second_run.jobs["save"].steps["save-memory"] == "failure"
+    assert second_run.jobs["publish"].status == "skipped"
+    assert second_run.step_status("publish", "upload") == "skipped"
+    assert second_run.step_status("publish", "deploy") == "skipped"
+    assert second_run.conclusion == "failure"
+    deployed = [run for run in (first_run, second_run) if run.step_status("publish", "deploy") == "success"]
+    assert deployed == [first_run]
