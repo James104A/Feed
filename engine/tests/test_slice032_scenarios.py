@@ -7,8 +7,17 @@ throwaway sandbox (ADR-0004). Nothing here reaches the network.
 
 from __future__ import annotations
 
-from refresh_workflow import load_workflow
-from test_slice004_scenarios import steps_of
+import shutil
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from feed_engine.cli import main
+from git_sandbox import make_sandbox
+from refresh_workflow import load_workflow, simulate
+from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, steps_of
+from test_slice032_check_state import STATE_SCHEMA
 
 OWN_CREDENTIAL = "${{ github.token }}"
 
@@ -74,3 +83,131 @@ def test_ac03_no_checkout_keeps_a_sign_in() -> None:
             assert step.get("with", {}).get("persist-credentials") is False, job_name
     for job_name in ("guard", "refresh", "save", "keepalive"):
         assert len(checkouts.get(job_name, [])) == 1, job_name
+
+
+RUNNER_MEMORY_DIR = "${{ runner.temp }}/working-memory"
+CHECK_MEMORY_COMMAND = (
+    'uv run --frozen --project engine feed-engine check-state --artifact "$MEMORY_DIR" '
+    "--schema contracts/data/engine-state.schema.json --out state/items.json"
+)
+JOBS = ("guard", "refresh", "save", "publish", "keepalive")
+
+
+def settings_of(step: dict[str, Any]) -> dict[str, Any]:
+    """The step's `with` settings."""
+    settings: dict[str, Any] = step.get("with", {})
+    return settings
+
+
+def steps_using(workflow: dict[str, Any], job: str, action: str) -> dict[str, dict[str, Any]]:
+    """The steps of `job` that use `action`, by key, in file order."""
+    return {
+        key: step
+        for key, step in steps_of(workflow, job).items()
+        if str(step.get("uses", "")).startswith(action + "@")
+    }
+
+
+def test_ac04_a_daytime_refresh_saves_the_checked_memory_in_its_own_job_and_then_publishes(
+    tmp_path: Path, rss: Callable[..., bytes]
+) -> None:
+    """AC-04, FR-02, FR-03, FR-04, FR-08: build, pass on two files, check, save, then upload and publish."""
+    now = datetime(2026, 11, 24, 14, 0, tzinfo=UTC)
+    assert now.weekday() == 1
+    workflow = load_workflow("refresh.yml")
+
+    decision = due_decision("schedule", now.isoformat(), tmp_path / "github-output")
+    assert decision == "true"
+    result = simulate(workflow, event="schedule", job_outputs={"guard": {"due": decision}})
+    assert result.conclusion == "success"
+    assert {name: job.status for name, job in result.jobs.items()} == dict.fromkeys(JOBS, "success")
+
+    # The refresh job passes on the working memory file and the built site, and nothing else.
+    refresh_steps = steps_of(workflow, "refresh")
+    order = list(refresh_steps)
+    uploads = steps_using(workflow, "refresh", "actions/upload-artifact")
+    assert list(uploads) == ["pass-memory", "pass-site"]
+    assert (
+        settings_of(uploads["pass-memory"]).items()
+        >= {
+            "name": "working-memory",
+            "path": "state/items.json",
+            "if-no-files-found": "error",
+        }.items()
+    )
+    assert settings_of(uploads["pass-site"]).items() >= {"name": "site", "path": "site"}.items()
+    assert min(order.index("pass-memory"), order.index("pass-site")) > order.index("build-page")
+
+    # The save job checks out fresh, takes only the memory, checks it and saves it.
+    save = workflow["jobs"]["save"]
+    assert save["needs"] == "refresh"
+    save_steps = steps_of(workflow, "save")
+    assert list(save_steps) == [
+        "Check out",
+        "Set up uv",
+        "Set up Python",
+        "take-memory",
+        "check-memory",
+        "save-memory",
+    ]
+    assert (
+        settings_of(save_steps["take-memory"]).items()
+        >= {
+            "name": "working-memory",
+            "path": RUNNER_MEMORY_DIR,
+        }.items()
+    )
+    assert save_steps["take-memory"]["uses"].startswith("actions/download-artifact@")
+    assert save_steps["check-memory"]["env"]["MEMORY_DIR"] == RUNNER_MEMORY_DIR
+    assert save_steps["check-memory"]["run"].strip() == CHECK_MEMORY_COMMAND
+    assert save_steps["save-memory"]["run"].strip() == "bash .github/scripts/refresh-git.sh save-state"
+
+    # The publish job waits for both and uploads and publishes the site.
+    publish = workflow["jobs"]["publish"]
+    assert sorted(publish["needs"]) == ["refresh", "save"]
+    publish_steps = steps_of(workflow, "publish")
+    assert list(publish_steps) == ["take-site", "upload", "deploy"]
+    assert settings_of(publish_steps["take-site"]).items() >= {"name": "site", "path": "site"}.items()
+    assert publish_steps["take-site"]["uses"].startswith("actions/download-artifact@")
+    assert settings_of(publish_steps["upload"])["path"] == "site"
+    assert publish_steps["upload"]["uses"].startswith("actions/upload-pages-artifact@")
+
+    for job_name in workflow["jobs"]:
+        for key, step in steps_using(workflow, job_name, "actions/download-artifact").items():
+            assert "name" in settings_of(step), (job_name, key)
+
+    # The same steps for real: build, check, pass on one file, check it in a fresh checkout, save it.
+    sandbox = make_sandbox(tmp_path)
+    work = sandbox.work
+    (work / "feeds.yaml").write_text(SOURCE_LIST, encoding="utf-8")
+    samples = work / "samples"
+    samples.mkdir()
+    entry = {
+        "title": "Blog one",
+        "link": "https://example.com/blog-one",
+        "published": now - timedelta(hours=3),
+        "description": "A teaser.",
+    }
+    (samples / "example-blog.xml").write_bytes(rss("Example Blog", [entry]))
+    feed_file = work / "site" / "data" / "feed.json"
+    main_before = sandbox.origin_rev("refs/heads/main")
+
+    assert sandbox.run_script("load-state").returncode == 0
+    refresh_args = ["refresh", "--config", str(work / "feeds.yaml"), "--sample-feeds", str(samples)]
+    assert main([*refresh_args, "--out", str(feed_file), "--now", now.isoformat()]) == 0
+    assert main(["check-feed", "--feed", str(feed_file), "--schema", str(FEED_SCHEMA)]) == 0
+    built = (work / "state" / "items.json").read_bytes()
+    artifact = tmp_path / "working-memory"
+    artifact.mkdir()
+    shutil.copy(work / "state" / "items.json", artifact / "items.json")
+
+    checkout = sandbox.clone("save-checkout")
+    assert "extraheader" not in sandbox.git("config", "--list", "--local", cwd=checkout)
+    check = ["check-state", "--artifact", str(artifact), "--schema", str(STATE_SCHEMA)]
+    assert main([*check, "--out", str(checkout / "state" / "items.json")]) == 0
+    assert sandbox.run_script("save-state", cwd=checkout).returncode == 0
+
+    assert sandbox.origin_files("refs/heads/data") == ["state/items.json"]
+    assert sandbox.origin_bytes("refs/heads/data", "state/items.json") == built
+    assert sandbox.origin_rev("refs/heads/main") == main_before
+    assert sandbox.origin_commit_count("refs/heads/main") == 1
