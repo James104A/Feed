@@ -31,3 +31,32 @@ def test_ac01_the_build_runs_in_a_job_that_can_only_read() -> None:
     assert [key for key, step in steps.items() if names_a_job_token(step)] == ["load-memory"]
     assert steps["load-memory"]["env"]["REFRESH_GIT_TOKEN"] == OWN_CREDENTIAL
     assert [key for key, step in steps.items() if "token" in step.get("with", {})] == []
+
+
+def test_ac02_only_the_save_job_and_the_keepalive_job_can_write_and_one_step_in_each_holds_the_token() -> (
+    None
+):
+    """AC-02, INV-02, FR-04, FR-09: write access is held by `save` and `keepalive`, one token step each."""
+    workflow = load_workflow("refresh.yml")
+    assert workflow["permissions"] == {"contents": "read"}
+
+    writers = [
+        name
+        for name, job in workflow["jobs"].items()
+        if job.get("permissions", {}).get("contents") == "write"
+    ]
+    assert sorted(writers) == ["keepalive", "save"]
+
+    for job_name in writers:
+        for key, step in steps_of(workflow, job_name).items():
+            command = str(step.get("run", ""))
+            for forbidden in ("feed-engine refresh", "npm ci", "npm install", "npm run"):
+                assert forbidden not in command, (job_name, key)
+            assert not str(step.get("uses", "")).startswith("actions/setup-node"), (job_name, key)
+
+    for job_name, holder in (("save", "save-memory"), ("keepalive", "keepalive")):
+        steps = steps_of(workflow, job_name)
+        assert [key for key, step in steps.items() if names_a_job_token(step)] == [holder]
+        assert steps[holder]["env"]["REFRESH_GIT_TOKEN"] == OWN_CREDENTIAL
+
+    assert workflow["jobs"]["publish"]["permissions"] == {"pages": "write", "id-token": "write"}
