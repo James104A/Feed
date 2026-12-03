@@ -152,6 +152,12 @@ class RunResult:
             if status != "skipped"
         ]
 
+    def step_status(self, job: str, key: str) -> str:
+        """The status of one step of `job`, or "skipped" when the whole job was skipped."""
+        if self.jobs[job].status == "skipped":
+            return "skipped"
+        return self.jobs[job].steps[key]
+
 
 def _terms(expression: object) -> list[str]:
     if not isinstance(expression, str):

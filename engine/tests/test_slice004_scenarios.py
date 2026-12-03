@@ -57,16 +57,21 @@ def test_ac01_a_daytime_scheduled_refresh_publishes_and_saves_memory(
     assert decision == "true"
     result = simulate(workflow, event="schedule", job_outputs={"guard": {"due": decision}})
     assert result.conclusion == "success"
-    assert result.jobs["refresh"].steps["deploy"] == "success"
-    assert result.jobs["refresh"].steps["save-memory"] == "success"
+    assert result.jobs["publish"].steps["deploy"] == "success"
+    assert result.jobs["save"].steps["save-memory"] == "success"
 
-    # The steps are wired in the order the scenario needs.
+    # The steps are wired in the order the scenario needs (INV-06, AC-18, FR-03, FR-08: now across the jobs).
     steps = steps_of(workflow, "refresh")
     order = list(steps)
     assert order.index("load-memory") < order.index("build-feed")
-    assert order.index("build-page") < order.index("save-memory") < order.index("upload")
+    ran = result.ran_steps()
+    assert (
+        ran.index(("refresh", "build-page"))
+        < ran.index(("save", "save-memory"))
+        < ran.index(("publish", "upload"))
+    )
     assert "refresh-git.sh load-state" in steps["load-memory"]["run"]
-    assert "refresh-git.sh save-state" in steps["save-memory"]["run"]
+    assert "refresh-git.sh save-state" in steps_of(workflow, "save")["save-memory"]["run"]
     build = steps["build-feed"]["run"]
     assert "feed-engine refresh --config feeds.yaml --out site/data/feed.json" in build
     assert "feed-engine check-feed" in build
@@ -143,7 +148,7 @@ def test_ac03_a_refresh_started_by_hand_runs_at_once_at_1am(tmp_path: Path) -> N
 
     assert decision == "true"
     assert result.jobs["refresh"].status == "success"
-    assert result.jobs["refresh"].steps["deploy"] == "success"
+    assert result.jobs["publish"].steps["deploy"] == "success"
     assert result.conclusion == "success"
 
 
@@ -216,7 +221,7 @@ def test_ac06_a_feed_that_fails_the_check_leaves_the_last_deployment_in_place(
     # 09:00 EST: nothing fails, so the run deploys.
     first_decision = due_decision("schedule", first.isoformat(), tmp_path / "output-first")
     first_run = simulate(workflow, event="schedule", job_outputs={"guard": {"due": first_decision}})
-    assert first_run.jobs["refresh"].steps["deploy"] == "success"
+    assert first_run.jobs["publish"].steps["deploy"] == "success"
 
     # 09:30 EST: the feed the engine wrote has lost `generated_at`, so the check fails the build.
     (tmp_path / "feeds.yaml").write_text(SOURCE_LIST, encoding="utf-8")
@@ -249,27 +254,25 @@ def test_ac06_a_feed_that_fails_the_check_leaves_the_last_deployment_in_place(
     )
     refresh = second_run.jobs["refresh"]
     assert refresh.steps["build-feed"] == "failure"
-    for later in ("upload", "deploy", "save-memory"):
-        assert refresh.steps[later] == "skipped", later
+    for job, later in (("publish", "upload"), ("publish", "deploy"), ("save", "save-memory")):
+        assert second_run.step_status(job, later) == "skipped", later
     assert second_run.conclusion == "failure"
-    deployed = [
-        run for run in (first_run, second_run) if run.jobs["refresh"].steps.get("deploy") == "success"
-    ]
+    deployed = [run for run in (first_run, second_run) if run.step_status("publish", "deploy") == "success"]
     assert deployed == [first_run]
 
     # `deploy` is the only publishing step, comes after both build steps, and nothing in the job
     # carries on past a failure.
     steps = steps_of(workflow, "refresh")
-    order = list(steps)
     publishing = [
         (job_name, key)
         for job_name in workflow["jobs"]
         for key, step in steps_of(workflow, job_name).items()
         if str(step.get("uses", "")).startswith("actions/deploy-pages")
     ]
-    assert publishing == [("refresh", "deploy")]
-    assert order.index("deploy") > order.index("build-feed")
-    assert order.index("deploy") > order.index("build-page")
+    assert publishing == [("publish", "deploy")]
+    ran = first_run.ran_steps()
+    assert ran.index(("publish", "deploy")) > ran.index(("refresh", "build-feed"))
+    assert ran.index(("publish", "deploy")) > ran.index(("refresh", "build-page"))
     for step in steps.values():
         condition = str(step.get("if", ""))
         assert "always()" not in condition
