@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import App from "@/App"
+import { blockedStorage } from "@/test/blockedStorage"
 import { FakeIntersectionObserver, manualScheduler, waitUntilWatched } from "@/test/fakeViewing"
 import { makeFeed, makeItem, type FixtureFeed } from "@/test/feedFixture"
 import { feedSchemaErrors } from "@/test/schema"
@@ -19,14 +20,6 @@ const feed: FixtureFeed = makeFeed({
   items: [itemA, itemB, itemC],
 })
 const titles = [itemA.title, itemB.title, itemC.title]
-
-/** A storage whose reads and writes both throw, as when the phone blocks Feed from storing anything. */
-function blockedStorage(): Storage {
-  const blocked = () => {
-    throw new DOMException("The operation is insecure.", "SecurityError")
-  }
-  return { getItem: blocked, setItem: blocked } as unknown as Storage
-}
 
 /** Shows a card on screen at `ratio`, whichever of its elements the page observes. */
 function show(card: HTMLElement, ratio: number): void {
