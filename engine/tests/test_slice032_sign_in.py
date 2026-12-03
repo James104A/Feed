@@ -138,3 +138,50 @@ def test_with_no_token_the_scripts_send_no_sign_in_of_their_own(
     assert (fresh / STATE_PATH).read_bytes() == (sandbox.work / STATE_PATH).read_bytes()
     assert len(host.requests) > 0
     assert all(request.authorization == [] for request in host.requests)
+
+
+def plant_hooks(folder: Path, markers: Path) -> list[Path]:
+    """Write executable `pre-push` and `pre-commit` hooks in `folder`; each makes its own marker file."""
+    folder.mkdir(parents=True, exist_ok=True)
+    markers.mkdir(parents=True, exist_ok=True)
+    planted = []
+    for name in ("pre-push", "pre-commit"):
+        marker = markers / name
+        hook = folder / name
+        hook.write_text(f"#!/bin/sh\ntouch '{marker}'\nexit 0\n", encoding="utf-8")
+        hook.chmod(0o700)
+        planted.append(marker)
+    return planted
+
+
+def test_a_hook_planted_in_the_checkout_never_runs(tmp_path: Path, engine_state: bytes) -> None:
+    """AC-08, INV-07: hooks in `.git/hooks` run for neither a save nor a keepalive."""
+    sandbox = make_sandbox(tmp_path, committed_at=NOW - timedelta(days=46))
+    markers = plant_hooks(sandbox.work / ".git" / "hooks", tmp_path / "markers")
+    write_state(sandbox.work, engine_state)
+
+    assert_hooks_stay_quiet(sandbox, markers)
+
+
+def test_a_hook_in_a_folder_named_by_core_hooks_path_never_runs(tmp_path: Path, engine_state: bytes) -> None:
+    """AC-08, INV-07: hooks in the folder `core.hooksPath` names never run."""
+    sandbox = make_sandbox(tmp_path, committed_at=NOW - timedelta(days=46))
+    hooks = tmp_path / "planted-hooks"
+    markers = plant_hooks(hooks, tmp_path / "markers")
+    sandbox.git("config", "core.hooksPath", str(hooks))
+    write_state(sandbox.work, engine_state)
+
+    assert_hooks_stay_quiet(sandbox, markers)
+
+
+def assert_hooks_stay_quiet(sandbox: Sandbox, markers: list[Path]) -> None:
+    env = {"REFRESH_NOW": str(int(NOW.timestamp()))}
+
+    saved = sandbox.run_script("save-state", env=env)
+    kept = sandbox.run_script("keepalive", "main", env=env)
+
+    assert saved.returncode == 0, saved.stderr
+    assert kept.returncode == 0, kept.stderr
+    assert sandbox.origin_files("refs/heads/data") == [STATE_PATH]
+    assert sandbox.origin_commit_count("refs/heads/main") == 2
+    assert [marker.exists() for marker in markers] == [False, False]
