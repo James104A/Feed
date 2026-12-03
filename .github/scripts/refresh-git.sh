@@ -18,6 +18,14 @@
 #       HEAD to now (REFRESH_NOW in Unix seconds when set, else the clock). At 45 or more, write one line
 #       (the UTC time) to .github/heartbeat, commit only that file and push HEAD to origin's
 #       <default-branch>; below 45 change nothing. Prints one line saying which happened.
+#
+# The sign-in (SLICE-032). When the step gives REFRESH_GIT_TOKEN (the job's own token), every fetch and
+# push sends one `Authorization: Basic` header made from `x-access-token:<token>`, set through the
+# GIT_CONFIG_COUNT environment settings so the token is never on a command line or in the output. When
+# the checkout already holds a sign-in for origin (any http.*.extraheader setting, or a user in the
+# address of origin) the script refuses, before any request, instead of sending a second one. With no
+# token it adds no sign-in of its own. The settings also set core.hooksPath=/dev/null for every
+# subcommand, so no hook planted in the checkout runs.
 set -euo pipefail
 
 STATE_FILE="state/items.json"
@@ -92,6 +100,34 @@ keepalive() {
   git push --quiet origin "HEAD:refs/heads/${branch}"
   echo "keepalive needed: ${quiet_days} quiet days"
 }
+
+# Adds settings to git through the environment, after any already set, so the checkout's own
+# configuration cannot override them: hooks are always switched off, and the sign-in is added only
+# when the step gave a token.
+configure_git() {
+  local count="${GIT_CONFIG_COUNT:-0}"
+  [[ "${count}" =~ ^[0-9]+$ ]] || die "GIT_CONFIG_COUNT must be a number"
+  export "GIT_CONFIG_KEY_${count}=core.hooksPath" "GIT_CONFIG_VALUE_${count}=/dev/null"
+  count=$((count + 1))
+  if [ -n "${REFRESH_GIT_TOKEN:-}" ]; then
+    local origin_url=""
+    if git config --get-regexp '^http\..*\.extraheader$' >/dev/null 2>&1; then
+      die "the checkout already holds a sign-in for origin; refusing to send a second one"
+    fi
+    origin_url="$(git remote get-url origin 2>/dev/null || true)"
+    if [[ "${origin_url}" =~ ^[A-Za-z][A-Za-z0-9+.-]*://[^/]*@ ]]; then
+      die "the checkout already holds a sign-in for origin; refusing to send a second one"
+    fi
+    local credentials
+    credentials="$(printf 'x-access-token:%s' "${REFRESH_GIT_TOKEN}" | base64 | tr -d '\n')"
+    export "GIT_CONFIG_KEY_${count}=http.extraHeader" "GIT_CONFIG_VALUE_${count}=Authorization: Basic ${credentials}"
+    count=$((count + 1))
+  fi
+  unset REFRESH_GIT_TOKEN
+  export GIT_CONFIG_COUNT="${count}"
+}
+
+configure_git
 
 case "${1:-}" in
   load-state) load_state ;;
