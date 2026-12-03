@@ -253,6 +253,7 @@
 | SLICE-030/INV-01 | kept | AC-17 | Every action, the two new ones included, is fixed to a commit with its tag. |
 | SLICE-030/INV-02 | kept | AC-16 | No shell command contains a workflow value. |
 | SLICE-030/INV-03 | kept | AC-12 | The site is still uploaded only after the memory was saved in the same run. |
+| SLICE-030/INV-04 | changed | INV-06 | The product owner's answer of 2026-12-03. The SLICE-004 and SLICE-030 checks that name the refresh job as the place of the save, upload or publish step name the save job or the publish job instead: in SLICE-004, AC-01 (the deploy and save-memory results, and the order build-page, save-memory, upload), AC-03 (the deploy result), AC-06 (the skipped upload, deploy and save-memory, the deployed run, and deploy as the only publishing step after both builds) and R2, R3, R4 and R5 of the decision matrix test (the deploy, save-memory and upload results); in SLICE-030, the same steps in AC-03, AC-04, AC-05, AC-09, R1 to R4 of the decision matrix test, and the replaced order check that the INV-04 test looks for. Every other check stays unchanged. |
 | SLICE-030/INV-05 | kept | AC-15 | The stored keys still reach only the refresh job's feed-building step. |
 | SLICE-030/R1 | kept | AC-14 | A failed build still saves nothing. |
 | SLICE-030/R2 | kept | AC-12 | A failed save still publishes nothing. |
@@ -285,6 +286,7 @@
 - Decided without a PM: the scripts refuse, rather than replace, a sign-in the checkout already holds when a token is given, so two sign-ins can never be sent and a misconfigured checkout fails loudly; with no token they send no sign-in of their own, so the existing local tests run as before.
 - Decided without a PM: the tokens are each job's own token from the run, never a stored key, so SLICE-004/INV-04 and SLICE-030/INV-05 are untouched and the reader stores nothing new.
 - Decided without a PM: the refusal messages copy the voice of the existing refresh-git.sh and check-feed messages.
+- The product owner (James) answered on 2026-12-03: yes, SLICE-030/INV-04 becomes this slice's INV-06; the SLICE-004 and SLICE-030 workflow checks that name the refresh job as the place of the save, upload or publish step name the save job or the publish job instead, and every other check stays unchanged.
 - Must be confirmed on the first live run, because the tests cannot reach the real code host: the save job's push to the data branch and the keepalive's push succeed with the job's own token sent as the one sign-in; the working memory and the built site pass between the jobs; the publish job publishes the site; and the run's log shows no step of the refresh job with write access.
 
 ## Accepted defaults
@@ -293,4 +295,4 @@
 
 ## Open questions
 
-- Should SLICE-030/INV-04 (every SLICE-004 workflow check stays unchanged except the four SLICE-030 replaced) be changed to INV-06 of this slice, so that the SLICE-004 and SLICE-030 checks that name the refresh job as the place of the save, upload or publish step name the save job or the publish job instead, with every other check unchanged? Recommended: yes, because the ticket's own layout moves the save out of the refresh job and no layout that does that can keep those checks; the row "SLICE-030/INV-04 | changed | INV-06" in Effects on shipped behaviour, and INV-06 and AC-18 themselves, wait for this answer, and a "no" means the ticket cannot be built as asked. Follow up: the product manager who owns the refresh slices (ticket LOCAL-024's owner).
+- None.
