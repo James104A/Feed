@@ -337,3 +337,25 @@ def test_ac12_a_failed_save_publishes_nothing(tmp_path: Path) -> None:
     assert second_run.conclusion == "failure"
     deployed = [run for run in (first_run, second_run) if run.step_status("publish", "deploy") == "success"]
     assert deployed == [first_run]
+
+
+@pytest.mark.parametrize("failing", ["upload", "deploy"])
+def test_ac13_a_failed_publish_keeps_the_saved_memory(tmp_path: Path, failing: str) -> None:
+    """AC-13, FR-04, FR-08: the save succeeded, the publish did not, and the publish job cannot save."""
+    workflow = load_workflow("refresh.yml")
+
+    run = run_at(workflow, tmp_path, SECOND_RUN, failing)
+
+    assert run.jobs["save"].steps["save-memory"] == "success"
+    assert run.step_status("publish", "deploy") != "success"
+    assert run.conclusion == "failure"
+    for key, step in steps_of(workflow, "publish").items():
+        condition = str(step.get("if", ""))
+        assert "always()" not in condition, key
+        assert "failure()" not in condition, key
+        assert "continue-on-error" not in step, key
+        command = str(step.get("run", ""))
+        assert "save-state" not in command, key
+        assert "git push" not in command, key
+        assert not names_a_job_token(step), key
+    assert "contents" not in workflow["jobs"]["publish"].get("permissions", {})
