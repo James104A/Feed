@@ -359,3 +359,20 @@ def test_ac13_a_failed_publish_keeps_the_saved_memory(tmp_path: Path, failing: s
         assert "git push" not in command, key
         assert not names_a_job_token(step), key
     assert "contents" not in workflow["jobs"]["publish"].get("permissions", {})
+
+
+@pytest.mark.parametrize("failing", ["build-feed", "build-page"])
+def test_ac14_a_failed_build_saves_nothing_and_publishes_nothing(tmp_path: Path, failing: str) -> None:
+    """AC-14, FR-01: a failed build skips the hand-over, the save job and the publish job."""
+    workflow = load_workflow("refresh.yml")
+    first_run = run_at(workflow, tmp_path, FIRST_RUN)
+
+    second_run = run_at(workflow, tmp_path, SECOND_RUN, failing)
+
+    assert second_run.jobs["refresh"].steps[failing] == "failure"
+    assert second_run.jobs["save"].status == "skipped"
+    assert second_run.jobs["publish"].status == "skipped"
+    assert second_run.step_status("refresh", "pass-memory") == "skipped"
+    assert second_run.conclusion == "failure"
+    deployed = [run for run in (first_run, second_run) if run.step_status("publish", "deploy") == "success"]
+    assert deployed == [first_run]
