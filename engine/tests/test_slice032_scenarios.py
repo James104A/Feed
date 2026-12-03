@@ -19,7 +19,7 @@ from feed_engine.cli import main
 from git_sandbox import make_sandbox
 from refresh_workflow import RunResult, load_workflow, simulate
 from test_slice004_scenarios import FEED_SCHEMA, SOURCE_LIST, due_decision, steps_of
-from test_slice032_check_state import NOT_SINGLE, STATE_SCHEMA
+from test_slice032_check_state import LIMIT, NOT_SINGLE, STATE_SCHEMA, TOO_LARGE
 
 OWN_CREDENTIAL = "${{ github.token }}"
 
@@ -255,3 +255,34 @@ def test_ac05_extra_files_passed_on_as_working_memory_are_refused(
     run = run_that_fails(load_workflow("refresh.yml"), "check-memory")
     assert run.jobs["save"].steps["check-memory"] == "failure"
     assert_nothing_saved_or_published(run)
+
+
+def check_memory_in(folder: Path, out: Path, capsys: pytest.CaptureFixture[str]) -> tuple[int, str, str]:
+    """Run `feed-engine check-state` on `folder`; return the exit code, stdout and stderr."""
+    capsys.readouterr()
+    code = main(["check-state", "--artifact", str(folder), "--schema", str(STATE_SCHEMA), "--out", str(out)])
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err
+
+
+def test_ac06_an_oversized_working_memory_is_refused_and_the_run_still_ends(
+    tmp_path: Path, engine_state: bytes, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-06, FR-06, INV-05: 5,000,001 bytes is refused, 5,000,000 bytes that match the contract is not."""
+    artifact = tmp_path / "working-memory"
+    artifact.mkdir()
+    out = tmp_path / "checkout" / "state" / "items.json"
+
+    (artifact / "items.json").write_bytes(engine_state + b" " * (LIMIT + 1 - len(engine_state)))
+    code, stdout, stderr = check_memory_in(artifact, out, capsys)
+    assert (code, stdout, stderr) == (1, "", TOO_LARGE + "\n")
+    assert not out.exists()
+
+    run = run_that_fails(load_workflow("refresh.yml"), "check-memory")
+    assert run.jobs["save"].steps["check-memory"] == "failure"
+    assert_nothing_saved_or_published(run)
+
+    (artifact / "items.json").write_bytes(engine_state + b" " * (LIMIT - len(engine_state)))
+    code, stdout, stderr = check_memory_in(artifact, out, capsys)
+    assert (code, stderr) == (0, "")
+    assert out.stat().st_size == LIMIT
