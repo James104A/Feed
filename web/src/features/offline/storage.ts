@@ -3,8 +3,7 @@
 // that key belong to other features and are kept as they are. The stored text is re-checked with
 // `readFeed` and is only ever rendered as plain text (ADR-0006).
 import { readFeed, type Feed } from "@/features/feed/feed"
-
-const KEY = "feed:v1"
+import { isRecord, readStored, writeStored } from "@/lib/storage"
 
 export interface SavedFeed {
   feed: Feed
@@ -18,23 +17,12 @@ export interface FeedStore {
   saveFeed(feed: Feed, savedAt: Date): void
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function readStored(storage: Storage): Record<string, unknown> | null {
-  const text = storage.getItem(KEY)
-  if (text === null) return null
-  const value: unknown = JSON.parse(text)
-  return isRecord(value) ? value : null
-}
-
 export function createFeedStore(storage: Storage | null): FeedStore {
   return {
     readSavedFeed() {
       if (storage === null) return null
       try {
-        const saved = readStored(storage)?.savedFeed
+        const saved = readStored(storage).stored?.savedFeed
         if (!isRecord(saved) || typeof saved.savedAt !== "string") return null
         const feed = readFeed(saved.feed)
         return feed === null ? null : { feed, savedAt: saved.savedAt }
@@ -44,18 +32,11 @@ export function createFeedStore(storage: Storage | null): FeedStore {
     },
     saveFeed(feed, savedAt) {
       if (storage === null) return
-      try {
-        let stored: Record<string, unknown> | null = null
-        try {
-          stored = readStored(storage)
-        } catch {
-          // Unreadable text under feed:v1 is replaced by the new copy.
-        }
-        const savedFeed: SavedFeed = { feed, savedAt: savedAt.toISOString() }
-        storage.setItem(KEY, JSON.stringify({ ...stored, savedFeed }))
-      } catch {
-        // Private mode or a full storage: the reader still sees the feed, it just is not saved.
-      }
+      // Unreadable text under feed:v1 is replaced by the new copy; a full or unavailable storage just
+      // keeps no copy, and the reader still sees the feed.
+      const { stored } = readStored(storage)
+      const savedFeed: SavedFeed = { feed, savedAt: savedAt.toISOString() }
+      writeStored(storage, { ...stored, savedFeed })
     },
   }
 }

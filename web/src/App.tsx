@@ -5,6 +5,7 @@ import { createPositionStore, type PositionStore } from "@/features/position/sto
 import { createSeenStore, type SeenStore } from "@/features/seen/storage"
 import type { ViewTrackerDeps } from "@/features/seen/viewTracker"
 import { createTopicStore, type TopicStore } from "@/features/topics/storage"
+import { browserStorage } from "@/lib/storage"
 
 interface AppProps {
   fetchFeedFile?: FetchFeedFile
@@ -22,14 +23,6 @@ interface AppProps {
 const defaultFetchFeedFile: FetchFeedFile = (path, init) => fetch(path, init)
 const defaultNow = () => new Date()
 const defaultIsOnline = () => navigator.onLine
-
-function browserStorage(): Storage | null {
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
 
 const storage = browserStorage()
 const defaultStore = createFeedStore(storage)
