@@ -118,3 +118,23 @@ def test_an_origin_address_with_a_user_and_password_is_refused_instead_of_sendin
     result = run_with_token(sandbox, ("save-state",))
 
     assert_refused_before_any_request(result, sandbox, host, refs_before)
+
+
+def test_with_no_token_the_scripts_send_no_sign_in_of_their_own(
+    tmp_path: Path, git_host: Callable[..., GitHostStandIn]
+) -> None:
+    """AC-11, FR-12, INV-04: without `REFRESH_GIT_TOKEN` a save and a load send no `Authorization` header."""
+    sandbox = make_sandbox(tmp_path)
+    write_state(sandbox.work, SEEDED)
+    host = git_host(sandbox)
+    fresh = sandbox.clone("fresh-checkout")
+    sandbox.git("remote", "set-url", "origin", host.url, cwd=fresh)
+
+    saved = sandbox.run_script("save-state")
+    loaded = sandbox.run_script("load-state", cwd=fresh)
+
+    assert saved.returncode == 0, saved.stderr
+    assert loaded.returncode == 0, loaded.stderr
+    assert (fresh / STATE_PATH).read_bytes() == (sandbox.work / STATE_PATH).read_bytes()
+    assert len(host.requests) > 0
+    assert all(request.authorization == [] for request in host.requests)
