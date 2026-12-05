@@ -3,8 +3,7 @@
 // the other fields of that key (such as `savedFeed`) belong to other features and are kept as they
 // are. Memory is forgotten 72 hours after it was recorded (INV-02). Every storage access is guarded:
 // a phone that allows no storage just remembers nothing (FR-05).
-const KEY = "feed:v1"
-const FORGET_AFTER_MS = 72 * 60 * 60 * 1000
+import { FORGET_AFTER_MS, isRecord, isTime, readStored as readFeedV1, writeStored } from "@/lib/storage"
 
 interface SeenEntry {
   at: string
@@ -37,14 +36,6 @@ export interface SeenStore {
   beginVisit(visitId: string, itemIds: readonly string[], now: Date): SeenSnapshot
   /** Remembers an item as seen, and as opened when asked. The first time is kept. Never throws. */
   markSeen(itemId: string, at: Date, options?: { opened?: boolean }): void
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function isTime(value: unknown): value is string {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value))
 }
 
 function readSeen(value: unknown): Record<string, SeenEntry> {
@@ -84,16 +75,7 @@ function readStored(storage: Storage): {
   memory: Memory
   readable: boolean
 } {
-  let stored: Record<string, unknown> | null = null
-  let readable = true
-  try {
-    const text = storage.getItem(KEY)
-    const value: unknown = text === null ? null : JSON.parse(text)
-    stored = isRecord(value) ? value : null
-    readable = text === null || stored !== null
-  } catch {
-    readable = false
-  }
+  const { stored, readable } = readFeedV1(storage)
   return {
     stored,
     readable,
@@ -102,16 +84,6 @@ function readStored(storage: Storage): {
       shown: readShown(stored?.shown),
       visit: readVisit(stored?.visit),
     },
-  }
-}
-
-/** True when the memory was stored; false in private mode or with a full storage. */
-function write(storage: Storage, stored: Record<string, unknown> | null, memory: Memory): boolean {
-  try {
-    storage.setItem(KEY, JSON.stringify({ ...stored, ...memory }))
-    return true
-  } catch {
-    return false
   }
 }
 
@@ -144,7 +116,7 @@ export function createSeenStore(storage: Storage | null): SeenStore {
             ? earlier
             : { id: visitId, at: now.toISOString(), previousAt: earlier.at }
       // Memory that cannot be read or kept shows every item as unseen (FR-05).
-      if (!write(storage, stored, { seen, shown, visit }) || !readable) return nothing
+      if (!writeStored(storage, { ...stored, seen, shown, visit }) || !readable) return nothing
       return {
         seenIds: new Set(Object.keys(seen)),
         firstShownAt: new Map(Object.entries(shown).map(([id, at]) => [id, new Date(at)])),
@@ -159,7 +131,7 @@ export function createSeenStore(storage: Storage | null): SeenStore {
         at: first?.at ?? at.toISOString(),
         opened: (first?.opened ?? false) || options?.opened === true,
       }
-      write(storage, stored, memory)
+      writeStored(storage, { ...stored, ...memory })
     },
   }
 }

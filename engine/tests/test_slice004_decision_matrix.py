@@ -67,7 +67,8 @@ def guard_decision(
     """Run the guard step's command through the engine and return the `due` value it wrote."""
     run = guard_step(workflow)["run"]
     assert "feed-engine due" in run
-    assert "github.event_name" in run
+    assert guard_step(workflow)["env"]["EVENT_NAME"] == "${{ github.event_name }}"
+    assert '"$EVENT_NAME"' in run
     assert "--github-output" in run
     assert "due" in workflow["jobs"]["guard"]["outputs"]
 
@@ -113,8 +114,9 @@ def test_the_refresh_run_follows_the_decision_matrix(
         result = simulate(workflow, event=event, job_outputs={"guard": {"due": due}})
         refresh = result.jobs["refresh"]
         assert refresh.status == "success", case_id
-        assert refresh.steps["deploy"] == "success", case_id
-        assert refresh.steps["save-memory"] == "success", case_id
+        # INV-06, AC-18, FR-01, FR-04: the save and the publish now run in their own jobs.
+        assert result.jobs["publish"].steps["deploy"] == "success", case_id
+        assert result.jobs["save"].steps["save-memory"] == "success", case_id
         assert result.conclusion == "success", case_id
         return
 
@@ -127,7 +129,7 @@ def test_the_refresh_run_follows_the_decision_matrix(
         )
         refresh = result.jobs["refresh"]
         assert refresh.steps[failing_step] == "failure", (case_id, failing_step)
-        for later in ("upload", "deploy", "save-memory"):
-            assert refresh.steps[later] == "skipped", (case_id, failing_step, later)
+        for job, later in (("publish", "upload"), ("publish", "deploy"), ("save", "save-memory")):
+            assert result.step_status(job, later) == "skipped", (case_id, failing_step, later)
         assert refresh.status == "failure", (case_id, failing_step)
         assert result.conclusion == "failure", (case_id, failing_step)

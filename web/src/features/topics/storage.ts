@@ -3,8 +3,7 @@
 // `savedFeed`, `seen`, `shown` and `visit`) belong to other features and are kept as they are. A choice
 // is forgotten 72 hours after it was recorded. Every storage access is guarded: a phone that allows no
 // storage, or holds something unusable, just remembers nothing, which means "All" (FR-05).
-const KEY = "feed:v1"
-const FORGET_AFTER_MS = 72 * 60 * 60 * 1000
+import { FORGET_AFTER_MS, isRecord, isTime, readStored, writeStored } from "@/lib/storage"
 
 interface TopicChoice {
   /** The topic id; null is "All". */
@@ -19,14 +18,6 @@ export interface TopicStore {
   remember(topicId: string | null, at: Date): void
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function isTime(value: unknown): value is string {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value))
-}
-
 function readChoice(value: unknown): TopicChoice | null {
   if (!isRecord(value)) return null
   const { id, at } = value
@@ -34,33 +25,19 @@ function readChoice(value: unknown): TopicChoice | null {
   return { id, at }
 }
 
-/** The whole `feed:v1` object, or null when there is none or it cannot be read. */
-function readStored(storage: Storage): Record<string, unknown> | null {
-  try {
-    const text = storage.getItem(KEY)
-    const value: unknown = text === null ? null : JSON.parse(text)
-    return isRecord(value) ? value : null
-  } catch {
-    return null
-  }
-}
-
 export function createTopicStore(storage: Storage | null): TopicStore {
   return {
     remembered(now) {
       if (storage === null) return null
-      const choice = readChoice(readStored(storage)?.topicChoice)
+      const choice = readChoice(readStored(storage).stored?.topicChoice)
       if (choice === null || now.getTime() - Date.parse(choice.at) >= FORGET_AFTER_MS) return null
       return choice.id
     },
     remember(topicId, at) {
       if (storage === null) return
-      try {
-        const topicChoice: TopicChoice = { id: topicId, at: at.toISOString() }
-        storage.setItem(KEY, JSON.stringify({ ...readStored(storage), topicChoice }))
-      } catch {
-        // A phone that allows no storage remembers nothing (FR-05).
-      }
+      // A phone that allows no storage remembers nothing (FR-05).
+      const topicChoice: TopicChoice = { id: topicId, at: at.toISOString() }
+      writeStored(storage, { ...readStored(storage).stored, topicChoice })
     },
   }
 }

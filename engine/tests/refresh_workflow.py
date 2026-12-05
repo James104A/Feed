@@ -14,6 +14,10 @@ rules for which jobs and steps run and how the run concludes, from the parsed YA
 The `if` grammar is `success()`, `always()`, `failure()`, `needs.<job>.outputs.<name> == 'true'` and
 `steps.<id>.outputs.<name> == 'true'`, joined by `&&`, optionally inside `${{ }}`. Anything else raises
 `ValueError`, so a test fails rather than guesses. A step is named by its `id`, else its `name`.
+
+It also holds the checks of SLICE-030: `workflow_files()` lists the workflow files, and
+`check_workflow(file_name, text)` reports an outside action not fixed to a full commit identifier with its
+tag comment, and a workflow value (`${{ }}`) inside a step's shell command.
 """
 
 from __future__ import annotations
@@ -32,6 +36,13 @@ WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
 _STATUS_FUNCTIONS = ("success()", "always()", "failure()")
 _OUTPUT_TEST = re.compile(r"^(needs|steps)\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_-]+) == 'true'$")
 _WRAPPED = re.compile(r"^\$\{\{(.*)\}\}$", re.DOTALL)
+_FIXED_ACTION = re.compile(r"^[^\s@/]+/[^\s@/]+(?:/[^\s@]+)?@[0-9a-f]{40}$")
+_USES_LINE = re.compile(r"^[ \t]*(?:-[ \t]+)?uses:[ \t]*(?P<reference>\S+)")
+
+# Test scaffolding shared by the SLICE-030 tests: the reference of the "Set up uv" step with its tag comment,
+# and a keepalive command that puts a workflow value inside the shell command.
+UV_REFERENCE = re.compile(r"astral-sh/setup-uv@\S+(?:[ \t]+#[^\n]*)?")
+SHELL_VALUE = 'bash .github/scripts/refresh-git.sh keepalive "${{ github.event.repository.default_branch }}"'
 
 
 def load_workflow(name: str) -> dict[str, Any]:
@@ -60,6 +71,98 @@ def step_key(step: Mapping[str, Any]) -> str:
     return key
 
 
+def workflow_files() -> list[Path]:
+    """Every `.yml` and `.yaml` file in `.github/workflows/`, sorted."""
+    return sorted(path for path in WORKFLOWS_DIR.iterdir() if path.suffix in (".yml", ".yaml"))
+
+
+def _steps(parsed: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [step for job in parsed.get("jobs", {}).values() for step in job.get("steps", [])]
+
+
+def uses_lines(text: str) -> list[tuple[dict[str, Any], str]]:
+    """Each step of the workflow text that has a `uses`, paired with its own `uses:` line, in file order.
+
+    The two are matched by position, so a pinned reference named by several steps is judged once per step.
+    A file whose `uses:` lines do not line up with its steps' `uses` values (a job-level `uses`, say)
+    raises `ValueError`, so a test fails rather than guesses.
+    """
+    steps = [step for step in _steps(yaml.safe_load(text)) if isinstance(step.get("uses"), str)]
+    lines = [line for line in text.splitlines() if _USES_LINE.match(line)]
+    if len(lines) != len(steps):
+        raise ValueError(f"{len(lines)} `uses:` lines do not match the {len(steps)} steps that use an action")
+    for step, line in zip(steps, lines, strict=True):
+        match = _USES_LINE.match(line)
+        if match is None or match.group("reference") != step["uses"]:
+            raise ValueError(f"{line.strip()!r} is not the `uses:` line of the step using {step['uses']!r}")
+    return list(zip(steps, lines, strict=True))
+
+
+def _is_fixed(action: str, line: str) -> bool:
+    """An action is fixed when it names a 40-hex commit and its own `uses` line has a `# <tag>` comment."""
+    return _FIXED_ACTION.match(action) is not None and re.search(r"[ \t]# \S", line) is not None
+
+
+def keepalive_run(text: str) -> str:
+    """The `run` value of the step `keepalive` in the keepalive job, read from the parsed workflow."""
+    steps = yaml.safe_load(text)["jobs"]["keepalive"]["steps"]
+    return next(step["run"] for step in steps if step.get("id") == "keepalive")
+
+
+def _label(step: Mapping[str, Any]) -> object:
+    return step.get("id") or step.get("name") or step.get("uses") or step.get("run")
+
+
+def check_workflow(file_name: str, text: str) -> list[str]:
+    """What is wrong with one workflow file's text: unfixed outside actions first, then shell values."""
+    unfixed = [
+        f"{file_name}: step {_label(step)} uses {step['uses']} without a full commit identifier and its tag"
+        for step, line in uses_lines(text)
+        if not step["uses"].startswith("./") and not _is_fixed(step["uses"], line)
+    ]
+    shell_values = [
+        f"{file_name}: step {_label(step)} puts a workflow value inside its shell command"
+        for step in _steps(yaml.safe_load(text))
+        if isinstance(step.get("run"), str) and "${{" in step["run"]
+    ]
+    return unfixed + shell_values
+
+
+def _can_write(job: Mapping[str, Any]) -> bool:
+    permissions = job.get("permissions")
+    if isinstance(permissions, str):
+        return permissions == "write-all"
+    return isinstance(permissions, Mapping) and permissions.get("contents") == "write"
+
+
+def _may_restore_cache(step: Mapping[str, Any]) -> bool:
+    uses = step.get("uses")
+    if not isinstance(uses, str):
+        return False
+    settings = step.get("with") or {}
+    if uses.startswith("astral-sh/setup-uv@"):
+        return settings.get("enable-cache") is not False
+    if uses.startswith("actions/setup-"):
+        return "cache" in settings
+    return uses.startswith("actions/cache")
+
+
+def cache_restores(workflow: Mapping[str, Any]) -> list[str]:
+    """The steps of jobs that hold `contents: write` that may restore an Actions cache (INV-02).
+
+    The untrusted build can write cache entries on the same branch, so a write job must restore none:
+    an `actions/cache` step, a `cache` setting on a `actions/setup-*` step, or a `setup-uv` that does not
+    say `enable-cache: false` is reported as `<job>: step <key> may restore an Actions cache`.
+    """
+    return [
+        f"{name}: step {step_key(step)} may restore an Actions cache"
+        for name, job in workflow["jobs"].items()
+        if _can_write(job)
+        for step in job.get("steps", [])
+        if _may_restore_cache(step)
+    ]
+
+
 @dataclass
 class JobResult:
     """How one job ended: `success`, `failure` or `skipped`, and each of its steps the same way."""
@@ -83,6 +186,12 @@ class RunResult:
             for key, status in result.steps.items()
             if status != "skipped"
         ]
+
+    def step_status(self, job: str, key: str) -> str:
+        """The status of one step of `job`, or "skipped" when the whole job was skipped."""
+        if self.jobs[job].status == "skipped":
+            return "skipped"
+        return self.jobs[job].steps[key]
 
 
 def _terms(expression: object) -> list[str]:

@@ -37,11 +37,12 @@
 
 ### Decision matrix
 
-| Rule | Settings valid | Last good settings exist | Expected outcome | Side effects | Covers |
+| Rule | Settings valid (Yes / Source list broken / Only interests file broken) | Last good settings exist | Expected outcome | Side effects | Covers |
 |------|----------------|--------------------------|------------------|--------------|--------|
 | R1   | Yes            | -                        | Feed built from the current settings | Current settings kept as last good | FR-03 |
-| R2   | No             | Yes                      | Feed built from the last good settings; status line ends with " · Using last good config" | None | FR-02, INV-01 |
-| R3   | No             | No                       | Refresh refused as shipped, with its shipped message; last published feed stays | Failure recorded | FR-02 |
+| R2   | not Yes        | Yes                      | Feed built from the last good settings; status line ends with " · Using last good config" | None | FR-02, INV-01 |
+| R3   | Source list broken | No                   | Refresh refused as shipped, with its shipped message; last published feed stays | Shipped refusal message on stderr; non-zero exit; nothing published or saved | FR-02 |
+| R4   | Only interests file broken | No           | Refresh not refused: it runs as shipped with "AI off" and publishes the feed | Feed published; no last good settings saved | FR-02 |
 
 ### Scenarios
 
@@ -80,6 +81,14 @@
 - **When** the 10:30am refresh runs
 - **Then** the feed is built from the 9:00am source list and the 9:00am interests file together, and the status line ends with " · Using last good config"
 
+#### AC-06: A missing interests file with no last good settings still publishes
+
+- **Covers:** FR-02
+- **Given** a valid source list, no interests file and no last good settings
+- **When** a refresh runs
+- **Then** the refresh is not refused and the feed is published with "AI off"
+- **And** no last good settings are saved
+
 ## Effects on shipped behaviour
 
 | Shipped rule | Effect | In this slice | Note |
@@ -101,6 +110,7 @@
 
 - The weekly live check runs on the code-hosting service's network because the build environment cannot reach feed sites (docs/architecture.md §10).
 - These are the product owner's answers to the builders' question on LOCAL-014, given on 2026-12-02: when the source list or interests file is broken at refresh time and last good settings exist, the refresh uses the last good settings, changing shipped SLICE-026 FR-01 to FR-03 and R1 to R3 for that case; when no last good settings exist, SLICE-026's refusal stays as shipped (R3); the status line ends with " · Using last good config" while the fallback is in use, extending shipped SLICE-002 FR-05; an interests file that is missing, blank or unreadable counts as broken; and the source list and interests file fall back together, as one pair.
+- The product owner's answer, first given on 2026-12-03 and confirmed for this spec on 2026-12-05: when the source list is valid but the interests file is missing, blank or unreadable and no last good settings exist, the refresh is not refused; it runs as shipped with "AI off", publishes the feed and saves no last good settings (R4). A broken source list with no last good settings is still refused with SLICE-026's shipped message, and the last published feed stays (R3).
 
 ## Accepted defaults
 

@@ -256,7 +256,7 @@ export function FeedPage({
         key={item.id}
         data-item-id={item.id}
         data-seen={seen ? "true" : undefined}
-        className={cn("min-w-0", seen && "opacity-60")}
+        className={cn("min-w-0", seen && "feed-seen")}
       >
         <FeedCard
           item={item}
