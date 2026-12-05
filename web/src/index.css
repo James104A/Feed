@@ -90,3 +90,14 @@
     -webkit-tap-highlight-color: transparent;
   }
 }
+
+@layer components {
+  /*
+   * INV-02: a seen card is dimmed by a softer title, not by fading the whole card. Fading put its summary
+   * at about 2.3:1; this keeps every word at 4.5:1 or more in both themes (the title is 4.7:1 on the
+   * light card and 6.9:1 on the dark one) while it still looks quieter than an unseen card.
+   */
+  .feed-seen h2 {
+    color: var(--muted-foreground);
+  }
+}
