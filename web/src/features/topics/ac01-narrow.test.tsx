@@ -111,7 +111,8 @@ describe("AC-01 tapping a chip narrows the feed", () => {
     expect(rows(container)).toEqual([nfl1.title, nfl3.title, nfl4.title, nfl5.title, "Seen · 1", nfl2.title])
     const seenCard = screen.getByText(nfl2.title).closest("li")
     expect(seenCard).toHaveAttribute("data-seen", "true")
-    expect(seenCard).toHaveClass("opacity-60")
+    expect(seenCard).toHaveClass("feed-seen")
+    expect(seenCard).not.toHaveClass("opacity-60")
     expect(screen.getByText("Seen · 1")).toBeInTheDocument()
 
     // and the end message follows, and no AI card is shown

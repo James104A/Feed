@@ -46,6 +46,11 @@ function cardsIn(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>('[data-slot="card"]'))
 }
 
+/** The whole feed:v1 object as stored now (SLICE-016/FR-02: opening Feed also records a visit). */
+function storedObject(): Record<string, unknown> {
+  return JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, unknown>
+}
+
 beforeEach(() => {
   localStorage.clear()
 })
@@ -54,7 +59,7 @@ describe("decision matrix R1 to R3", () => {
   test.each(cases)("$id: $rule", async (c) => {
     const store = createFeedStore(localStorage)
     if (c.savedCopyExists) store.saveFeed(olderFeed, OLD_SAVED_AT)
-    const storedBefore = localStorage.getItem(KEY)
+    const savedCopyBefore = storedObject().savedFeed
     const fetchFeedFile = vi.fn(() =>
       Promise.resolve(new Response(JSON.stringify(newestFeed), { status: 200 })),
     )
@@ -74,12 +79,14 @@ describe("decision matrix R1 to R3", () => {
     }
 
     if (c.rule === "R2") {
-      // FR-03: the saved feed with the exact note; nothing is fetched and nothing is changed.
+      // FR-03: the saved feed with the exact note; nothing is fetched and the saved copy is unchanged.
+      // SLICE-016/FR-02: opening Feed offline still records one visit.
       await waitFor(() => expect(cardsIn(container)).toHaveLength(1))
       expect(cardsIn(container)[0]).toHaveTextContent(OLD_TITLE)
       expect(document.body).toHaveTextContent(SAVED_NOTE)
       expect(fetchFeedFile).not.toHaveBeenCalled()
-      expect(localStorage.getItem(KEY)).toBe(storedBefore)
+      expect(storedObject().savedFeed).toEqual(savedCopyBefore)
+      expect(storedObject().visits).toEqual([{ at: NOW.toISOString(), ms: null }])
       return
     }
 
@@ -88,7 +95,9 @@ describe("decision matrix R1 to R3", () => {
     expect(cardsIn(container)).toHaveLength(0)
     expect(document.body).not.toHaveTextContent(SAVED_NOTE)
     expect(fetchFeedFile).not.toHaveBeenCalled()
-    expect(localStorage.getItem(KEY)).toBeNull()
+    // Nothing is saved (no saved copy); SLICE-016/FR-02 records one visit started at NOW.
+    expect(storedObject().savedFeed).toBeUndefined()
+    expect(storedObject().visits).toEqual([{ at: NOW.toISOString(), ms: null }])
   })
 })
 

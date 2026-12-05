@@ -92,7 +92,8 @@ describe("decision matrix R1 to R3", () => {
       const divider = screen.getByText("Seen · 1")
       expect(isAfter(divider, card)).toBe(true)
       expect(card).toHaveAttribute("data-seen", "true")
-      expect(card).toHaveClass("opacity-60")
+      expect(card).toHaveClass("feed-seen")
+      expect(card).not.toHaveClass("opacity-60")
       expect(within(card).queryByText("New")).toBeNull()
 
       const before = JSON.stringify(seenEntry(itemX.id))
@@ -108,7 +109,7 @@ describe("decision matrix R1 to R3", () => {
 
     // FR-03: shown above any divider, not dimmed; FR-04: a "New" marker only when it appeared since.
     for (const divider of dividers(container)) expect(isAfter(card, divider)).toBe(true)
-    expect(card).not.toHaveClass("opacity-60")
+    expect(card).not.toHaveClass("feed-seen")
     expect(card).not.toHaveAttribute("data-seen", "true")
     if (c.rule === "R2") {
       expect(within(card).getByText("New")).toBeInTheDocument()
