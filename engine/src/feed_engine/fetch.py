@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 import httpx
 
@@ -14,6 +14,8 @@ from feed_engine.config import Source
 TIMEOUT_SECONDS = 15.0
 USER_AGENT = f"feed-engine/{__version__} (personal feed reader)"
 MAX_SOURCE_BYTES = 5_000_000
+PAGE_TIMEOUT_SECONDS = 5.0
+MAX_PAGE_BYTES = 512 * 1024
 CHUNK_BYTES = 64 * 1024
 TOO_LARGE = "The source sent more than 5 MB"
 
@@ -25,6 +27,15 @@ class FetchError(Exception):
 class Fetcher(Protocol):
     def fetch(self, source: Source) -> bytes:
         """Return the source's feed bytes, or raise `FetchError`."""
+        ...
+
+
+@runtime_checkable
+class PageFetcher(Protocol):
+    """A fetcher that can also read an article page, for its preview picture."""
+
+    def fetch_page(self, url: str) -> bytes:
+        """Return the start of the page at `url`, or raise `FetchError`."""
         ...
 
 
@@ -52,11 +63,15 @@ def read_url(
     *,
     headers: Mapping[str, str] | None = None,
     data: Mapping[str, str] | None = None,
+    max_bytes: int = MAX_SOURCE_BYTES,
+    timeout: float = TIMEOUT_SECONDS,
+    cut_at_cap: bool = False,
 ) -> bytes:
-    """Return the body of `url` with a 15-second timeout and a 5 MB cap, following redirects.
+    """Return the body of `url`, following redirects; by default a 15-second timeout and a 5 MB cap.
 
-    Every failure is a `FetchError` with a one-line reason: a status other than 200, a time-out, a failed
-    connection, an answer over the cap or any other HTTP error.
+    An answer over `max_bytes` is refused, or with `cut_at_cap` cut to its first `max_bytes`. Every failure
+    is a `FetchError` with a one-line reason: a status other than 200, a time-out, a failed connection, an
+    answer over the cap or any other HTTP error.
     """
     try:
         with client.stream(
@@ -64,22 +79,24 @@ def read_url(
             url,
             headers={"User-Agent": USER_AGENT, **(headers or {})},
             data=data,
-            timeout=TIMEOUT_SECONDS,
+            timeout=timeout,
             follow_redirects=True,
         ) as response:
             if response.status_code != 200:
                 raise FetchError(f"The source answered with HTTP status {response.status_code}")
             declared = response.headers.get("content-length", "")
-            if declared.isdigit() and int(declared) > MAX_SOURCE_BYTES:
+            if not cut_at_cap and declared.isdigit() and int(declared) > max_bytes:
                 raise FetchError(TOO_LARGE)
             body = bytearray()
             for chunk in response.iter_bytes(chunk_size=CHUNK_BYTES):
                 body.extend(chunk)
-                if len(body) > MAX_SOURCE_BYTES:
-                    raise FetchError(TOO_LARGE)
-            return bytes(body)
+                if len(body) > max_bytes:
+                    if not cut_at_cap:
+                        raise FetchError(TOO_LARGE)
+                    break
+            return bytes(body[:max_bytes])
     except httpx.TimeoutException as error:
-        raise FetchError(f"The source timed out after {TIMEOUT_SECONDS:.0f} seconds") from error
+        raise FetchError(f"The source timed out after {timeout:.0f} seconds") from error
     except httpx.ConnectError as error:
         raise FetchError("Could not connect to the source") from error
     except httpx.HTTPError as error:
@@ -94,3 +111,9 @@ class HttpFetcher:
 
     def fetch(self, source: Source) -> bytes:
         return read_url(self._client, "GET", source.url)
+
+    def fetch_page(self, url: str) -> bytes:
+        """Return the first 512 KB of the article at `url`, waiting at most 5 seconds."""
+        return read_url(
+            self._client, "GET", url, max_bytes=MAX_PAGE_BYTES, timeout=PAGE_TIMEOUT_SECONDS, cut_at_cap=True
+        )
