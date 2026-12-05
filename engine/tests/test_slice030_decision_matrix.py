@@ -20,7 +20,6 @@ from refresh_workflow import (
     simulate,
     workflow_files,
 )
-from test_slice004_scenarios import steps_of
 
 UNFIXED = (
     "refresh.yml: step Set up uv uses astral-sh/setup-uv@v5 without a full commit identifier and its tag"
@@ -133,8 +132,8 @@ def with_shell_value(text: str) -> str:
 
 
 def check_refresh_row(rule: str, outcome: str, effects: str) -> None:
+    """INV-06, INV-03, AC-18: each step is read from its own job, through `step_status`."""
     workflow = load_workflow("refresh.yml")
-    order = list(steps_of(workflow, "refresh"))
     said = f"{outcome}; {effects}".lower()
     for failing in FAILING[rule]:
         run = simulate(
@@ -143,23 +142,23 @@ def check_refresh_row(rule: str, outcome: str, effects: str) -> None:
             job_outputs={"guard": {"due": "true"}},
             failing_steps=failing,
         )
-        steps = run.jobs["refresh"].steps
         if "last published feed stays" in said:
-            assert steps["deploy"] != "success", failing
+            assert run.step_status("publish", "deploy") != "success", failing
         if "nothing uploaded or published" in said:
-            assert steps["upload"] == "skipped", failing
-            assert steps["deploy"] == "skipped", failing
+            assert run.step_status("publish", "upload") == "skipped", failing
+            assert run.step_status("publish", "deploy") == "skipped", failing
         if "working memory not saved" in said:
-            assert steps["save-memory"] == "skipped", failing
+            assert run.step_status("save", "save-memory") == "skipped", failing
         if "working memory saved separately" in said:
-            assert steps["save-memory"] == "success", failing
+            assert run.step_status("save", "save-memory") == "success", failing
         if "before publishing" in said:
-            assert order.index("save-memory") < order.index("upload")
+            ran = run.ran_steps()
+            assert ran.index(("save", "save-memory")) < ran.index(("publish", "upload"))
         if "refresh recorded as failed" in said:
             assert run.conclusion == "failure", failing
         if outcome == "New feed and page published":
             assert run.conclusion == "success"
-            assert steps["deploy"] == "success"
+            assert run.step_status("publish", "deploy") == "success", failing
 
 
 @pytest.mark.parametrize(
