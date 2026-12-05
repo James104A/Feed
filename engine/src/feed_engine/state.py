@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -24,6 +24,7 @@ Score = Annotated[int, Field(ge=0, le=100)]
 Reason = Annotated[str, Field(min_length=1, max_length=140)]
 Count = Annotated[int, Field(ge=0)]
 Dollars = Annotated[float, Field(ge=0)]
+PreviewImage = Annotated[str, StringConstraints(pattern=r"^https?://", max_length=2048)]
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,17 @@ class LastRefresh:
     ai: Literal["on", "off"]
 
 
+@dataclass(frozen=True)
+class Preview:
+    """The result of looking up one item's article for a preview picture.
+
+    `image` is an absolute http(s) link, or None when the page had no usable picture or could not be read.
+    """
+
+    looked_up_at: dt.datetime
+    image: PreviewImage | None
+
+
 def _zero_budget(day: dt.date) -> Budget:
     return Budget(date=day, items_scored=0, input_tokens=0, output_tokens=0, est_usd=0)
 
@@ -69,6 +81,7 @@ class State:
     items: dict[ItemId, StoredItem]
     budget: Budget
     last_refresh: LastRefresh | None
+    previews: dict[ItemId, Preview] = field(default_factory=dict)
 
 
 def _empty() -> State:
@@ -76,6 +89,15 @@ def _empty() -> State:
 
 
 _FILE = TypeAdapter(State)
+_PREVIEWS = TypeAdapter(dict[ItemId, Preview])
+
+
+def _previews_of(document: dict[str, Any]) -> dict[ItemId, Preview]:
+    """Take `previews` out of `document` and validate it alone; a bad value reads as no previews."""
+    try:
+        return _PREVIEWS.validate_python(document.pop("previews", {}))
+    except ValidationError:
+        return {}
 
 
 def load_state(path: Path) -> State:
@@ -86,13 +108,16 @@ def load_state(path: Path) -> State:
             return _empty()
         if document.get("last_refresh") is None:
             return _empty()
-        return _FILE.validate_python(document)
+        previews = _previews_of(document)
+        state = _FILE.validate_python(document)
+        state.previews = previews
+        return state
     except (OSError, ValueError, ValidationError):
         return _empty()
 
 
 def _document(state: State) -> dict[str, Any]:
-    return {
+    document: dict[str, Any] = {
         "version": STATE_VERSION,
         "items": {
             item_id: {
@@ -122,6 +147,12 @@ def _document(state: State) -> dict[str, Any]:
             "ai": state.last_refresh.ai,
         },
     }
+    if state.previews:
+        document["previews"] = {
+            item_id: {"looked_up_at": preview.looked_up_at.isoformat(), "image": preview.image}
+            for item_id, preview in state.previews.items()
+        }
+    return document
 
 
 def save_state(state: State, path: Path) -> None:
@@ -133,7 +164,7 @@ def prune(state: State, now: dt.datetime) -> State:
     """Return `state` without the items judged more than 72 hours before `now`."""
     oldest = now - dt.timedelta(hours=KEEP_HOURS)
     kept = {item_id: item for item_id, item in state.items.items() if item.judged_at >= oldest}
-    return State(items=kept, budget=state.budget, last_refresh=state.last_refresh)
+    return State(items=kept, budget=state.budget, last_refresh=state.last_refresh, previews=state.previews)
 
 
 def budget_for(state: State, today: dt.date) -> Budget:
