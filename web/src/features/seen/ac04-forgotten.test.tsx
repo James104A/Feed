@@ -71,11 +71,12 @@ describe("AC-04 old memory is forgotten", () => {
 
     // P is shown as unseen above the divider; Q, seen 71 hours ago, is dimmed below "Seen · 1".
     const cardP = cardOf(itemP.title)
-    expect(cardP).not.toHaveClass("opacity-60")
+    expect(cardP).not.toHaveClass("feed-seen")
     expect(cardP).not.toHaveAttribute("data-seen", "true")
     const cardQ = cardOf(itemQ.title)
     expect(cardQ).toHaveAttribute("data-seen", "true")
-    expect(cardQ).toHaveClass("opacity-60")
+    expect(cardQ).toHaveClass("feed-seen")
+    expect(cardQ).not.toHaveClass("opacity-60")
     const divider = screen.getByText("Seen · 1")
     expect(divider.compareDocumentPosition(cardP) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
     expect(divider.compareDocumentPosition(cardQ) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

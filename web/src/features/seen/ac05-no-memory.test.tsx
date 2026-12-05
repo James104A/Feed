@@ -120,7 +120,7 @@ describe("AC-05 no memory allowed still works", () => {
     expect(rows(container)).toEqual(titles)
     for (const title of titles) {
       const card = cardOf(title)
-      expect(card).not.toHaveClass("opacity-60")
+      expect(card).not.toHaveClass("feed-seen")
       expect(card).not.toHaveAttribute("data-seen", "true")
     }
     expect(screen.queryByText(/^Seen · /)).toBeNull()

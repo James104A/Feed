@@ -102,10 +102,11 @@ describe("AC-02 seen items sink on the next visit", () => {
     for (const item of [itemA, itemB, itemC]) {
       const card = cardOf(item.title)
       expect(card).toHaveAttribute("data-seen", "true")
-      expect(card).toHaveClass("opacity-60")
+      expect(card).toHaveClass("feed-seen")
+      expect(card).not.toHaveClass("opacity-60")
     }
     const unseen = cardOf(itemD.title)
-    expect(unseen).not.toHaveClass("opacity-60")
+    expect(unseen).not.toHaveClass("feed-seen")
     expect(unseen).not.toHaveAttribute("data-seen", "true")
     expect(screen.queryByText("New")).toBeNull()
   })
