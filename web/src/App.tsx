@@ -5,6 +5,8 @@ import { createPositionStore, type PositionStore } from "@/features/position/sto
 import { createSeenStore, type SeenStore } from "@/features/seen/storage"
 import type { ViewTrackerDeps } from "@/features/seen/viewTracker"
 import { createTopicStore, type TopicStore } from "@/features/topics/storage"
+import { createVisitStore, type VisitStore } from "@/features/visits/storage"
+import { VisitStats } from "@/features/visits/VisitStats"
 import { browserStorage } from "@/lib/storage"
 
 interface AppProps {
@@ -18,6 +20,7 @@ interface AppProps {
   viewing?: ViewTrackerDeps
   positionStore?: PositionStore
   scrolling?: Scrolling
+  visitStore?: VisitStore
 }
 
 const defaultFetchFeedFile: FetchFeedFile = (path, init) => fetch(path, init)
@@ -29,6 +32,7 @@ const defaultStore = createFeedStore(storage)
 const defaultSeenStore = createSeenStore(storage)
 const defaultTopicStore = createTopicStore(storage)
 const defaultPositionStore = createPositionStore(storage)
+const defaultVisitStore = createVisitStore(storage)
 
 const defaultScrolling: Scrolling = {
   scrollY: () => window.scrollY,
@@ -58,6 +62,7 @@ export default function App({
   viewing = defaultViewing,
   positionStore = defaultPositionStore,
   scrolling = defaultScrolling,
+  visitStore = defaultVisitStore,
 }: AppProps) {
   return (
     <main className="mx-auto min-h-dvh max-w-xl px-4 py-6">
@@ -74,6 +79,7 @@ export default function App({
         positionStore={positionStore}
         scrolling={scrolling}
       />
+      <VisitStats visitStore={visitStore} now={now} />
     </main>
   )
 }
