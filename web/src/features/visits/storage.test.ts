@@ -216,7 +216,7 @@ describe("FR-04 counting visits", () => {
   ])(
     "FR-04 the average over this week's finished visits of %s, in whole minutes",
     (_name, minutes, average) => {
-      seed(minutes.map((length, index) => finished(local(10, 30 + index, 20, 0), length)))
+      seed(minutes.map((length, index) => finished(local(10, 30, 1 + index, 0), length)))
 
       const stats = createVisitStore(localStorage).begin(NOW)
 
