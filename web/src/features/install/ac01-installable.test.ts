@@ -40,11 +40,19 @@ function pngSize(file: Buffer): { signature: string; width: number; height: numb
   }
 }
 
-/** Finds the one tag of the given kind whose attribute has the given value, and returns the tag text. */
-function findTag(tagName: string, attribute: string, value: string): string {
+/**
+ * Finds the one tag of the given kind whose attribute has the given value (and, when `media` is given,
+ * whose `media` attribute is that), and returns the tag text.
+ */
+function findTag(tagName: string, attribute: string, value: string, media?: string): string {
   const tags = html.match(new RegExp(`<${tagName}\\b[^>]*>`, "gi")) ?? []
-  const matches = tags.filter((tag) => new RegExp(`\\b${attribute}\\s*=\\s*["']${value}["']`, "i").test(tag))
-  expect(matches, `<${tagName} ${attribute}="${value}"> in index.html`).toHaveLength(1)
+  const matches = tags.filter(
+    (tag) =>
+      new RegExp(`\\b${attribute}\\s*=\\s*["']${value}["']`, "i").test(tag) &&
+      (media === undefined || attributeOf(tag, "media") === media),
+  )
+  const described = media === undefined ? "" : ` media="${media}"`
+  expect(matches, `<${tagName} ${attribute}="${value}"${described}> in index.html`).toHaveLength(1)
   return matches[0] as string
 }
 
@@ -98,7 +106,7 @@ describe("the page links the manifest and opens without browser bars (INV-01, AC
   })
 
   test("FR-01 sets the theme-color meta tag to the manifest's theme colour", () => {
-    const meta = findTag("meta", "name", "theme-color")
+    const meta = findTag("meta", "name", "theme-color", "(prefers-color-scheme: light)")
     expect(attributeOf(meta, "content")).toBe(manifest.theme_color)
   })
 
