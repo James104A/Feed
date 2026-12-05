@@ -3,7 +3,7 @@
 // the other fields of that key (such as `savedFeed`) belong to other features and are kept as they
 // are. Memory is forgotten 72 hours after it was recorded (INV-02). Every storage access is guarded:
 // a phone that allows no storage just remembers nothing (FR-05).
-import { FORGET_AFTER_MS, isRecord, isTime, readStored as readFeedV1, writeStored } from "@/lib/storage"
+import { isRecord, isTime, keepRecent, readStored as readFeedV1, writeStored } from "@/lib/storage"
 
 interface SeenEntry {
   at: string
@@ -85,14 +85,6 @@ function readStored(storage: Storage): {
       visit: readVisit(stored?.visit),
     },
   }
-}
-
-function keepRecent<T>(entries: Record<string, T>, timeOf: (entry: T) => string, now: Date) {
-  const kept: Record<string, T> = {}
-  for (const [id, entry] of Object.entries(entries)) {
-    if (now.getTime() - Date.parse(timeOf(entry)) < FORGET_AFTER_MS) kept[id] = entry
-  }
-  return kept
 }
 
 export function createSeenStore(storage: Storage | null): SeenStore {

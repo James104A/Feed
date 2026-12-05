@@ -44,6 +44,14 @@ export function writeStored(storage: Storage, stored: Record<string, unknown>): 
   }
 }
 
+export function keepRecent<T>(entries: Record<string, T>, timeOf: (entry: T) => string, now: Date) {
+  const kept: Record<string, T> = {}
+  for (const [id, entry] of Object.entries(entries)) {
+    if (now.getTime() - Date.parse(timeOf(entry)) < FORGET_AFTER_MS) kept[id] = entry
+  }
+  return kept
+}
+
 /** The phone's local storage, or null when the phone does not let Feed read it. */
 export function browserStorage(): Storage | null {
   try {
