@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feed.local/contracts/cli/feed-engine-check-state.schema.json",
+  "title": "feed-engine check-state: command-line contract",
+  "description": "The check the refresh workflow's save job runs on the working memory the refresh job passed on, before saving it to the data history (SLICE-032: FR-03, FR-05, FR-06, FR-07, INV-05, R2, R3, R4). The passed-on folder must hold exactly one regular file, items.json (the refresh job's state/items.json; the artifact upload drops the common 'state/' folder), of at most 5000000 bytes, that matches contracts/data/engine-state.schema.json. Only then is the file copied, byte for byte, to --out. The checks run in that order and the first that fails decides the message. This schema describes the summary object printed on stdout as one JSON line when the memory passes; 'x-arguments', 'x-exit-codes' and 'x-refusals' document the invocation. Change additively only.",
+  "x-command": "feed-engine check-state --artifact DIR --schema PATH --out PATH",
+  "x-arguments": {
+    "--artifact": {
+      "description": "The folder the working memory was downloaded into, outside the checkout (FR-03, INV-05). Read only; never written.",
+      "default": null
+    },
+    "--schema": {
+      "description": "The engine state contract to check it against: contracts/data/engine-state.schema.json from the save job's own fresh checkout (FR-07).",
+      "default": null
+    },
+    "--out": {
+      "description": "Where the checked working memory is copied when every check passes: state/items.json in the save job's checkout, which refresh-git.sh save-state then saves (FR-04). Not created or changed on a refusal.",
+      "default": null
+    }
+  },
+  "x-limits": {
+    "max_state_bytes": {
+      "description": "The largest working memory accepted, in bytes (FR-06, INV-05). At most max_state_bytes + 1 bytes are ever read from the file, so a larger file is refused without reading past the limit. A file of exactly 5000000 bytes is not refused for its size.",
+      "const": 5000000
+    },
+    "max_entries_read": {
+      "description": "The folder listing stops at the second entry it finds, since a second entry already means the memory is not the single file (FR-05).",
+      "const": 2
+    }
+  },
+  "x-exit-codes": {
+    "0": "The working memory passed every check and was copied to --out (FR-03, FR-04). The summary below is printed on stdout.",
+    "1": "The working memory was refused: nothing is printed on stdout, --out is not created or changed, and exactly one of the 'x-refusals' messages is printed on stderr as one line (FR-05, FR-06, FR-07). The save job's step fails, so nothing is saved, uploaded or published (FR-13).",
+    "2": "Nothing was checked: bad arguments, or the state contract is missing or is not JSON, or --out cannot be written. A one-line reason is printed on stderr."
+  },
+  "x-refusals": {
+    "not-single-state-file": {
+      "description": "The folder is missing, is empty, holds more than one entry, or its one entry is not a regular file named items.json (a folder, a link or another name). Checked first (FR-05, INV-05, R2).",
+      "message": "The working memory to save must be the single file state/items.json; nothing was saved."
+    },
+    "too-large": {
+      "description": "items.json is larger than max_state_bytes. Checked second (FR-06, INV-05, R3).",
+      "message": "The working memory to save is larger than 5000000 bytes; nothing was saved."
+    },
+    "contract-mismatch": {
+      "description": "items.json is not UTF-8 JSON, or does not match the engine state contract. Checked third (FR-07, INV-05, R4).",
+      "message": "The working memory to save does not match its contract; nothing was saved."
+    }
+  },
+  "type": "object",
+  "required": ["path", "bytes"],
+  "additionalProperties": false,
+  "properties": {
+    "path": {
+      "description": "Where the checked working memory was written: the --out value (FR-04).",
+      "type": "string"
+    },
+    "bytes": {
+      "description": "The size of the checked working memory, in bytes (FR-06, INV-05).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5000000
+    }
+  }
+}

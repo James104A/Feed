@@ -13,6 +13,7 @@ from typing import Any
 from feed_engine import __version__
 from feed_engine.build import write_feed
 from feed_engine.check_feed import feed_problems
+from feed_engine.check_state import Refused, check_memory
 from feed_engine.config import ConfigError, load_config
 from feed_engine.fetch import Fetcher, HttpFetcher, SampleFeedFetcher
 from feed_engine.refresh import Judging, run_refresh
@@ -45,6 +46,12 @@ def build_parser() -> argparse.ArgumentParser:
     check = commands.add_parser("check-feed", help="check the feed file against the feed contract")
     check.add_argument("--feed", type=Path, required=True, help="the feed file to check")
     check.add_argument("--schema", type=Path, required=True, help="the feed contract (JSON Schema)")
+    state = commands.add_parser("check-state", help="check the working memory the refresh job passed on")
+    state.add_argument(
+        "--artifact", type=Path, required=True, help="the folder the memory was downloaded into"
+    )
+    state.add_argument("--schema", type=Path, required=True, help="the engine state contract (JSON Schema)")
+    state.add_argument("--out", type=Path, required=True, help="where to copy the memory when it passes")
     return parser
 
 
@@ -150,6 +157,24 @@ def _check_feed(args: argparse.Namespace) -> int:
     return 0
 
 
+def _check_state(args: argparse.Namespace) -> int:
+    try:
+        schema = _read_json(args.schema, "state contract")
+    except ValueError as error:
+        return _refuse(str(error))
+    checked = check_memory(args.artifact, schema)
+    if isinstance(checked, Refused):
+        print(one_line(checked.message), file=sys.stderr)
+        return 1
+    try:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_bytes(checked)
+    except OSError as error:
+        return _refuse(f"Cannot write the working memory {args.out}: {error.strerror or error}")
+    print(json.dumps({"path": str(args.out), "bytes": len(checked)}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -159,6 +184,8 @@ def main(argv: list[str] | None = None) -> int:
         return _due(args)
     if args.command == "check-feed":
         return _check_feed(args)
+    if args.command == "check-state":
+        return _check_state(args)
     parser.print_help()
     return 0
 
