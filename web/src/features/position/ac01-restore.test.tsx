@@ -3,6 +3,7 @@ import App from "@/App"
 import { createSeenStore } from "@/features/seen/storage"
 import { fakeLayout } from "@/test/fakeLayout"
 import { makeFeed, makeItem, type FixtureFeed } from "@/test/feedFixture"
+import { trackHiding } from "@/test/hiding"
 import { feedSchemaErrors } from "@/test/schema"
 import { createPositionStore } from "./storage"
 
@@ -97,9 +98,13 @@ function storedScroll(): unknown {
 async function readAndReturn(hide: () => void) {
   const setItem = vi.spyOn(Storage.prototype, "setItem")
 
+  // AC-02: wait until the page is listening before Feed is hidden (INV-04: no check below changes).
+  // AC-05: with this wait, the position folder passes 30 runs and the full web suite 20 runs in a row (the stability runs are the evidence).
+  const hiding = trackHiding()
   const first = fakeLayout()
   const firstPage = openFeed("visit-1", FIRST_VISIT, first)
   await screen.findByText(itemF.title)
+  await hiding.waitUntilListening()
   first.scrollItemToTop(itemF.id, -30)
 
   hide()

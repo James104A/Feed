@@ -1,7 +1,7 @@
 // Test doubles for what the view tracker is given: an IntersectionObserver the test drives by hand
 // and a clock the test moves by hand, so no test waits for a second to pass (ADR-0004).
 
-import { waitFor } from "@testing-library/react"
+import { waitUntil } from "./waitUntil"
 
 interface FakeEntry {
   target: Element
@@ -69,18 +69,8 @@ export function isWatched(card: Element): boolean {
 }
 
 /** Ends as soon as the page is watching any part of `card`; fails with `NOT_WATCHED` after 1 second. */
-export async function waitUntilWatched(card: Element): Promise<void> {
-  try {
-    await waitFor(
-      () => {
-        if (!isWatched(card)) throw new Error(NOT_WATCHED)
-      },
-      { timeout: 1000 },
-    )
-  } catch {
-    // waitFor appends a dump of the page to the message; the test must fail with the cause alone.
-    throw new Error(NOT_WATCHED)
-  }
+export function waitUntilWatched(card: Element): Promise<void> {
+  return waitUntil(() => isWatched(card), NOT_WATCHED)
 }
 
 export interface ManualScheduler {
