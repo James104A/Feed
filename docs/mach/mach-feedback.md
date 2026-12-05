@@ -213,3 +213,7 @@ Each entry: what happened → impact → workaround used → suggestion. Newest 
 ### 36. A coordinator can widen a revision beyond the spec, and the panel then rejects it
 - **What:** on LOCAL-022's first revision, the coordinator (me) told the builder to also act on a security reviewer's non-blocking note: keep the job token out of the build steps. That was sound security but not in SLICE-030's spec. The build station accepted the extra revision tasks. The product seat then correctly rejected round 2 for building what the spec doesn't ask for. On a High-risk ticket (3/3 needed) that used the second of three rounds, and round 3 is spent undoing it.
 - **Suggestion:** have `build.py revise` (or `add-task`) refuse a revision task that traces only to a reviewer *note* rather than a blocker, or that cites a requirement whose text doesn't match. Point the coordinator to "file a follow-up ticket" instead.
+
+### 37. `finish` demands a test naming an evidence-only scenario
+- **What:** LOCAL-025's spec has AC-05, a stability scenario: 30 runs of a folder and 20 of the suite. The plan treated it as verify evidence, not a unit test, and the plan check accepted that. But `BUILD finish` refused with "No test names these spec IDs: AC-05". There's no override, and the builder may not amend a frozen test or add an unplanned one, so a person has to step in for a one-line comment.
+- **Suggestion:** have `check-plan` refuse a plan where a spec ID has no test task (catch it at plan time), or let the spec mark a scenario "proved at verify", which `finish` then skips.

@@ -3,6 +3,7 @@ import App from "@/App"
 import { createSeenStore } from "@/features/seen/storage"
 import { fakeLayout } from "@/test/fakeLayout"
 import { makeFeed, makeItem, type FixtureFeed } from "@/test/feedFixture"
+import { trackHiding } from "@/test/hiding"
 import { feedSchemaErrors } from "@/test/schema"
 import { createPositionStore, type PositionStore } from "./storage"
 
@@ -74,9 +75,12 @@ describe("AC-04 no memory allowed still works", () => {
       const positionStore = makeStore()
 
       // When the reader scrolls, Feed is hidden (both ways) and reloaded
+      // AC-03: wait until the page is listening before Feed is hidden (INV-04: no check changes).
+      const hiding = trackHiding()
       const first = fakeLayout()
       const firstPage = open(positionStore, FIRST_OPEN, first)
       await screen.findByText(itemD.title)
+      await hiding.waitUntilListening()
       first.scrollItemToTop(itemD.id, -30)
       expect(() => {
         window.dispatchEvent(new Event("pagehide"))

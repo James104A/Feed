@@ -128,6 +128,41 @@ def check_workflow(file_name: str, text: str) -> list[str]:
     return unfixed + shell_values
 
 
+def _can_write(job: Mapping[str, Any]) -> bool:
+    permissions = job.get("permissions")
+    if isinstance(permissions, str):
+        return permissions == "write-all"
+    return isinstance(permissions, Mapping) and permissions.get("contents") == "write"
+
+
+def _may_restore_cache(step: Mapping[str, Any]) -> bool:
+    uses = step.get("uses")
+    if not isinstance(uses, str):
+        return False
+    settings = step.get("with") or {}
+    if uses.startswith("astral-sh/setup-uv@"):
+        return settings.get("enable-cache") is not False
+    if uses.startswith("actions/setup-"):
+        return "cache" in settings
+    return uses.startswith("actions/cache")
+
+
+def cache_restores(workflow: Mapping[str, Any]) -> list[str]:
+    """The steps of jobs that hold `contents: write` that may restore an Actions cache (INV-02).
+
+    The untrusted build can write cache entries on the same branch, so a write job must restore none:
+    an `actions/cache` step, a `cache` setting on a `actions/setup-*` step, or a `setup-uv` that does not
+    say `enable-cache: false` is reported as `<job>: step <key> may restore an Actions cache`.
+    """
+    return [
+        f"{name}: step {step_key(step)} may restore an Actions cache"
+        for name, job in workflow["jobs"].items()
+        if _can_write(job)
+        for step in job.get("steps", [])
+        if _may_restore_cache(step)
+    ]
+
+
 @dataclass
 class JobResult:
     """How one job ended: `success`, `failure` or `skipped`, and each of its steps the same way."""
@@ -151,6 +186,12 @@ class RunResult:
             for key, status in result.steps.items()
             if status != "skipped"
         ]
+
+    def step_status(self, job: str, key: str) -> str:
+        """The status of one step of `job`, or "skipped" when the whole job was skipped."""
+        if self.jobs[job].status == "skipped":
+            return "skipped"
+        return self.jobs[job].steps[key]
 
 
 def _terms(expression: object) -> list[str]:
