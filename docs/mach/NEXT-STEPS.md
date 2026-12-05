@@ -38,4 +38,6 @@ _Last updated 2026-12-05._ Everything below can be done from the GitHub app or S
    - Start **Run workflow** twice in quick succession. The second should wait as *queued* until the first finishes, never both running at once.
 9. **On your iPhone:** open the Pages address in Safari → **Share → Add to Home Screen**. Put the icon exactly where Instagram or Reddit was, and move those apps to a folder on the last page.
 
+10. **Once Reddit text posts land (013), one iPhone check:** tap "View thread" on a Reddit text post. It should open old.reddit.com in Safari, not the Reddit app. If it opens the app, tell me and the link gets removed.
+
 After that, Feed refreshes itself about every 30 minutes from 6am to midnight Eastern. If something looks off, the status line at the top says when it last updated and how many sources are failing; tap it to see which.
