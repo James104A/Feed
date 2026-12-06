@@ -115,7 +115,7 @@ def run_refresh(
     published = [entry.item for entry in ranked]
     if pictures is not None:
         published = look_up_previews(published, pictures.state, pictures.pages, now, pictures.clock)
-        pictures.state.previews = prune_previews(pictures.state.previews, eligible, now)
+        pictures.state.previews = prune_previews(pictures.state.previews, eligible, now, config.window_hours)
     return build_feed(
         config,
         now,

@@ -110,10 +110,19 @@ def look_up_previews(
 
 
 def prune_previews(
-    previews: dict[ItemId, Preview], eligible: Iterable[Item], now: dt.datetime
+    previews: dict[ItemId, Preview],
+    eligible: Iterable[Item],
+    now: dt.datetime,
+    window_hours: float = KEEP_HOURS,
 ) -> dict[ItemId, Preview]:
-    """Return `previews` without the entries more than 72 hours old whose item is no longer eligible."""
-    oldest = now - dt.timedelta(hours=KEEP_HOURS)
+    """Return `previews` without the entries whose item can no longer be in the feed.
+
+    An item was published before its lookup, so once a lookup is older than the feed's window the item
+    is out of the window too. An entry is therefore kept while it is less than 72 hours old or less than
+    `window_hours` old, whichever is longer, even in a refresh where its source failed and its item is
+    not eligible; an older entry is kept only while its item is still eligible.
+    """
+    oldest = now - dt.timedelta(hours=max(KEEP_HOURS, window_hours))
     still_eligible = {item.id for item in eligible}
     return {
         item_id: preview
