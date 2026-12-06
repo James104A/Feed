@@ -76,7 +76,11 @@ describe("FR-05 an expanded post is remembered for 72 hours, on this phone only"
     expect(await screen.findByRole("link", { name: "View thread" })).toBeInTheDocument()
     expect(screen.getByText("Showing saved copy")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: TITLE })).toBeNull()
-    expect(localStorage.getItem(KEY)).toBe(stored)
+    // The saved copy and the expanded-post memory are untouched; SLICE-016 records the open as a visit,
+    // which is its own behaviour, so the visits field is left out of this comparison.
+    const after = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, unknown>
+    delete after.visits
+    expect(after).toEqual(JSON.parse(stored))
   })
 
   test("FR-05 when the phone allows no storage the page still renders and a tap still expands the post", async () => {
