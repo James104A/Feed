@@ -7,6 +7,7 @@ passed, and a picture link is used only as an absolute http(s) link of at most 2
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 from collections.abc import Callable, Iterable
 from dataclasses import replace
@@ -55,10 +56,8 @@ def find_preview(page: bytes, page_url: str) -> str | None:
     only when it has an http or https scheme, a host and at most 2048 characters.
     """
     parser = _OgImageParser()
-    try:
+    with contextlib.suppress(_Found):
         parser.feed(page[:MAX_PAGE_BYTES].decode("utf-8", errors="replace"))
-    except _Found:
-        pass
     content = (parser.content or "").strip()
     if not content or len(content) > MAX_PREVIEW_URL_CHARS:
         return None
