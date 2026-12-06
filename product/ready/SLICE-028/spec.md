@@ -87,7 +87,7 @@
 | SLICE-009/R3 | changed | R1 | Opens at the remembered card and offset only within 30 minutes; otherwise at the top (R3). |
 | SLICE-009/FR-03 | kept | AC-04 | A remembered card that left the feed still opens at the top. |
 | SLICE-009/INV-02 | kept | AC-05 | The remembered position is still forgotten 72 hours after it was recorded. |
-| SLICE-008/FR-03 | kept | AC-02 | Unseen cards still lead and seen cards still sit below the divider; only the scroll position follows the card. |
+| SLICE-016/INV-02 | kept | AC-02 | Unseen cards still lead and seen cards still sit below the divider; only the scroll position follows the card. |
 
 ## Dependencies and permissions
 
