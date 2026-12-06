@@ -2,6 +2,7 @@ import { FeedPage, type Scrolling } from "@/features/feed/FeedPage"
 import type { FetchFeedFile } from "@/features/feed/feed"
 import { createFeedStore, type FeedStore } from "@/features/offline/storage"
 import { createPositionStore, type PositionStore } from "@/features/position/storage"
+import { createExpandedStore, type ExpandedStore } from "@/features/reddit/storage"
 import { createSeenStore, type SeenStore } from "@/features/seen/storage"
 import type { ViewTrackerDeps } from "@/features/seen/viewTracker"
 import { createTopicStore, type TopicStore } from "@/features/topics/storage"
@@ -21,6 +22,7 @@ interface AppProps {
   positionStore?: PositionStore
   scrolling?: Scrolling
   visitStore?: VisitStore
+  expandedStore?: ExpandedStore
 }
 
 const defaultFetchFeedFile: FetchFeedFile = (path, init) => fetch(path, init)
@@ -33,6 +35,7 @@ const defaultSeenStore = createSeenStore(storage)
 const defaultTopicStore = createTopicStore(storage)
 const defaultPositionStore = createPositionStore(storage)
 const defaultVisitStore = createVisitStore(storage)
+const defaultExpandedStore = createExpandedStore(storage)
 
 const defaultScrolling: Scrolling = {
   scrollY: () => window.scrollY,
@@ -63,6 +66,7 @@ export default function App({
   positionStore = defaultPositionStore,
   scrolling = defaultScrolling,
   visitStore = defaultVisitStore,
+  expandedStore = defaultExpandedStore,
 }: AppProps) {
   return (
     <main className="mx-auto min-h-dvh max-w-xl px-4 py-6">
@@ -78,6 +82,7 @@ export default function App({
         viewing={viewing}
         positionStore={positionStore}
         scrolling={scrolling}
+        expandedStore={expandedStore}
       />
       <VisitStats visitStore={visitStore} now={now} />
     </main>

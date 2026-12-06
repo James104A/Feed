@@ -13,6 +13,7 @@ export interface FixtureItem {
   paywalled: boolean
   kind: "link" | "text"
   body?: string | null
+  thread_url?: string | null
   also_covered_by?: string[]
 }
 

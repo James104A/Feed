@@ -5,6 +5,7 @@ import { openFeed } from "@/features/offline/openFeed"
 import type { FeedStore } from "@/features/offline/storage"
 import { findRow, pickAnchor, restoreTarget, type Row } from "@/features/position/anchor"
 import type { PositionStore } from "@/features/position/storage"
+import type { ExpandedStore } from "@/features/reddit/storage"
 import { orderFeed, type OrderedFeed } from "@/features/seen/order"
 import type { SeenStore } from "@/features/seen/storage"
 import { createViewTracker, type ViewTrackerDeps } from "@/features/seen/viewTracker"
@@ -29,6 +30,7 @@ interface FeedPageProps {
   viewing: ViewTrackerDeps
   positionStore: PositionStore
   scrolling: Scrolling
+  expandedStore: ExpandedStore
 }
 
 /** The page's scroll position, read and set through here so tests can supply their own (ADR-0006). */
@@ -69,8 +71,12 @@ export function FeedPage({
   viewing,
   positionStore,
   scrolling,
+  expandedStore,
 }: FeedPageProps) {
   const [state, setState] = useState<LoadState>({ phase: "loading" })
+  // FR-05: the text posts expanded within the last 72 hours, read once when the page opens. A tap adds
+  // to it, so a card that is mounted again after a topic change stays open.
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => expandedStore.remembered(now()))
   const cardElements = useRef(new Map<string, HTMLElement>())
   // The topic chosen now, so a newer feed can keep it while it still has items (INV-02).
   const chosenTopic = useRef<string | null>(null)
@@ -96,6 +102,8 @@ export function FeedPage({
             feed.items.map((item) => item.id),
             now(),
           )
+      // FR-05: a fresh open removes the expanded-post records that are 72 hours old or more.
+      if (!saved) expandedStore.forgetOld(now())
       const chosen = chooseTopic(wanted, topicChips(feed))
       chosenTopic.current = chosen
       return { phase: "loaded", feed, saved, ordered: orderFeed(feed.items, snapshot), chosen }
@@ -136,7 +144,7 @@ export function FeedPage({
       cancelled = true
       document.removeEventListener("visibilitychange", onVisibilityChange)
     }
-  }, [fetchFeedFile, store, isOnline, now, seenStore, topicStore, visitId])
+  }, [fetchFeedFile, store, isOnline, now, seenStore, topicStore, expandedStore, visitId])
 
   // FR-01: an unseen card that stays half on screen for a second is remembered as seen. The
   // tracker lives as long as the feed it watches and is disconnected when the page goes away.
@@ -264,6 +272,11 @@ export function FeedPage({
           now={reference}
           isNew={isNew}
           onOpen={(id) => seenStore.markSeen(id, now(), { opened: true })}
+          expanded={expandedIds.has(item.id)}
+          onExpand={(id) => {
+            expandedStore.remember(id, now())
+            setExpandedIds((current) => new Set(current).add(id))
+          }}
           cardRef={(element) => {
             if (element === null) cardElements.current.delete(item.id)
             else cardElements.current.set(item.id, element)
