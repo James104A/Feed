@@ -14,6 +14,8 @@ from typing import Any
 
 import pytest
 
+from feed_engine.config import Config, Source, Topic
+from feed_engine.normalize import normalize_source
 from feed_engine.refresh import Pictures, run_refresh
 from feed_engine.sources.reddit import parse_feed
 from feed_engine.state import Preview
@@ -96,3 +98,59 @@ def test_decision_matrix_cases(
         assert shown.get("image") == kept.image, case_id
         assert pages.calls == [], case_id
         assert state.previews == {item_id: kept}, case_id
+
+
+BLOG = Source(id="example-blog", url="https://example.com/feed.xml", topic="ai")
+BLOG_CONFIG = Config(window_hours=36, max_items=60, topics=(Topic(id="ai", label="AI"),), sources=(BLOG,))
+FEED_PICTURE = "https://example.com/feed-picture.jpg"
+BLOG_POST = "https://example.com/post/1"
+
+
+def blog_feed() -> bytes:
+    """An RSS feed whose one entry carries its own picture as an enclosure and a media:thumbnail."""
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>'
+        "<title>Example Blog</title><link>https://example.com/</link><description>Sample</description>"
+        f"<item><title>Film room: how the line held up</title><link>{BLOG_POST}</link>"
+        "<pubDate>Tue, 24 Nov 2026 09:00:00 GMT</pubDate><description>A short teaser.</description>"
+        f'<enclosure url="{FEED_PICTURE}" type="image/jpeg" length="1000"/>'
+        f'<media:thumbnail url="{FEED_PICTURE}"/></item></channel></rss>'
+    ).encode()
+
+
+@pytest.mark.parametrize(
+    ("case_id", "picture", "before", "found"),
+    [case[:1] + case[2:] for case in CASES if case[1] == "R1"],
+    ids=[case[0] for case in CASES if case[1] == "R1"],
+)
+def test_r1_a_picture_in_an_rss_feed_is_shown_whatever_the_lookup_state(
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+    case_id: str,
+    picture: str,
+    before: str,
+    found: str,
+) -> None:
+    """R1 (FR-01, INV-02): with a feed picture, an RSS source's item shows it, with no page looked up."""
+    assert picture == YES
+    (parsed,) = normalize_source(BLOG, blog_feed())
+    state = blank_state()
+    if before == YES:
+        state.previews[parsed.id] = Preview(looked_up_at=EARLIER, image=KEPT if found == YES else None)
+    untouched = copy.deepcopy(state)
+    pages = FakePages(article(FOUND if found == YES else None))
+
+    feed = run_refresh(
+        BLOG_CONFIG,
+        fake_fetcher({"example-blog": blog_feed()}),
+        NOW,
+        pictures=Pictures(pages, state, lambda: 0.0),
+    )
+
+    assert_valid_feed(feed)
+    (shown,) = feed["items"]
+    assert shown["id"] == parsed.id, case_id
+    assert shown["image"] == FEED_PICTURE, case_id
+    assert pages.calls == [], case_id
+    assert state.previews == untouched.previews, case_id
