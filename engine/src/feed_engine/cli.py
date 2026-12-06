@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -15,8 +16,8 @@ from feed_engine.build import write_feed
 from feed_engine.check_feed import feed_problems
 from feed_engine.check_state import Refused, check_memory
 from feed_engine.config import ConfigError, load_config
-from feed_engine.fetch import Fetcher, HttpFetcher, SampleFeedFetcher
-from feed_engine.refresh import Judging, run_refresh
+from feed_engine.fetch import Fetcher, HttpFetcher, PageFetcher, SampleFeedFetcher
+from feed_engine.refresh import Judging, Pictures, run_refresh
 from feed_engine.schedule import eastern, is_due
 from feed_engine.score import make_judge
 from feed_engine.sources.reddit import RedditReader, credentials_from_env
@@ -93,7 +94,8 @@ def _refresh(args: argparse.Namespace) -> int:
     state = prune(load_state(state_path), now)
     judging = Judging(judge=judge, interests=interests or "", state=state)
     reddit = None if args.sample_feeds is not None else RedditReader(credentials_from_env(os.environ))
-    feed = run_refresh(config, fetcher, now, judging=judging, reddit=reddit)
+    pictures = Pictures(fetcher, state, time.monotonic) if isinstance(fetcher, PageFetcher) else None
+    feed = run_refresh(config, fetcher, now, judging=judging, reddit=reddit, pictures=pictures)
     try:
         write_feed(feed, args.out)
     except OSError as error:
