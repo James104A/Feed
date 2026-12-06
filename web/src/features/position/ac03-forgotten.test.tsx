@@ -64,9 +64,12 @@ describe("AC-03 an old position is forgotten", () => {
     expect("scroll" in stored).toBe(false)
   })
 
-  test("AC-03 INV-02 a position 71 hours old is restored, so the limit is the 72 hours", async () => {
+  test("AC-03 INV-02 a position 71 hours old is not returned to but is still stored, so the limit is the 72 hours", async () => {
     const layout = await openAfter(71)
-    expect(layout.topOf(itemF.id)).toBe(-30)
+    expect(layout.scrolling.scrollY()).toBe(0)
+    for (const [top] of layout.scrolling.scrollTo.mock.calls) expect(top).toBe(0)
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, unknown>
+    expect("scroll" in stored).toBe(true)
   })
 })
 

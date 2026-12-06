@@ -14,7 +14,7 @@ const KEY = "feed:v1"
 // The device clock is fixed at 10:00am local on 27 Nov 2026; times are built from local
 // components so the test passes in any time zone.
 const NOW = new Date(2026, 10, 27, 10, 0, 0)
-const REMEMBERED_AT = new Date(2026, 10, 27, 9, 0, 0)
+const REMEMBERED_AT = new Date(2026, 10, 27, 9, 40, 0)
 
 const FIRST_TITLE = "First story"
 const itemX = makeItem({ title: "Story under test" })

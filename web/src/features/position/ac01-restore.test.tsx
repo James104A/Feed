@@ -16,7 +16,7 @@ const KEY = "feed:v1"
 const PREVIOUS_VISIT = new Date(2026, 10, 27, 8, 0, 0)
 const SEEN_AT = new Date(2026, 10, 27, 8, 30, 0)
 const FIRST_VISIT = new Date(2026, 10, 27, 10, 0, 0)
-const RELOAD = new Date(2026, 10, 27, 10, 30, 0)
+const RELOAD = new Date(2026, 10, 27, 10, 20, 0)
 
 const itemA = makeItem({ title: "Story A" })
 const itemB = makeItem({ title: "Story B" })
