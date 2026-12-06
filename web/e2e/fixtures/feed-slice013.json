@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "generated_at": "2026-11-24T19:00:00Z",
+  "next_refresh_at": "2026-11-25T12:00:00Z",
+  "status": {
+    "item_count": 3,
+    "source_count": 2,
+    "sources_failing": [],
+    "ai": "off"
+  },
+  "topics": [{ "id": "nfl", "label": "NFL" }],
+  "items": [
+    {
+      "id": "bbbbbbbbbbbbbbb1",
+      "title": "Film room: the second half",
+      "url": "https://old.reddit.com/r/steelers/comments/abc123/film_room/",
+      "source": { "id": "reddit-steelers", "name": "r/steelers" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T18:30:00Z",
+      "summary": "Film breakdown of the second half",
+      "paywalled": false,
+      "kind": "text",
+      "body": "Film breakdown of the second half\n\nPittsburgh's third-down calls changed after the break.",
+      "thread_url": "https://old.reddit.com/r/steelers/comments/abc123/film_room/"
+    },
+    {
+      "id": "bbbbbbbbbbbbbbb2",
+      "title": "Steelers trade rumour",
+      "url": "https://example.com/trade",
+      "source": { "id": "reddit-steelers", "name": "r/steelers" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T18:00:00Z",
+      "summary": "Talk of a deadline deal.",
+      "paywalled": false,
+      "kind": "link",
+      "thread_url": "https://old.reddit.com/r/steelers/comments/def456/trade_rumour/"
+    },
+    {
+      "id": "bbbbbbbbbbbbbbb3",
+      "title": "Steelers sign a kicker",
+      "url": "https://example.com/story",
+      "source": { "id": "example-source", "name": "Example Source" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T17:30:00Z",
+      "summary": "A one-year deal.",
+      "paywalled": false,
+      "kind": "link"
+    }
+  ]
+}
