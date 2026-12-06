@@ -9,21 +9,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from jsonschema import Draft202012Validator, FormatChecker
 
 from feed_engine.state import Budget, LastRefresh, Preview, State, StoredItem, load_state, prune, save_state
+from shared_scaffolding import state_validator
 
-CONTRACTS_DIR = Path(__file__).resolve().parents[2] / "contracts"
 NOW = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 ID_A = "aaaaaaaaaaaaaaaa"
 ID_B = "bbbbbbbbbbbbbbbb"
 ID_C = "cccccccccccccccc"
 LIMIT = 2048
-
-
-def state_validator() -> Draft202012Validator:
-    schema = json.loads((CONTRACTS_DIR / "data" / "engine-state.schema.json").read_text(encoding="utf-8"))
-    return Draft202012Validator(schema, format_checker=FormatChecker())
 
 
 def state_with(previews: dict[str, Preview]) -> State:

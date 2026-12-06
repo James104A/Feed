@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from feed_engine.cli import main
-from test_slice015_state import state_validator
+from shared_scaffolding import state_validator
 
 NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
 SOURCE_LIST = """\

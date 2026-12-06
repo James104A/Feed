@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from feed_engine import previews as lookup
 from feed_engine.fetch import FetchError
 from feed_engine.normalize import Item
-from feed_engine.state import Budget, Preview, State
+from feed_engine.state import Preview
+from shared_scaffolding import FakePages, blank_state
 
 NOW = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 PAGE_URL = "https://example.com/post/1"
@@ -106,40 +107,10 @@ def item(number: int, *, image: str | None = None) -> Item:
     )
 
 
-def empty_state(previews: dict[str, Preview] | None = None) -> State:
-    return State(
-        items={},
-        budget=Budget(date=date(2026, 5, 1), items_scored=0, input_tokens=0, output_tokens=0, est_usd=0),
-        last_refresh=None,
-        previews=previews or {},
-    )
-
-
-class FakePages:
-    """A page fetcher that never touches the network and moves a fake clock by `seconds` per fetch."""
-
-    def __init__(self, pages: dict[str, bytes | Exception], *, seconds: float = 0) -> None:
-        self._pages = pages
-        self._seconds = seconds
-        self.calls: list[str] = []
-        self.elapsed = 0.0
-
-    def fetch_page(self, url: str) -> bytes:
-        self.calls.append(url)
-        self.elapsed += self._seconds
-        page = self._pages.get(url, b"<html></html>")
-        if isinstance(page, Exception):
-            raise page
-        return page
-
-    def clock(self) -> float:
-        return 1000.0 + self.elapsed
-
-
 def test_fr02_a_new_item_without_a_picture_is_looked_up_once_and_the_picture_kept() -> None:
     """FR-02, R2: the article's og:image becomes the item's image and is kept in the state."""
     pages = FakePages({"https://example.com/post/1": meta(PICTURE)})
-    state = empty_state()
+    state = blank_state()
 
     (result,) = lookup.look_up_previews([item(1)], state, pages, NOW, pages.clock)
 
@@ -151,7 +122,7 @@ def test_fr02_a_new_item_without_a_picture_is_looked_up_once_and_the_picture_kep
 def test_fr03_an_article_with_no_picture_is_kept_as_none() -> None:
     """FR-03, R3: a page with no og:image leaves the item without an image and records the lookup."""
     pages = FakePages({})
-    state = empty_state()
+    state = blank_state()
 
     (result,) = lookup.look_up_previews([item(1)], state, pages, NOW, pages.clock)
 
@@ -162,7 +133,7 @@ def test_fr03_an_article_with_no_picture_is_kept_as_none() -> None:
 def test_inv02_a_page_that_cannot_be_fetched_is_kept_as_none() -> None:
     """INV-02: a failed lookup counts as the one lookup, so it is never tried again."""
     pages = FakePages({"https://example.com/post/1": FetchError("The source timed out after 5 seconds")})
-    state = empty_state()
+    state = blank_state()
 
     (result,) = lookup.look_up_previews([item(1)], state, pages, NOW, pages.clock)
 
@@ -173,7 +144,7 @@ def test_inv02_a_page_that_cannot_be_fetched_is_kept_as_none() -> None:
 def test_r1_an_item_with_its_own_picture_is_not_looked_up() -> None:
     """R1: an item that has an image keeps it, with no page fetched and nothing recorded."""
     pages = FakePages({"https://example.com/post/1": meta("https://example.com/other.jpg")})
-    state = empty_state()
+    state = blank_state()
 
     own = item(1, image="https://i.redd.it/own.jpg")
 
@@ -191,7 +162,7 @@ def test_r4_an_item_already_looked_up_is_not_looked_up_again_and_shows_its_kept_
         item(2).id: Preview(looked_up_at=NOW - timedelta(hours=5), image=None),
     }
     pages = FakePages({"https://example.com/post/1": meta("https://example.com/new.jpg")})
-    state = empty_state(dict(kept))
+    state = blank_state(dict(kept))
 
     first, second = lookup.look_up_previews([item(1), item(2)], state, pages, NOW, pages.clock)
 
@@ -205,7 +176,7 @@ def test_inv01_at_most_60_items_are_looked_up_in_feed_order_when_given_90() -> N
     assert lookup.MAX_PREVIEW_LOOKUPS == 60
     items = [item(number) for number in range(1, 91)]
     pages = FakePages({entry.url: meta(f"https://example.com/{entry.id}.jpg") for entry in items})
-    state = empty_state()
+    state = blank_state()
 
     results = lookup.look_up_previews(items, state, pages, NOW, pages.clock)
 
@@ -220,7 +191,7 @@ def test_inv01_items_that_need_no_lookup_do_not_use_up_the_limit() -> None:
     own = [item(number, image="https://i.redd.it/own.jpg") for number in range(1, 31)]
     others = [item(number) for number in range(31, 121)]
     pages = FakePages({})
-    state = empty_state()
+    state = blank_state()
 
     lookup.look_up_previews([*own, *others], state, pages, NOW, pages.clock)
 
@@ -232,7 +203,7 @@ def test_inv01_no_lookup_starts_once_60_seconds_have_passed() -> None:
     assert lookup.MAX_LOOKUP_SECONDS == 60
     items = [item(number) for number in range(1, 6)]
     pages = FakePages({entry.url: meta(PICTURE) for entry in items}, seconds=30)
-    state = empty_state()
+    state = blank_state()
 
     results = lookup.look_up_previews(items, state, pages, NOW, pages.clock)
 
@@ -245,7 +216,7 @@ def test_inv01_a_lookup_that_started_before_the_time_is_up_is_still_recorded() -
     """INV-01: lookups start while under 60 seconds, so a slow third page is allowed to finish."""
     items = [item(number) for number in range(1, 6)]
     pages = FakePages({entry.url: meta(PICTURE) for entry in items}, seconds=25)
-    state = empty_state()
+    state = blank_state()
 
     lookup.look_up_previews(items, state, pages, NOW, pages.clock)
 
@@ -257,7 +228,7 @@ def test_inv02_a_second_pass_over_the_same_state_looks_nothing_up() -> None:
     """INV-02: lookups made in one pass are not made again in the next."""
     items = [item(1), item(2)]
     pages = FakePages({items[0].url: meta(PICTURE)})
-    state = empty_state()
+    state = blank_state()
 
     lookup.look_up_previews(items, state, pages, NOW, pages.clock)
     again = lookup.look_up_previews(items, state, pages, NOW + timedelta(hours=1), pages.clock)

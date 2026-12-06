@@ -9,22 +9,29 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Callable, Mapping
-from datetime import UTC, date, datetime, timedelta
+from datetime import timedelta
 from typing import Any
 
 import pytest
 
-from feed_engine.config import Config, Source, Topic
 from feed_engine.refresh import Pictures, run_refresh
 from feed_engine.sources.reddit import parse_feed
-from feed_engine.state import Budget, Preview, State
+from feed_engine.state import Preview
+from shared_scaffolding import (
+    ARTICLE,
+    CONFIG,
+    FOUND,
+    NOW,
+    OWN,
+    SOURCE,
+    FakePages,
+    article,
+    blank_state,
+    post,
+)
 
-NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
 EARLIER = NOW - timedelta(hours=5)
 YES, NO = "Yes", "No"
-ARTICLE = "https://example.com/article"
-OWN = "https://i.redd.it/own.jpg"
-FOUND = "https://example.com/preview.jpg"
 KEPT = "https://example.com/kept.jpg"
 
 # One row per case of `decision_matrix.cases` in spec.json:
@@ -39,56 +46,6 @@ CASES = [
     ("R4-1", "R4", NO, YES, YES),
     ("R4-2", "R4", NO, YES, NO),
 ]
-
-SOURCE = Source(
-    id="reddit-steelers",
-    url="https://old.reddit.com/r/steelers/",
-    topic="steelers",
-    kind="reddit",
-    subreddit="steelers",
-)
-TOPICS = (Topic(id="steelers", label="Steelers"),)
-CONFIG = Config(window_hours=36, max_items=60, topics=TOPICS, sources=(SOURCE,))
-
-
-def post(own_picture: bool) -> bytes:
-    thumbnail = f'<media:thumbnail url="{OWN}"/>' if own_picture else ""
-    return (
-        '<?xml version="1.0" encoding="UTF-8"?>'
-        '<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">'
-        "<updated>2026-11-24T11:00:00+00:00</updated><id>/r/steelers/top/.rss</id>"
-        "<title>top : steelers</title>"
-        "<entry><id>t3_t1</id><title>Film room: how the line held up</title>"
-        '<link href="https://www.reddit.com/r/steelers/comments/t1/film_room/"/>'
-        f"{thumbnail}"
-        "<updated>2026-11-24T09:00:00+00:00</updated><published>2026-11-24T09:00:00+00:00</published>"
-        f'<content type="html">&lt;a href="{ARTICLE}"&gt;[link]&lt;/a&gt;</content></entry></feed>'
-    ).encode()
-
-
-def article(preview: str | None) -> bytes:
-    tag = f'<meta property="og:image" content="{preview}">' if preview else ""
-    return f"<html><head><title>Film room</title>{tag}</head><body>text</body></html>".encode()
-
-
-class FakePages:
-    """A page fetcher that never touches the network; `calls` lists the pages asked for."""
-
-    def __init__(self, page: bytes) -> None:
-        self._page = page
-        self.calls: list[str] = []
-
-    def fetch_page(self, url: str) -> bytes:
-        self.calls.append(url)
-        return self._page
-
-
-def blank_state() -> State:
-    return State(
-        items={},
-        budget=Budget(date=date(2026, 11, 24), items_scored=0, input_tokens=0, output_tokens=0, est_usd=0),
-        last_refresh=None,
-    )
 
 
 @pytest.mark.parametrize(
