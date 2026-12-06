@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from time import struct_time
@@ -18,6 +19,7 @@ from feed_engine.text import to_plain_text
 
 MAX_TITLE_CHARS = 300
 MAX_SOURCE_NAME_CHARS = 80
+MAX_PICTURE_CHARS = 2048
 _WEB_SCHEME = re.compile(r"(https?)://", re.IGNORECASE)
 # At most 9 digits, and none after them: a longer number is unknown, never a crash or a clipped value.
 _POINTS = re.compile(r"\bPoints:\s*(\d{1,9})(?!\d)")
@@ -75,6 +77,39 @@ def _is_web_link(link: str) -> bool:
     return parts.scheme in ("http", "https") and bool(parts.netloc)
 
 
+def clean_picture_link(link: str) -> str | None:
+    """Return `link` stripped when it is a picture link the engine may publish, else None.
+
+    A link is usable when it is an absolute http(s) link with a host and at most 2048 characters (ADR-0006).
+    """
+    link = link.strip()
+    try:
+        return link if len(link) <= MAX_PICTURE_CHARS and _is_web_link(link) else None
+    except ValueError:
+        return None
+
+
+def _picture_links(entry: Any) -> Iterator[Any]:
+    """The picture links an entry names, in order: image enclosures, image media:content, media:thumbnail."""
+    for enclosure in entry.get("enclosures") or []:
+        if str(enclosure.get("type") or "").lower().startswith("image/"):
+            yield enclosure.get("href")
+    for media in entry.get("media_content") or []:
+        if str(media.get("type") or "").lower().startswith("image/") or media.get("medium") == "image":
+            yield media.get("url")
+    for thumbnail in entry.get("media_thumbnail") or []:
+        yield thumbnail.get("url")
+
+
+def _entry_picture(entry: Any) -> str | None:
+    """The entry's own picture: the first usable link of its enclosure, media:content or media:thumbnail."""
+    for link in _picture_links(entry):
+        cleaned = clean_picture_link(link) if isinstance(link, str) else None
+        if cleaned is not None:
+            return cleaned
+    return None
+
+
 def _published_at(entry: Any) -> datetime | None:
     stamp: struct_time | None = entry.get("published_parsed") or entry.get("updated_parsed")
     if stamp is None:
@@ -103,6 +138,7 @@ def _item(source: Source, source_name: str, entry: Any) -> Item | None:
         comments=_number_after(_COMMENTS, whole_text),
         removed=title.lower() in _REMOVED_MARKS or whole_text.lower() in _REMOVED_MARKS,
         picture_only=_is_picture(link),
+        image=_entry_picture(entry),
     )
 
 

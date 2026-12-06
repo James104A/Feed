@@ -32,6 +32,7 @@ from feed_engine.normalize import (
     _is_web_link,
     _lower_case_scheme,
     _published_at,
+    clean_picture_link,
 )
 from feed_engine.text import MAX_TEASER_CHARS, one_line, to_plain_text
 
@@ -114,11 +115,7 @@ def _preview_image(data: dict[str, Any]) -> str | None:
 
 
 def _clean_image(link: str) -> str | None:
-    link = html.unescape(link).strip()
-    try:
-        return link if _is_web_link(link) else None
-    except ValueError:
-        return None
+    return clean_picture_link(html.unescape(link))
 
 
 def _listing_body(data: dict[str, Any]) -> str | None:
