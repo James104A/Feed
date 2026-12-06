@@ -13,6 +13,7 @@ export interface FeedItem {
   why?: string | null
   paywalled: boolean
   also_covered_by?: string[]
+  image?: string | null
 }
 
 export interface Feed {

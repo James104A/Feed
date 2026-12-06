@@ -9,7 +9,7 @@ export const MAX_PICTURE_CHARS = 2048
  * `safeHref`, which rewrites Reddit hosts for links and would break a picture's source.
  */
 export function pictureOf(item: FeedItem): string | null {
-  const image: unknown = (item as { image?: unknown }).image
+  const image: unknown = item.image
   if (typeof image !== "string" || image.length > MAX_PICTURE_CHARS) return null
   try {
     const { protocol } = new URL(image)

@@ -1,13 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { makeItem } from "@/test/feedFixture"
+import type { FeedItem } from "./feed"
 import { pictureOf } from "./picture"
 import { Thumbnail } from "./Thumbnail"
 
 const PICTURE = "https://example.com/a.jpg"
 const LONGEST = `https://example.com/${"a".repeat(2048 - "https://example.com/".length)}`
 
+// The cases below send values the contract forbids, on purpose, to see them refused at run time.
 function itemWithImage(image: unknown) {
-  return { ...makeItem(), image }
+  return { ...makeItem(), image } as FeedItem
 }
 
 // SLICE-015 FR-01 (R1): the page uses an item's picture only when it is an absolute http(s) link.
