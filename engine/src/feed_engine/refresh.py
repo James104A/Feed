@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -9,8 +10,9 @@ from typing import Any
 from feed_engine.build import build_feed
 from feed_engine.clean import clean_items
 from feed_engine.config import Config, Source
-from feed_engine.fetch import Fetcher, FetchError
+from feed_engine.fetch import Fetcher, FetchError, PageFetcher
 from feed_engine.normalize import Item, SourceUnreadable, normalize_source
+from feed_engine.previews import look_up_previews, prune_previews
 from feed_engine.rank import rank_items
 from feed_engine.score import Judge, judge_items
 from feed_engine.selection import select_items
@@ -31,6 +33,19 @@ class Judging:
     state: State
 
 
+@dataclass(frozen=True)
+class Pictures:
+    """What a refresh needs to look up preview pictures.
+
+    `pages` fetches an article page, `state` is what the engine remembers between refreshes (its
+    `previews` the refresh updates) and `clock` returns seconds, to hold the time spent on lookups.
+    """
+
+    pages: PageFetcher
+    state: State
+    clock: Callable[[], float]
+
+
 def _read_source(source: Source, fetcher: Fetcher, reddit: RedditReader | None) -> list[Item]:
     """Read one source: a Reddit source through `reddit` when there is one, else from its fetched feed."""
     if source.kind != "reddit":
@@ -46,12 +61,15 @@ def run_refresh(
     now: datetime,
     judging: Judging | None = None,
     reddit: RedditReader | None = None,
+    pictures: Pictures | None = None,
 ) -> dict[str, Any]:
     """Read each source once and return the feed dictionary.
 
     A source that cannot be fetched or read is listed as failing and never stops the run. With no
     `judging`, every new item is left unjudged and the feed reports AI off. Reddit sources are read
-    through `reddit`; without one they are read from the `fetcher`'s feed bytes.
+    through `reddit`; without one they are read from the `fetcher`'s feed bytes. With `pictures`, each
+    published item that has no picture and was not looked up before gets its article's preview picture;
+    without it nothing is looked up.
     """
     items: list[Item] = []
     failing: list[tuple[str, str]] = []
@@ -94,10 +112,14 @@ def run_refresh(
         quality_floor=config.quality_floor,
         max_items=config.max_items,
     )
+    published = [entry.item for entry in ranked]
+    if pictures is not None:
+        published = look_up_previews(published, pictures.state, pictures.pages, now, pictures.clock)
+        pictures.state.previews = prune_previews(pictures.state.previews, eligible, now, config.window_hours)
     return build_feed(
         config,
         now,
-        [entry.item for entry in ranked],
+        published,
         failing,
         reasons=reasons,
         ai_on=ai_on,

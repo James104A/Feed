@@ -7,7 +7,6 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from jsonschema import Draft202012Validator, FormatChecker
 
 from feed_engine.state import (
     Budget,
@@ -19,18 +18,13 @@ from feed_engine.state import (
     prune,
     save_state,
 )
+from shared_scaffolding import state_validator
 
-CONTRACTS_DIR = Path(__file__).resolve().parents[2] / "contracts"
 NOW = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 ID_A = "aaaaaaaaaaaaaaaa"
 ID_B = "bbbbbbbbbbbbbbbb"
 ID_C = "cccccccccccccccc"
 ID_D = "dddddddddddddddd"
-
-
-def state_validator() -> Draft202012Validator:
-    schema = json.loads((CONTRACTS_DIR / "data" / "engine-state.schema.json").read_text(encoding="utf-8"))
-    return Draft202012Validator(schema, format_checker=FormatChecker())
 
 
 def stored(judged_at: datetime, score: int | None = 70, why: str | None = "A reason") -> StoredItem:

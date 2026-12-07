@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "generated_at": "2026-11-24T19:00:00Z",
+  "next_refresh_at": "2026-11-25T12:00:00Z",
+  "status": {
+    "item_count": 12,
+    "source_count": 3,
+    "sources_failing": [],
+    "ai": "off"
+  },
+  "topics": [
+    { "id": "nfl", "label": "NFL" },
+    { "id": "tech", "label": "Tech" },
+    { "id": "news", "label": "News" }
+  ],
+  "items": [
+    {
+      "id": "cccccccccccccc01",
+      "title": "Picture story 1: Steelers sign a new kicker",
+      "url": "https://example.com/picture-01",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T18:50:00Z",
+      "summary": "Pittsburgh added a kicker on a one-year deal.",
+      "paywalled": false,
+      "kind": "link",
+      "image": "https://example.com/a.jpg"
+    },
+    {
+      "id": "cccccccccccccc02",
+      "title": "Picture story 2: A new phone chip promises a full day of battery",
+      "url": "https://example.com/picture-02",
+      "source": { "id": "example-tech", "name": "Example Tech" },
+      "topic": "tech",
+      "published_at": "2026-11-24T18:45:00Z",
+      "summary": "The chip trades a little speed for a lot of battery life.",
+      "paywalled": false,
+      "kind": "link",
+      "image": "https://example.com/broken.jpg"
+    },
+    {
+      "id": "cccccccccccccc03",
+      "title": "Picture story 3: City council approves the new bus lanes",
+      "url": "https://example.com/picture-03",
+      "source": { "id": "example-news", "name": "Example News" },
+      "topic": "news",
+      "published_at": "2026-11-24T18:40:00Z",
+      "summary": "The vote was seven to two after a long public hearing.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "cccccccccccccc04",
+      "title": "Picture story 4: Quarterback questionable for Sunday",
+      "url": "https://example.com/picture-04",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T18:35:00Z",
+      "summary": "He did not practice on Thursday and is listed day to day.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "cccccccccccccc05",
+      "title": "Picture story 5: Open model arrives for on-device assistants",
+      "url": "https://example.com/picture-05",
+      "source": { "id": "example-tech", "name": "Example Tech" },
+      "topic": "tech",
+      "published_at": "2026-11-24T18:30:00Z",
+      "summary": "The weights are small enough to run on a recent phone.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "cccccccccccccc06",
+      "title": "Picture story 6: Storm closes the coastal highway overnight",
+      "url": "https://example.com/picture-06",
+      "source": { "id": "example-news", "name": "Example News" },
+      "topic": "news",
+      "published_at": "2026-11-24T18:25:00Z",
+      "summary": "Crews expect to reopen both lanes by the morning commute.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "cccccccccccccc07",
+      "title": "Picture story 7: Defense holds firm in the fourth quarter",
+      "url": "https://example.com/picture-07",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T18:20:00Z",
+      "summary": "The front seven kept the edges sealed on early downs.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "cccccccccccccc08",
+      "title": "Picture story 8: Browser update speeds up long pages",
+      "url": "https://example.com/picture-08",
+      "source": { "id": "example-tech", "name": "Example Tech" },
+      "topic": "tech",
+      "published_at": "2026-11-24T18:15:00Z",
+      "summary": "The release changes how images are decoded off the main thread.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "cccccccccccccc09",
+      "title": "Picture story 9: Library extends its weekend hours",
+      "url": "https://example.com/picture-09",
+      "source": { "id": "example-news", "name": "Example News" },
+      "topic": "news",
+      "published_at": "2026-11-24T18:10:00Z",
+      "summary": "The branch will stay open until eight on Saturdays.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "cccccccccccccc10",
+      "title": "Picture story 10: Rookie tackle earns a starting role",
+      "url": "https://example.com/picture-10",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "nfl",
+      "published_at": "2026-11-24T18:05:00Z",
+      "summary": "The coaches praised his footwork in practice this week.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "cccccccccccccc11",
+      "title": "Picture story 11: Battery makers promise faster charging",
+      "url": "https://example.com/picture-11",
+      "source": { "id": "example-tech", "name": "Example Tech" },
+      "topic": "tech",
+      "published_at": "2026-11-24T18:00:00Z",
+      "summary": "A new cell design cuts the charge time roughly in half.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "cccccccccccccc12",
+      "title": "Picture story 12: Farmers market moves indoors for winter",
+      "url": "https://example.com/picture-12",
+      "source": { "id": "example-news", "name": "Example News" },
+      "topic": "news",
+      "published_at": "2026-11-24T17:55:00Z",
+      "summary": "Stalls will set up in the old depot every Saturday morning.",
+      "paywalled": false,
+      "kind": "link",
+      "image": "https://example.com/z.jpg"
+    }
+  ]
+}

@@ -6,6 +6,8 @@ import { ExpandButton, ExpandedText } from "@/features/reddit/TextPost"
 import { otherSourceCount, type FeedItem } from "./feed"
 import { formatAge } from "./format"
 import { safeHref } from "./links"
+import { pictureOf } from "./picture"
+import { Thumbnail } from "./Thumbnail"
 
 interface FeedCardProps {
   item: FeedItem
@@ -41,6 +43,9 @@ export function FeedCard({
   const otherSources = otherSourceCount(item)
   const card = (
     <Card ref={cardRef} className="min-w-0 gap-2 py-4">
+      <div className="px-4">
+        <Thumbnail picture={pictureOf(item)} topic={item.topic} topicLabel={topicLabel} />
+      </div>
       <CardContent className="flex min-w-0 flex-col gap-2 px-4">
         <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
           {isNew ? <Badge>New</Badge> : null}

@@ -71,6 +71,29 @@
           "enum": ["on", "off"]
         }
       }
+    },
+    "previews": {
+      "description": "Optional; added by SLICE-015 (FR-02, INV-02). The article preview picture (og:image) looked up for each feed item that had no picture of its own, keyed by the feed item id. An item listed here is never looked up again (INV-02), whatever the lookup found. Absent, or an empty object, when nothing has been looked up. A malformed 'previews' value is read as empty without discarding the rest of the state. An entry is pruned once it is more than 72 hours old and its item has left the feed's window (ADR-0003). At most 60 entries are added per refresh (INV-01).",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-f0-9]{16}$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["looked_up_at", "image"],
+        "additionalProperties": false,
+        "properties": {
+          "looked_up_at": {
+            "description": "When the article page was asked for its preview picture (FR-02).",
+            "type": "string",
+            "format": "date-time"
+          },
+          "image": {
+            "description": "The preview picture found: an absolute http(s) link of at most 2048 characters (R2). null when the page had none, had an unusable one, or could not be read (R3); the item then shows its topic placeholder (FR-03).",
+            "type": ["string", "null"],
+            "pattern": "^https?://",
+            "maxLength": 2048
+          }
+        }
+      }
     }
   }
 }
