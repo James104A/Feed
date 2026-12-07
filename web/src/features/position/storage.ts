@@ -14,9 +14,16 @@ export interface Anchor {
 export interface PositionStore {
   /** Remembers the item at the top of the screen, replacing any earlier position. Never throws. */
   remember(anchor: Anchor, at: Date): void
-  /** The remembered position, or null when there is none or it is 72 hours old or more. Never throws. */
+  /**
+   * The remembered position, only when it was recorded less than 30 minutes before `now`; otherwise
+   * null, and the stored position is left alone. A position 72 hours old or more, or of the wrong
+   * shape, is removed. Never throws.
+   */
   recall(now: Date): Anchor | null
 }
+
+/** Feed returns to the remembered card only when the reader is back within this long (SLICE-028). */
+export const RETURN_WITHIN_MS = 30 * 60 * 1000
 
 /** The recorded position and when it was recorded, or null when `scroll` has the wrong shape. */
 function readScroll(value: unknown): { anchor: Anchor; at: number } | null {
@@ -41,8 +48,14 @@ export function createPositionStore(storage: Storage | null): PositionStore {
       const { stored } = readStored(storage)
       if (stored === null || !("scroll" in stored)) return null
       const scroll = readScroll(stored.scroll)
-      if (scroll !== null && now.getTime() - scroll.at < FORGET_AFTER_MS) return scroll.anchor
-      // Too old, or of a shape nobody can trust: forget it, keeping every other field.
+      if (scroll !== null) {
+        const elapsed = now.getTime() - scroll.at
+        // Back soon: return to it. A time later than now (a changed phone clock) is not trusted.
+        if (elapsed >= 0 && elapsed < RETURN_WITHIN_MS) return scroll.anchor
+        // Between 30 minutes and 72 hours: not returned to, but kept on the phone as it is.
+        if (elapsed < FORGET_AFTER_MS) return null
+      }
+      // 72 hours old or more, or of a shape nobody can trust: forget it, keeping every other field.
       const rest = { ...stored }
       delete rest.scroll
       writeStored(storage, rest)

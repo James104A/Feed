@@ -4,6 +4,7 @@ import { createSeenStore } from "@/features/seen/storage"
 import { fakeLayout } from "@/test/fakeLayout"
 import { makeFeed, makeItem, type FixtureFeed } from "@/test/feedFixture"
 import { trackHiding } from "@/test/hiding"
+import { listRows } from "@/test/listRows"
 import { feedSchemaErrors } from "@/test/schema"
 import { createPositionStore } from "./storage"
 
@@ -16,7 +17,7 @@ const KEY = "feed:v1"
 const PREVIOUS_VISIT = new Date(2026, 10, 27, 8, 0, 0)
 const SEEN_AT = new Date(2026, 10, 27, 8, 30, 0)
 const FIRST_VISIT = new Date(2026, 10, 27, 10, 0, 0)
-const RELOAD = new Date(2026, 10, 27, 10, 30, 0)
+const RELOAD = new Date(2026, 10, 27, 10, 20, 0)
 
 const itemA = makeItem({ title: "Story A" })
 const itemB = makeItem({ title: "Story B" })
@@ -38,14 +39,6 @@ const expectedRows = [
   itemE.title,
   itemF.title,
 ]
-
-/** What each list row is, top to bottom: a story title or the divider text. */
-function rows(container: HTMLElement): string[] {
-  return Array.from(container.querySelectorAll("li")).map((row) => {
-    const text = row.textContent ?? ""
-    return items.find((item) => text.includes(item.title))?.title ?? text
-  })
-}
 
 const fetchFeedFile = vi.fn(() => Promise.resolve(new Response(JSON.stringify(feed), { status: 200 })))
 let sendBeacon: ReturnType<typeof vi.fn>
@@ -119,7 +112,7 @@ async function readAndReturn(hide: () => void) {
 
   // Then F is at the top of the screen again, and the order of SLICE-008 is kept.
   expect(second.topOf(itemF.id)).toBe(-30)
-  expect(rows(secondPage.container)).toEqual(expectedRows)
+  expect(listRows(secondPage.container, items)).toEqual(expectedRows)
 
   // INV-01: nothing about the position was sent anywhere, and only feed:v1 was written.
   for (const [path] of fetchFeedFile.mock.calls as unknown as [string][]) expect(path).toBe("data/feed.json")
