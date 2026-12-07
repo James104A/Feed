@@ -15,12 +15,12 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
 from feed_engine.fetch import MAX_PAGE_BYTES, FetchError, PageFetcher
-from feed_engine.normalize import Item
+from feed_engine.normalize import MAX_PICTURE_CHARS, Item, clean_picture_link
 from feed_engine.state import KEEP_HOURS, ItemId, Preview, State
 
 MAX_PREVIEW_LOOKUPS = 60
 MAX_LOOKUP_SECONDS = 60
-MAX_PREVIEW_URL_CHARS = 2048
+MAX_PREVIEW_URL_CHARS = MAX_PICTURE_CHARS
 _OG_IMAGE = "og:image"
 
 
@@ -44,11 +44,6 @@ class _OgImageParser(HTMLParser):
             raise _Found
 
 
-def _usable(link: str) -> bool:
-    parts = urlsplit(link)
-    return parts.scheme in ("http", "https") and bool(parts.hostname) and len(link) <= MAX_PREVIEW_URL_CHARS
-
-
 def find_preview(page: bytes, page_url: str) -> str | None:
     """Return the page's first `og:image` as an absolute http(s) link, or None when it has no usable one.
 
@@ -66,7 +61,7 @@ def find_preview(page: bytes, page_url: str) -> str | None:
         if own.scheme and not own.hostname:
             return None  # "https:///a.jpg" must not borrow the page's host
         link = urljoin(page_url, content)
-        return link if _usable(link) else None
+        return clean_picture_link(link)
     except ValueError:
         return None
 

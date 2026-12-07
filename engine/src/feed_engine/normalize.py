@@ -80,13 +80,16 @@ def _is_web_link(link: str) -> bool:
 def clean_picture_link(link: str) -> str | None:
     """Return `link` stripped when it is a picture link the engine may publish, else None.
 
-    A link is usable when it is an absolute http(s) link with a host and at most 2048 characters (ADR-0006).
+    The one rule for every picture link, from a feed or from an article page: an absolute http(s) link
+    with a host and at most 2048 characters (ADR-0006).
     """
     link = link.strip()
     try:
-        return link if len(link) <= MAX_PICTURE_CHARS and _is_web_link(link) else None
+        parts = urlsplit(link)
+        usable = len(link) <= MAX_PICTURE_CHARS and parts.scheme in ("http", "https") and bool(parts.hostname)
     except ValueError:
         return None
+    return link if usable else None
 
 
 def _picture_links(entry: Any) -> Iterator[Any]:
