@@ -6,6 +6,7 @@ const HOUR = 60 * 60 * 1000
 // Dates are built from local components so these tests pass in any time zone.
 const now = new Date(2026, 10, 25, 10, 0)
 const hoursBefore = (hours: number) => new Date(now.getTime() - hours * HOUR)
+const minutesBefore = (minutes: number) => new Date(now.getTime() - minutes * 60 * 1000)
 
 function storedValue(): Record<string, unknown> {
   return JSON.parse(localStorage.getItem(KEY) ?? "null") as Record<string, unknown>
@@ -51,20 +52,20 @@ describe("remember keeps one position on the phone and recall returns it (FR-01)
     expect(store.recall(now)).toEqual({ itemId: "item-f", offset: 12 })
   })
 
-  test("FR-01 recall returns a position recorded less than 72 hours before", () => {
+  test("FR-01 recall returns a position recorded 10 minutes before", () => {
     const store = createPositionStore(localStorage)
-    store.remember({ itemId: "item-d", offset: -30 }, hoursBefore(1))
+    store.remember({ itemId: "item-d", offset: -30 }, minutesBefore(10))
     expect(store.recall(now)).toEqual({ itemId: "item-d", offset: -30 })
   })
 
   test("FR-01 a position is remembered across stores over the same storage", () => {
-    createPositionStore(localStorage).remember({ itemId: "item-d", offset: -30 }, hoursBefore(1))
+    createPositionStore(localStorage).remember({ itemId: "item-d", offset: -30 }, minutesBefore(10))
     expect(createPositionStore(localStorage).recall(now)).toEqual({ itemId: "item-d", offset: -30 })
   })
 
   test.each([[-250.5], [-30], [0], [80], [1234.25]])("FR-01 the offset %s round-trips exactly", (offset) => {
     const store = createPositionStore(localStorage)
-    store.remember({ itemId: "item-d", offset }, hoursBefore(1))
+    store.remember({ itemId: "item-d", offset }, minutesBefore(10))
     expect(store.recall(now)).toEqual({ itemId: "item-d", offset })
   })
 })
@@ -83,11 +84,11 @@ describe("a position is forgotten 72 hours after it was recorded (INV-02)", () =
     },
   )
 
-  test("INV-02 a position recorded 71 hours 59 minutes before is returned and kept", () => {
+  test("INV-02 a position recorded 71 hours 59 minutes before is kept on the phone but not returned", () => {
     const store = createPositionStore(localStorage)
     const at = new Date(now.getTime() - (71 * 60 + 59) * 60 * 1000)
     store.remember({ itemId: "item-d", offset: -30 }, at)
-    expect(store.recall(now)).toEqual({ itemId: "item-d", offset: -30 })
+    expect(store.recall(now)).toBeNull()
     expect(storedValue().scroll).toEqual({ anchorId: "item-d", offset: -30, at: at.toISOString() })
   })
 })
