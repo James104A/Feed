@@ -10,15 +10,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import timedelta
 
-from feed_engine.config import Config, Source, Topic
+from feed_engine.config import Source
 from feed_engine.fetch import FetchError
 from feed_engine.previews import prune_previews
 from feed_engine.refresh import Pictures, run_refresh
 from feed_engine.state import Preview
-from shared_scaffolding import FOUND, NOW, FakePages, article, blank_state, entries
+from shared_scaffolding import BLOG_CONFIG, FOUND, NOW, FakePages, article, blank_state, entries
 
-BLOG = Source(id="example-blog", url="https://example.com/feed.xml", topic="ai")
-LONG_WINDOW = Config(window_hours=168, max_items=60, topics=(Topic(id="ai", label="AI"),), sources=(BLOG,))
+LONG_WINDOW = BLOG_CONFIG.model_copy(update={"window_hours": 168})
 PICTURE = "https://example.com/a.jpg"
 
 

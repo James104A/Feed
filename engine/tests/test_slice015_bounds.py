@@ -13,13 +13,10 @@ from typing import Any
 import httpx
 import pytest
 
-from feed_engine.config import Config, Source, Topic
 from feed_engine.fetch import FetchError, HttpFetcher
 from feed_engine.refresh import Pictures, run_refresh
-from shared_scaffolding import NOW, FakePages, article, blank_state, entries
+from shared_scaffolding import BLOG_CONFIG, NOW, FakePages, article, blank_state, entries
 
-BLOG = Source(id="example-blog", url="https://example.com/feed.xml", topic="ai")
-CONFIG = Config(window_hours=36, max_items=60, topics=(Topic(id="ai", label="AI"),), sources=(BLOG,))
 PAGE_LIMIT = 512 * 1024
 LINK_LIMIT = 2048
 PADDING = b"<!-- " + b"x" * (PAGE_LIMIT + 1024) + b" -->"
@@ -55,7 +52,7 @@ def test_inv01_a_page_value_over_its_limit_leaves_the_item_without_an_image(
     state = blank_state()
 
     feed = run_refresh(
-        CONFIG,
+        BLOG_CONFIG,
         fake_fetcher({"example-blog": rss("Example Blog", entries(1))}),
         NOW,
         pictures=Pictures(pages, state, lambda: 0.0),
@@ -78,7 +75,7 @@ def test_fr02_a_page_that_cannot_be_fetched_leaves_the_item_without_an_image(
     state = blank_state()
 
     feed = run_refresh(
-        CONFIG,
+        BLOG_CONFIG,
         fake_fetcher({"example-blog": rss("Example Blog", entries(1))}),
         NOW,
         pictures=Pictures(pages, state, lambda: 0.0),
@@ -101,7 +98,7 @@ def test_inv01_no_new_lookup_starts_after_60_seconds_and_the_refresh_completes(
     state = blank_state()
 
     feed = run_refresh(
-        CONFIG,
+        BLOG_CONFIG,
         fake_fetcher({"example-blog": rss("Example Blog", entries(5))}),
         NOW,
         pictures=Pictures(pages, state, pages.clock),

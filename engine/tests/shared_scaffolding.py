@@ -34,6 +34,33 @@ SOURCE = Source(
 TOPICS = (Topic(id="steelers", label="Steelers"),)
 CONFIG = Config(window_hours=36, max_items=60, topics=TOPICS, sources=(SOURCE,))
 
+BLOG = Source(id="example-blog", url="https://example.com/feed.xml", topic="ai")
+BLOG_CONFIG = Config(window_hours=36, max_items=60, topics=(Topic(id="ai", label="AI"),), sources=(BLOG,))
+BLOG_POST = "https://example.com/post/1"
+
+
+def picture_entry(tags: str) -> dict[str, object]:
+    """One feed entry for the `rss` and `atom` builders: a post with `tags` (picture markup) added."""
+    return {
+        "title": "A post",
+        "link": BLOG_POST,
+        "published": datetime(2026, 11, 24, 9, 0, tzinfo=UTC),
+        "extra": tags,
+    }
+
+
+def enclosure(url: str, kind: str = "image/jpeg") -> str:
+    return f'<enclosure url="{url}" type="{kind}" length="1000"/>'
+
+
+def media_content(url: str, **attributes: str) -> str:
+    extra = "".join(f' {name}="{value}"' for name, value in attributes.items())
+    return f'<media:content url="{url}"{extra}/>'
+
+
+def thumbnail(url: str) -> str:
+    return f'<media:thumbnail url="{url}"/>'
+
 
 def state_validator() -> Draft202012Validator:
     """A validator for the state file's contract, contracts/data/engine-state.schema.json."""

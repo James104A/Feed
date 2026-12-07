@@ -12,13 +12,10 @@ from typing import Any
 
 import httpx
 
-from feed_engine.config import Config, Source, Topic
 from feed_engine.fetch import HttpFetcher
 from feed_engine.refresh import Pictures, run_refresh
-from shared_scaffolding import NOW, blank_state, entries
+from shared_scaffolding import BLOG_CONFIG, NOW, blank_state, entries
 
-BLOG = Source(id="example-blog", url="https://example.com/feed.xml", topic="ai")
-CONFIG = Config(window_hours=36, max_items=60, topics=(Topic(id="ai", label="AI"),), sources=(BLOG,))
 SECONDS_PER_CHUNK = 4.0
 PAGE_DEADLINE = 5.0
 LOOKUP_BUDGET = 60.0
@@ -66,7 +63,7 @@ def test_inv01_a_page_that_trickles_in_is_cut_off_at_5_seconds_and_the_refresh_c
     started = clock()
 
     feed = run_refresh(
-        CONFIG,
+        BLOG_CONFIG,
         fake_fetcher({"example-blog": rss("Example Blog", entries(1))}),
         NOW,
         pictures=Pictures(trickling_pages(clock), state, clock),
@@ -91,7 +88,7 @@ def test_inv01_many_trickling_pages_end_the_refresh_within_the_budget_plus_one_s
     started = clock()
 
     feed = run_refresh(
-        CONFIG,
+        BLOG_CONFIG,
         fake_fetcher({"example-blog": rss("Example Blog", entries(20))}),
         NOW,
         pictures=Pictures(trickling_pages(clock), state, clock),

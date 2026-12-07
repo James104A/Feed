@@ -29,7 +29,10 @@ CONTRACTS_DIR = Path(__file__).resolve().parents[2] / "contracts"
 
 EntrySpec = Mapping[str, Any]
 """One feed entry to build: optional keys `title`, `link`, `published`, `description` (a missing key
-leaves that element out of the feed)."""
+leaves that element out of the feed) and `extra`, raw markup added to the entry as it is (the `media:`
+prefix is declared on the feed)."""
+
+MEDIA_NAMESPACE = "http://search.yahoo.com/mrss/"
 
 RssBuilder = Callable[[str, list[EntrySpec]], bytes]
 AtomBuilder = Callable[[str, list[EntrySpec]], bytes]
@@ -46,6 +49,7 @@ def _rss_entry(entry: EntrySpec) -> str:
         parts.append(f"<pubDate>{stamp}</pubDate>")
     if "description" in entry:
         parts.append(f"<description>{escape(entry['description'])}</description>")
+    parts.append(entry.get("extra", ""))
     return "<item>" + "".join(parts) + "</item>"
 
 
@@ -60,6 +64,7 @@ def _atom_entry(entry: EntrySpec) -> str:
         parts.append(f"<published>{stamp}</published><updated>{stamp}</updated>")
     if "description" in entry:
         parts.append(f"<summary>{escape(entry['description'])}</summary>")
+    parts.append(entry.get("extra", ""))
     entry_id = escape(str(entry.get("link", "no-link")))
     return f"<entry><id>urn:test:{entry_id}</id>" + "".join(parts) + "</entry>"
 
@@ -67,7 +72,7 @@ def _atom_entry(entry: EntrySpec) -> str:
 def build_rss(title: str, entries: list[EntrySpec]) -> bytes:
     body = "".join(_rss_entry(entry) for entry in entries)
     xml = (
-        '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
+        f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:media="{MEDIA_NAMESPACE}"><channel>'
         f"<title>{escape(title)}</title><link>https://example.com/</link>"
         f"<description>Sample</description>{body}</channel></rss>"
     )
@@ -78,7 +83,8 @@ def build_atom(title: str, entries: list[EntrySpec]) -> bytes:
     body = "".join(_atom_entry(entry) for entry in entries)
     stamp = datetime(2026, 1, 1, tzinfo=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     xml = (
-        '<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom">'
+        '<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"'
+        f' xmlns:media="{MEDIA_NAMESPACE}">'
         f"<title>{escape(title)}</title><id>urn:test:feed</id><updated>{stamp}</updated>{body}</feed>"
     )
     return xml.encode("utf-8")
