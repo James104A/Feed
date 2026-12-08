@@ -7,13 +7,14 @@ reproduced where it happens and nothing reaches a network (ADR-0004).
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 
-from shared_scaffolding import FOUND, article, blank_state
+from shared_scaffolding import FOUND, NOW, article, blank_state
 from slice034_scaffolding import (
     GOOD_LINK,
     Broken,
@@ -120,4 +121,28 @@ def test_ac05_a_page_read_that_breaks_in_an_unreported_way_does_not_stop_the_ref
     assert "image" not in shown
     assert state.previews[item_id(GOOD_LINK)].image is None
     assert pages.requested == [GOOD_LINK]
+    assert_state_matches_contract(state, tmp_path)
+
+
+def test_ac06_a_failed_lookup_is_not_tried_again(
+    tmp_path: Path,
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-06, FR-01, INV-01: the next refresh shows the kept no-picture result and asks for no page."""
+    link = "https://999.1.1.1/post"
+    pages = Pages(lambda request: httpx.Response(200, content=article(FOUND)))
+    state = blank_state()
+    refresh(rss, fake_fetcher, [one_post(link)], pages, state)
+
+    feed = refresh(rss, fake_fetcher, [one_post(link)], pages, state, now=NOW + timedelta(minutes=30))
+
+    assert_valid_feed(feed)
+    (shown,) = feed["items"]
+    assert "image" not in shown
+    assert pages.requested == []
+    kept = state.previews[item_id(link)]
+    assert kept.image is None
+    assert kept.looked_up_at == NOW
     assert_state_matches_contract(state, tmp_path)
