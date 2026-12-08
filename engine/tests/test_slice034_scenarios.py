@@ -18,7 +18,7 @@ import httpx
 import pytest
 
 from feed_engine.config import Config, Source, Topic
-from feed_engine.fetch import HttpFetcher
+from feed_engine.fetch import FetchError, HttpFetcher
 from feed_engine.refresh import Pictures, run_refresh
 from shared_scaffolding import FOUND, NOW, article, blank_state, entries
 from slice034_scaffolding import (
@@ -221,9 +221,12 @@ def test_ac08_source_reads_keep_their_results(
     assert_state_matches_contract(state, tmp_path)
 
 
-def test_inv03_a_source_with_an_invalid_address_is_still_refused_by_the_source_read() -> None:
-    """INV-03: the source read is unchanged by this slice (deferred to SLICE-035), so it still raises."""
-    fetcher = HttpFetcher(httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200))))
+def test_slice035_ac13_a_source_with_an_invalid_address_is_refused_as_a_failed_fetch() -> None:
+    """AC-13, FR-01: SLICE-034 INV-03 (the source read still raises) is replaced by SLICE-035 FR-01."""
+    transport = Pages(lambda request: httpx.Response(200))
 
-    with pytest.raises(httpx.InvalidURL):
-        fetcher.fetch(Source(id="bad", url="https://999.1.1.1/feed.xml", topic="ai"))
+    with pytest.raises(FetchError) as refused:
+        transport.fetcher().fetch(Source(id="bad", url="https://999.1.1.1/feed.xml", topic="ai"))
+
+    assert str(refused.value) == "The source could not be fetched (InvalidURL)"
+    assert transport.requested == []
