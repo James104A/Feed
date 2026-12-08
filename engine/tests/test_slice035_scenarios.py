@@ -6,16 +6,23 @@ network (ADR-0004).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Any
 
 import httpx
 import pytest
 
 from feed_engine.config import Source
-from slice034_scaffolding import Broken, Pages, item_id
+from feed_engine.refresh import run_refresh
+from feed_engine.sources.reddit import RedditCredentials, RedditReader
+from reddit_stand_in import STEELERS
+from shared_scaffolding import BLOG_CONFIG, NOW, TOPICS
+from slice034_scaffolding import Broken, Pages, item_id, one_post
 from slice035_scaffolding import (
+    GOOD_BLOG,
     GOOD_POST,
+    GOOD_TITLE,
     FutureError,
     an_error,
     failing,
@@ -118,4 +125,28 @@ def test_ac06_any_error_kind_of_the_web_reader_does_not_stop_the_refresh(
     assert reasons == {"broken-blog": f"The source could not be fetched ({kind.__name__})"}
     assert "\n" not in reasons["broken-blog"]
     assert len(reasons["broken-blog"]) <= 300
+    assert item_id(GOOD_POST) in {item["id"] for item in feed["items"]}
+
+
+def test_ac08_a_reddit_read_that_breaks_in_an_unreported_way_does_not_stop_the_refresh(
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-08 (FR-04, FR-03, INV-01): every Reddit answer breaks; the Reddit source is listed as failing."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, stream=Broken(httpx.StreamConsumed()))
+
+    reader = RedditReader(
+        RedditCredentials("test-id", "test-secret"), httpx.Client(transport=httpx.MockTransport(answer))
+    )
+    good_feed = rss("Good Blog", [{**one_post(GOOD_POST), "title": GOOD_TITLE}])
+    config = replace(BLOG_CONFIG, topics=(*BLOG_CONFIG.topics, *TOPICS), sources=(STEELERS, GOOD_BLOG))
+
+    feed = run_refresh(config, fake_fetcher({"good-blog": good_feed}), NOW, reddit=reader)
+
+    assert_valid_feed(feed)
+    reason = "Reddit refused or could not be reached: The source could not be fetched (StreamConsumed)"
+    assert failing(feed) == {"reddit-steelers": reason}
     assert item_id(GOOD_POST) in {item["id"] for item in feed["items"]}
