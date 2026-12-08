@@ -12,6 +12,7 @@ import threading
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -77,6 +78,25 @@ def blank_state(previews: dict[str, Preview] | None = None) -> State:
         last_refresh=None,
         previews=previews or {},
     )
+
+
+def live_args(workspace: Path, now: datetime = NOW) -> list[str]:
+    """A refresh with no `--sample-feeds`, so the command reaches its sources the live way."""
+    return [
+        "refresh",
+        "--config",
+        str(workspace / "feeds.yaml"),
+        "--out",
+        str(workspace / "out" / "feed.json"),
+        "--now",
+        now.isoformat(),
+    ]
+
+
+def written_feed(workspace: Path) -> dict[str, Any]:
+    """The feed file the refresh command wrote under `workspace`."""
+    feed: dict[str, Any] = json.loads((workspace / "out" / "feed.json").read_text(encoding="utf-8"))
+    return feed
 
 
 def post(own_picture: bool) -> bytes:
