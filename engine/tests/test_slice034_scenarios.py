@@ -2,6 +2,9 @@
 
 Each scenario runs the real `run_refresh` with the real `HttpFetcher` on a mock transport, so the fault is
 reproduced where it happens and nothing reaches a network (ADR-0004).
+
+AC-10 (INV-02), every earlier engine check still passes, is proved by the full `make test` and `make lint`
+run with these scenarios in place; the verify station records that run as its evidence.
 """
 
 from __future__ import annotations
