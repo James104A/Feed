@@ -16,6 +16,7 @@ from feed_engine.build import write_feed
 from feed_engine.check_feed import feed_problems
 from feed_engine.check_state import Refused, check_memory
 from feed_engine.config import ConfigError, load_config
+from feed_engine.config_check import INTERESTS_FILE, config_problems
 from feed_engine.fetch import Fetcher, HttpFetcher, PageFetcher, SampleFeedFetcher
 from feed_engine.refresh import Judging, Pictures, run_refresh
 from feed_engine.schedule import eastern, is_due
@@ -25,7 +26,6 @@ from feed_engine.state import load_state, prune, save_state
 from feed_engine.text import one_line
 
 EXIT_REFUSED = 2
-INTERESTS_FILE = "interests.md"
 STATE_FILE = Path("state") / "items.json"
 
 
@@ -53,6 +53,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     state.add_argument("--schema", type=Path, required=True, help="the engine state contract (JSON Schema)")
     state.add_argument("--out", type=Path, required=True, help="where to copy the memory when it passes")
+    config_check = commands.add_parser(
+        "check-config", help="check the source list and the interests file and name each problem"
+    )
+    config_check.add_argument("--config", type=Path, default=Path("feeds.yaml"), help="the source list")
     return parser
 
 
@@ -177,6 +181,22 @@ def _check_state(args: argparse.Namespace) -> int:
     return 0
 
 
+def _check_config(args: argparse.Namespace) -> int:
+    problems = config_problems(args.config)
+    if problems:
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        return 1
+    summary = {
+        "config": str(args.config),
+        "interests": str(args.config.parent / INTERESTS_FILE),
+        "source_count": len(load_config(args.config).sources),
+        "valid": True,
+    }
+    print(json.dumps(summary))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -188,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
         return _check_feed(args)
     if args.command == "check-state":
         return _check_state(args)
+    if args.command == "check-config":
+        return _check_config(args)
     parser.print_help()
     return 0
 
