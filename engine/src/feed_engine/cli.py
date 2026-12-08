@@ -18,14 +18,16 @@ from feed_engine.check_state import Refused, check_memory
 from feed_engine.config import ConfigError, load_config
 from feed_engine.config_check import INTERESTS_FILE, config_problems
 from feed_engine.fetch import Fetcher, HttpFetcher, PageFetcher, SampleFeedFetcher
+from feed_engine.last_good import choose_settings
 from feed_engine.refresh import Judging, Pictures, run_refresh
 from feed_engine.schedule import eastern, is_due
 from feed_engine.score import make_judge
 from feed_engine.sources.reddit import RedditReader, credentials_from_env
-from feed_engine.state import load_state, prune, save_state
+from feed_engine.state import LastGoodConfig, load_state, prune, save_state
 from feed_engine.text import one_line
 
 EXIT_REFUSED = 2
+FALLBACK_NOTE = "Using last good config"
 STATE_FILE = Path("state") / "items.json"
 
 
@@ -72,38 +74,36 @@ def _parse_now(value: str | None) -> datetime:
     return parsed.astimezone(UTC)
 
 
-def _read_interests(path: Path) -> str | None:
-    """Return the reader's interests text, or None when the file cannot be read."""
-    try:
-        return path.read_text(encoding="utf-8")
-    except (OSError, ValueError):
-        return None
-
-
 def _refuse(reason: str) -> int:
     print(one_line(reason), file=sys.stderr)
     return EXIT_REFUSED
 
 
 def _refresh(args: argparse.Namespace) -> int:
+    state_path = args.config.parent / STATE_FILE
     try:
         now = _parse_now(args.now)
-        config = load_config(args.config)
+        state = prune(load_state(state_path), now)
+        chosen = choose_settings(args.config, state.last_good_config)
     except (ValueError, ConfigError) as error:
         return _refuse(str(error))
+    config = chosen.config
     fetcher: Fetcher = HttpFetcher() if args.sample_feeds is None else SampleFeedFetcher(args.sample_feeds)
-    interests = _read_interests(args.config.parent / INTERESTS_FILE)
-    judge = None if interests is None else make_judge(os.environ.get("ANTHROPIC_API_KEY"), config.ai.model)
-    state_path = args.config.parent / STATE_FILE
-    state = prune(load_state(state_path), now)
-    judging = Judging(judge=judge, interests=interests or "", state=state)
+    judge = (
+        None if chosen.interests is None else make_judge(os.environ.get("ANTHROPIC_API_KEY"), config.ai.model)
+    )
+    judging = Judging(judge=judge, interests=chosen.interests or "", state=state)
     reddit = None if args.sample_feeds is not None else RedditReader(credentials_from_env(os.environ))
     pictures = Pictures(fetcher, state, time.monotonic) if isinstance(fetcher, PageFetcher) else None
     feed = run_refresh(config, fetcher, now, judging=judging, reddit=reddit, pictures=pictures)
+    if chosen.fallback:
+        feed["status"]["config_note"] = FALLBACK_NOTE
     try:
         write_feed(feed, args.out)
     except OSError as error:
         return _refuse(f"Cannot write the feed file {args.out}: {error.strerror or error}")
+    if chosen.keep is not None:
+        state.last_good_config = LastGoodConfig(now, *chosen.keep)
     try:
         save_state(state, state_path)
     except OSError as error:

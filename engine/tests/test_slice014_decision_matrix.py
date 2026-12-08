@@ -54,11 +54,11 @@ def write_samples(folder: Path, rss: RssBuilder, source: str, titles: Sequence[s
     entries = [
         {
             "title": title,
-            "link": f"https://example.com/{source}/{number}",
+            "link": f"https://example.com/{source}/{title.lower().replace(' ', '-')}",
             "published": datetime(2026, 11, 24, 12, 30, tzinfo=UTC),
             "description": "A short teaser.",
         }
-        for number, title in enumerate(titles)
+        for title in titles
     ]
     samples = folder / "samples"
     samples.mkdir(exist_ok=True)
