@@ -42,3 +42,12 @@ def test_ac01_a_source_link_with_an_invalid_address_does_not_stop_the_refresh(
     feed = refuse_link(rss, assert_valid_feed, "https://999.1.1.1/feed.xml")
 
     assert failing(feed) == {"broken-blog": INVALID_REASON}
+
+
+def test_ac02_a_source_link_with_a_port_that_is_not_a_number_does_not_stop_the_refresh(
+    rss: Callable[..., bytes], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-02 (FR-01, FR-03, INV-01, INV-02): a port that is not a number is listed as failing."""
+    feed = refuse_link(rss, assert_valid_feed, "https://example.com:abc/feed.xml")
+
+    assert failing(feed) == {"broken-blog": INVALID_REASON}
