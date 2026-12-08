@@ -14,7 +14,7 @@ from typing import Any
 import httpx
 import pytest
 
-from shared_scaffolding import FOUND, NOW, article, blank_state
+from shared_scaffolding import FOUND, NOW, article, blank_state, entries
 from slice034_scaffolding import (
     GOOD_LINK,
     Broken,
@@ -145,4 +145,33 @@ def test_ac06_a_failed_lookup_is_not_tried_again(
     kept = state.previews[item_id(link)]
     assert kept.image is None
     assert kept.looked_up_at == NOW
+    assert_state_matches_contract(state, tmp_path)
+
+
+def test_ac07_other_items_still_get_their_pictures(
+    tmp_path: Path,
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-07, FR-03, INV-01: an item whose link is refused does not take the next item's picture away."""
+    broken, good = "https://999.1.1.1/post", "https://example.com/post/2"
+    first, second = entries(2)
+    posts = [
+        {**first, "link": broken, "published": NOW - timedelta(minutes=180)},
+        {**second, "link": good, "published": NOW - timedelta(minutes=190)},
+    ]
+    pages = Pages(lambda request: httpx.Response(200, content=article(FOUND)))
+    state = blank_state()
+
+    feed = refresh(rss, fake_fetcher, posts, pages, state)
+
+    assert_valid_feed(feed)
+    shown = {item["id"]: item for item in feed["items"]}
+    assert set(shown) == {item_id(broken), item_id(good)}
+    assert "image" not in shown[item_id(broken)]
+    assert shown[item_id(good)]["image"] == FOUND
+    assert state.previews[item_id(broken)].image is None
+    assert state.previews[item_id(good)].image == FOUND
+    assert pages.requested == [good]
     assert_state_matches_contract(state, tmp_path)
