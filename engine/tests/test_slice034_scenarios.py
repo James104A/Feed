@@ -65,3 +65,15 @@ def test_ac02_a_port_that_is_not_a_number_does_not_stop_the_refresh(
     check_refused_link_does_not_stop_the_refresh(
         "https://example.com:abc/post", tmp_path, rss, fake_fetcher, assert_valid_feed
     )
+
+
+def test_ac03_an_emoji_host_name_does_not_stop_the_refresh(
+    tmp_path: Path,
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-03, FR-01, FR-03, INV-01: an emoji host name is a failed lookup, not a stopped refresh."""
+    check_refused_link_does_not_stop_the_refresh(
+        "https://\N{GRINNING FACE}.example/post", tmp_path, rss, fake_fetcher, assert_valid_feed
+    )
