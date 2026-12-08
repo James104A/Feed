@@ -11,6 +11,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
+
 from feed_engine import __version__
 from feed_engine.build import write_feed
 from feed_engine.check_feed import feed_problems
@@ -19,6 +21,7 @@ from feed_engine.config import ConfigError, load_config
 from feed_engine.config_check import INTERESTS_FILE, config_problems
 from feed_engine.fetch import Fetcher, HttpFetcher, PageFetcher, SampleFeedFetcher
 from feed_engine.last_good import choose_settings
+from feed_engine.link_check import LinkFetcher, check_links, report_markdown
 from feed_engine.refresh import Judging, Pictures, run_refresh
 from feed_engine.schedule import eastern, is_due
 from feed_engine.score import make_judge
@@ -59,6 +62,10 @@ def build_parser() -> argparse.ArgumentParser:
         "check-config", help="check the source list and the interests file and name each problem"
     )
     config_check.add_argument("--config", type=Path, default=Path("feeds.yaml"), help="the source list")
+    links = commands.add_parser("check-links", help="try every feed link in the source list and report")
+    links.add_argument("--config", type=Path, default=Path("feeds.yaml"), help="the source list")
+    links.add_argument("--sample-feeds", type=Path, default=None, help="read <DIR>/<source-id>.xml")
+    links.add_argument("--summary", type=Path, default=None, help="append the Markdown report to this file")
     return parser
 
 
@@ -197,6 +204,31 @@ def _check_config(args: argparse.Namespace) -> int:
     return 0
 
 
+def _check_links(args: argparse.Namespace) -> int:
+    try:
+        config = load_config(args.config)
+    except (ValueError, ConfigError) as error:
+        return _refuse(str(error))
+    fetcher: Fetcher = (
+        LinkFetcher(httpx.Client()) if args.sample_feeds is None else SampleFeedFetcher(args.sample_feeds)
+    )
+    report = check_links(config, fetcher)
+    if args.summary is not None:
+        try:
+            with args.summary.open("a", encoding="utf-8") as handle:
+                handle.write(report_markdown(report))
+        except OSError as error:
+            return _refuse(f"Cannot write the summary file {args.summary}: {error.strerror or error}")
+    summary = {
+        "checked": report.checked,
+        "working": list(report.working),
+        "failing": [{"id": failure.id, "reason": failure.reason} for failure in report.failing],
+        "skipped": list(report.skipped),
+    }
+    print(json.dumps(summary))
+    return 1 if report.failing else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -210,6 +242,8 @@ def main(argv: list[str] | None = None) -> int:
         return _check_state(args)
     if args.command == "check-config":
         return _check_config(args)
+    if args.command == "check-links":
+        return _check_links(args)
     parser.print_help()
     return 0
 
