@@ -23,6 +23,7 @@ export interface Feed {
     item_count: number
     source_count: number
     sources_failing: unknown[]
+    config_note?: string | null
   }
   topics: { id: string; label: string }[]
   items: FeedItem[]
