@@ -15,6 +15,7 @@ import httpx
 import pytest
 
 from feed_engine.config import Source
+from feed_engine.fetch import HttpFetcher
 from feed_engine.refresh import run_refresh
 from feed_engine.sources.reddit import RedditCredentials, RedditReader
 from reddit_stand_in import STEELERS
@@ -185,3 +186,35 @@ def test_ac09_any_error_kind_of_the_web_reader_in_a_page_read_does_not_stop_the_
     assert "image" not in shown
     assert state.previews[item_id(GOOD_LINK)].image is None
     assert_state_matches_contract(state, tmp_path)
+
+
+def test_ac10_sources_that_fail_for_a_reported_reason_keep_the_reason_they_get_today(
+    rss: Callable[..., bytes], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-10 (INV-04, FR-03): a 404 and a refused connection keep today's reason."""
+    good_feed = rss("Good Blog", [{**one_post(GOOD_POST), "title": GOOD_TITLE}])
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == GOOD_BLOG.url:
+            return httpx.Response(200, content=good_feed)
+        if request.url.host == "other.example":
+            raise httpx.ConnectError("connection refused", request=request)
+        return httpx.Response(404)
+
+    sources = (
+        Source(id="broken-blog", url="https://999.1.1.1/feed.xml", topic="ai"),
+        Source(id="example-blog", url="https://example.com/feed.xml", topic="ai"),
+        Source(id="other-blog", url="https://other.example/feed.xml", topic="ai"),
+        GOOD_BLOG,
+    )
+    fetcher = HttpFetcher(httpx.Client(transport=httpx.MockTransport(serve)))
+
+    feed = run_refresh(replace(BLOG_CONFIG, sources=sources), fetcher, NOW)
+
+    assert_valid_feed(feed)
+    assert failing(feed) == {
+        "broken-blog": "The source could not be fetched (InvalidURL)",
+        "example-blog": "The source answered with HTTP status 404",
+        "other-blog": "Could not connect to the source",
+    }
+    assert item_id(GOOD_POST) in {item["id"] for item in feed["items"]}
