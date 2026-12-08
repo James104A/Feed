@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -147,3 +148,46 @@ class FakePages:
 
     def clock(self) -> float:
         return 1000.0 + self.elapsed
+
+
+class HostileServer:
+    """A fake clock that moves only when the refresh's own thread looks at it, and the case's switches.
+
+    The test's own thread (the one that creates the server and runs the refresh) sees time move one server
+    step per look at the clock, so a refresh's deadline is always first seen at the same moment. A step
+    taken on any other thread (a page read the refresh has given up) is only counted as pending, so
+    nothing it does after the refresh stops looking can move `seen`. `released` ends the case; `hurry`
+    makes the steps that follow skip their real pause.
+    """
+
+    SECONDS_PER_STEP = 4.0
+    REAL_PAUSE = 0.05
+
+    def __init__(self) -> None:
+        self.seen = 1000.0
+        self.steps = 0
+        self.hops = 0
+        self.released = threading.Event()
+        self.hurry = threading.Event()
+        self._owner = threading.get_ident()
+        self._pending = 0
+        self._lock = threading.Lock()
+
+    def __call__(self) -> float:
+        """The clock: on the owning thread take one pending step first; on any thread return the time seen."""
+        if threading.get_ident() == self._owner:
+            with self._lock:
+                if self._pending:
+                    self._pending -= 1
+                    self.seen += self.SECONDS_PER_STEP
+        return self.seen
+
+    def step(self) -> bool:
+        """The server stays quiet for 4 seconds of the clock; True when the case is over."""
+        with self._lock:
+            self.steps += 1
+            if threading.get_ident() == self._owner:
+                self.seen += self.SECONDS_PER_STEP
+            else:
+                self._pending += 1
+        return self.released.wait(0 if self.hurry.is_set() else self.REAL_PAUSE)

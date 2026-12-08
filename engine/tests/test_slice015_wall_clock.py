@@ -19,31 +19,12 @@ import pytest
 
 from feed_engine.fetch import HttpFetcher
 from feed_engine.refresh import Pictures, run_refresh
-from shared_scaffolding import BLOG_CONFIG, NOW, blank_state, entries
+from shared_scaffolding import BLOG_CONFIG, NOW, HostileServer, blank_state, entries
 
-SECONDS_PER_STEP = 4.0
-REAL_PAUSE = 0.05
 STEPS = 100
 LOOKUP_BUDGET = 60.0
 GZIP_HEADER = bytes.fromhex("1f8b08000000000000ff")
 EMPTY_STORED_BLOCK = bytes.fromhex("000000ffff")
-
-
-class HostileServer:
-    """A fake clock that only moves when the server takes a step, and the switch that ends the case."""
-
-    def __init__(self) -> None:
-        self.now = 1000.0
-        self.released = threading.Event()
-        self.hops = 0
-
-    def __call__(self) -> float:
-        return self.now
-
-    def step(self) -> bool:
-        """The server stays quiet for 4 seconds of the clock; True when the case is over."""
-        self.now += SECONDS_PER_STEP
-        return self.released.wait(REAL_PAUSE)
 
 
 class Pieces(httpx.SyncByteStream):
@@ -112,7 +93,7 @@ def test_inv01_a_page_that_never_gives_text_to_check_is_cut_off_and_the_refresh_
     transport = httpx.MockTransport(lambda request: answer(server, request))
     pages = HttpFetcher(httpx.Client(transport=transport), clock=server)
     state = blank_state()
-    started = server()
+    started = server.seen
 
     feed = run_refresh(
         BLOG_CONFIG,
@@ -120,10 +101,46 @@ def test_inv01_a_page_that_never_gives_text_to_check_is_cut_off_and_the_refresh_
         NOW,
         pictures=Pictures(pages, state, server),
     )
-    elapsed = server() - started
+    elapsed = server.seen - started
 
     assert_valid_feed(feed)
     (shown,) = feed["items"]
     assert "image" not in shown
     assert [preview.image for preview in state.previews.values()] == [None]
     assert elapsed < LOOKUP_BUDGET
+
+
+@pytest.mark.parametrize("answer", HOSTILE)
+def test_fr04_ac09_a_given_up_page_read_cannot_move_the_measured_time(
+    answer: Callable[[HostileServer, httpx.Request], httpx.Response],
+    server: HostileServer,
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """FR-04, AC-09, INV-02: what a given-up read does after the refresh returns cannot move the clock."""
+    transport = httpx.MockTransport(lambda request: answer(server, request))
+    pages = HttpFetcher(httpx.Client(transport=transport), clock=server)
+    state = blank_state()
+    started = server.seen
+
+    feed = run_refresh(
+        BLOG_CONFIG,
+        fake_fetcher({"example-blog": rss("Example Blog", entries(1))}),
+        NOW,
+        pictures=Pictures(pages, state, server),
+    )
+    at_return = server.seen
+    steps_at_return = server.steps
+    server.hurry.set()
+    for thread in threading.enumerate():
+        if thread.name == "page-fetch":
+            thread.join(timeout=10)
+
+    assert_valid_feed(feed)
+    assert server.seen == at_return
+    assert at_return - started < LOOKUP_BUDGET
+    assert steps_at_return < STEPS
+    (shown,) = feed["items"]
+    assert "image" not in shown
+    assert [preview.image for preview in state.previews.values()] == [None]
