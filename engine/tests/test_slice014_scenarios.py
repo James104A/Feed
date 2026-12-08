@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -13,6 +14,7 @@ from feed_engine.cli import main
 from git_sandbox import make_sandbox
 from shared_scaffolding import state_validator
 from test_slice004_scenarios import FEED_SCHEMA
+from test_slice014_config_check import BOUND
 from test_slice014_decision_matrix import (
     KEY,
     MARK,
@@ -161,3 +163,99 @@ def test_ac06_a_missing_or_blank_interests_file_with_no_last_good_settings_still
     assert feed["status"]["ai"] == "off"
     assert judged_with(judging_stand_in) == []
     assert "last_good_config" not in read_state(tmp_path)
+
+
+def put_state_with_pair(folder: Path, engine_state: bytes, pair: dict[str, str]) -> None:
+    """Write state/items.json: the shared valid working memory plus the given `last_good_config`."""
+    document = json.loads(engine_state)
+    document["last_good_config"] = pair
+    path = folder / "state" / "items.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+
+@pytest.mark.parametrize("current", ["valid", "broken"])
+def test_inv01_an_oversized_stored_pair_is_not_used(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    rss: RssBuilder,
+    engine_state: bytes,
+    current: str,
+) -> None:
+    """INV-01 (FR-03): a stored pair of 100,001 characters counts as none: replaced, or no fallback."""
+    oversized = {"saved_at": NINE, "feeds": "a" * (BOUND + 1), "interests": OLD_INTERESTS}
+    put_state_with_pair(tmp_path, engine_state, oversized)
+    feeds = NEW_FEEDS if current == "valid" else NEW_FEEDS.replace("max_items: 60", "max_items: 61")
+    write_settings(tmp_path, feeds, NEW_INTERESTS)
+    write_samples(tmp_path, rss, "new-blog", NEW_TITLES)
+
+    code = refresh(tmp_path, TEN_THIRTY)
+
+    captured = capsys.readouterr()
+    if current == "valid":
+        assert code == 0
+        assert read_state(tmp_path)["last_good_config"] == good_pair_at(TEN_THIRTY, NEW_FEEDS, NEW_INTERESTS)
+    else:
+        assert code == 2
+        assert captured.out == ""
+        assert captured.err == (
+            f"The source list {tmp_path / 'feeds.yaml'} is not usable: "
+            "max_items must be a whole number from 1 to 60, not 61\n"
+        )
+        assert not (tmp_path / "site").exists()
+
+
+def test_fr03_an_oversized_current_source_list_is_used_but_not_kept(tmp_path: Path, rss: RssBuilder) -> None:
+    """FR-03 (INV-01): a valid source list of 100,001 bytes builds the feed and the 9:00 pair stays."""
+    write_settings(tmp_path, OLD_FEEDS, OLD_INTERESTS)
+    write_samples(tmp_path, rss, "old-blog", OLD_NINE_TITLES)
+    assert refresh(tmp_path, NINE) == 0
+    nine_pair = good_pair_at(NINE, OLD_FEEDS, OLD_INTERESTS)
+    padded = NEW_FEEDS + "#" * (BOUND + 1 - len(NEW_FEEDS.encode()))
+    write_settings(tmp_path, padded, NEW_INTERESTS)
+    assert (tmp_path / "feeds.yaml").stat().st_size == BOUND + 1
+    write_samples(tmp_path, rss, "new-blog", NEW_TITLES)
+
+    assert refresh(tmp_path, TEN_THIRTY) == 0
+
+    feed = read_feed(tmp_path)
+    assert {item["source"]["id"] for item in feed["items"]} == {"new-blog"}
+    assert feed["status"].get("config_note") is None
+    assert read_state(tmp_path)["last_good_config"] == nine_pair
+
+
+@pytest.mark.parametrize("last_good", [True, False], ids=["with-last-good", "without-last-good"])
+def test_inv01_an_oversized_interests_file_is_broken(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    rss: RssBuilder,
+    judging_stand_in: SimpleNamespace,
+    last_good: bool,
+) -> None:
+    """INV-01 (FR-02, FR-03): an interests file of 100,001 bytes falls back, or publishes with AI off."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)
+    nine_pair = good_pair_at(NINE, OLD_FEEDS, OLD_INTERESTS)
+    if last_good:
+        write_settings(tmp_path, OLD_FEEDS, OLD_INTERESTS)
+        write_samples(tmp_path, rss, "old-blog", OLD_NINE_TITLES)
+        assert refresh(tmp_path, NINE) == 0
+        write_samples(tmp_path, rss, "old-blog", OLD_LATER_TITLES)
+    write_settings(tmp_path, NEW_FEEDS, NEW_INTERESTS)
+    write_samples(tmp_path, rss, "new-blog", NEW_TITLES)
+    (tmp_path / "interests.md").write_bytes(b"a" * (BOUND + 1))
+    judging_stand_in.instances.clear()
+
+    assert refresh(tmp_path, TEN_THIRTY) == 0
+
+    feed = read_feed(tmp_path)
+    state = read_state(tmp_path)
+    if last_good:
+        assert feed["status"]["config_note"] == MARK
+        assert {item["source"]["id"] for item in feed["items"]} == {"old-blog"}
+        assert all("I follow AI tools." in text for text in judged_with(judging_stand_in))
+        assert state["last_good_config"] == nine_pair
+    else:
+        assert feed["status"]["ai"] == "off"
+        assert feed["status"].get("config_note") is None
+        assert judged_with(judging_stand_in) == []
+        assert "last_good_config" not in state
