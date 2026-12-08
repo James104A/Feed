@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 
 from feed_engine.config import Source
-from slice034_scaffolding import Pages, item_id
+from slice034_scaffolding import Broken, Pages, item_id
 from slice035_scaffolding import GOOD_POST, failing, refresh_sources
 
 INVALID_REASON = "The source could not be fetched (InvalidURL)"
@@ -73,3 +73,19 @@ def test_ac04_a_source_link_with_a_5000_digit_port_does_not_stop_the_refresh(
     assert "\n" not in reasons["broken-blog"]
     assert len(reasons["broken-blog"]) <= 300
     assert not any(character.isdigit() for character in reasons["broken-blog"])
+
+
+def test_ac05_a_source_read_that_breaks_in_an_unreported_way_does_not_stop_the_refresh(
+    rss: Callable[..., bytes], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-05 (FR-02, FR-03, INV-01, INV-02): an answer whose body breaks is listed as failing."""
+    broken = Source(id="broken-blog", url="https://example.com/feed.xml", topic="ai")
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, stream=Broken(httpx.StreamConsumed()))
+
+    feed = refresh_sources(rss, broken, answer)
+
+    assert_valid_feed(feed)
+    assert failing(feed) == {"broken-blog": "The source could not be fetched (StreamConsumed)"}
+    assert item_id(GOOD_POST) in {item["id"] for item in feed["items"]}
