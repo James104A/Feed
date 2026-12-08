@@ -53,3 +53,15 @@ def test_ac01_an_article_link_with_an_invalid_address_does_not_stop_the_refresh(
     check_refused_link_does_not_stop_the_refresh(
         "https://999.1.1.1/post", tmp_path, rss, fake_fetcher, assert_valid_feed
     )
+
+
+def test_ac02_a_port_that_is_not_a_number_does_not_stop_the_refresh(
+    tmp_path: Path,
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-02, FR-01, FR-03, INV-01: a port that is not a number is a failed lookup, not a stopped refresh."""
+    check_refused_link_does_not_stop_the_refresh(
+        "https://example.com:abc/post", tmp_path, rss, fake_fetcher, assert_valid_feed
+    )
