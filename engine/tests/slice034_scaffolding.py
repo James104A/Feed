@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable, Iterator, Mapping
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -19,7 +20,7 @@ import pytest
 
 from feed_engine.fetch import HttpFetcher
 from feed_engine.refresh import Pictures, run_refresh
-from feed_engine.state import State, save_state
+from feed_engine.state import LastRefresh, State, save_state
 from shared_scaffolding import BLOG_CONFIG, NOW, state_validator
 
 BROKEN_LINKS = [
@@ -90,8 +91,15 @@ def refresh(
 
 
 def assert_state_matches_contract(state: State, folder: Path) -> None:
-    """Save `state` under `folder` and fail unless the written file is valid against the state contract."""
+    """Save `state` under `folder` and fail unless the written file is valid against the state contract.
+
+    A refresh leaves `last_refresh` to the command that runs it, and the contract requires one, so the state
+    is saved with a fixed one; what is checked is the kept lookups.
+    """
+    last = LastRefresh(
+        at=NOW, model="none", items_judged=0, input_tokens=0, output_tokens=0, est_usd=0, ai="off"
+    )
     path = folder / "items.json"
-    save_state(state, path)
+    save_state(replace(state, last_refresh=last), path)
     document = json.loads(path.read_text(encoding="utf-8"))
     assert not list(state_validator().iter_errors(document))
