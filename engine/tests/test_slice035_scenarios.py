@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -17,8 +18,16 @@ from feed_engine.config import Source
 from feed_engine.refresh import run_refresh
 from feed_engine.sources.reddit import RedditCredentials, RedditReader
 from reddit_stand_in import STEELERS
-from shared_scaffolding import BLOG_CONFIG, NOW, TOPICS
-from slice034_scaffolding import Broken, Pages, item_id, one_post
+from shared_scaffolding import BLOG_CONFIG, NOW, TOPICS, blank_state
+from slice034_scaffolding import (
+    GOOD_LINK,
+    Broken,
+    Pages,
+    assert_state_matches_contract,
+    item_id,
+    one_post,
+    refresh,
+)
 from slice035_scaffolding import (
     GOOD_BLOG,
     GOOD_POST,
@@ -150,3 +159,29 @@ def test_ac08_a_reddit_read_that_breaks_in_an_unreported_way_does_not_stop_the_r
     reason = "Reddit refused or could not be reached: The source could not be fetched (StreamConsumed)"
     assert failing(feed) == {"reddit-steelers": reason}
     assert item_id(GOOD_POST) in {item["id"] for item in feed["items"]}
+
+
+@pytest.mark.parametrize(
+    "kind", [*web_reader_error_kinds(outside_failed_fetch=False), FutureError], ids=lambda kind: kind.__name__
+)
+def test_ac09_any_error_kind_of_the_web_reader_in_a_page_read_does_not_stop_the_refresh(
+    kind: type[Exception],
+    tmp_path: Path,
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-09 (FR-05, INV-01): a page read that raises any kind is a failed lookup, not a stopped refresh."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        raise an_error(kind)
+
+    state = blank_state()
+
+    feed = refresh(rss, fake_fetcher, [one_post(GOOD_LINK)], Pages(answer), state)
+
+    assert_valid_feed(feed)
+    (shown,) = feed["items"]
+    assert "image" not in shown
+    assert state.previews[item_id(GOOD_LINK)].image is None
+    assert_state_matches_contract(state, tmp_path)
