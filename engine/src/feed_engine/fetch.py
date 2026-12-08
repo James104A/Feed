@@ -210,14 +210,22 @@ class HttpFetcher:
         return read_url(self._client, "GET", source.url)
 
     def fetch_page(self, url: str) -> bytes:
-        """Return the first 512 KB of the article at `url`, waiting at most 5 seconds in all."""
-        return read_url(
-            self._client,
-            "GET",
-            url,
-            max_bytes=MAX_PAGE_BYTES,
-            timeout=PAGE_TIMEOUT_SECONDS,
-            cut_at_cap=True,
-            total_seconds=PAGE_TIMEOUT_SECONDS,
-            clock=self._clock,
-        )
+        """Return the first 512 KB of the article at `url`, waiting at most 5 seconds in all.
+
+        Every failure is a `FetchError`, including a link httpx refuses to send and a read that breaks in a
+        way `read_url` does not report (an `httpx` error outside `httpx.HTTPError`), so a picture lookup
+        can never stop a refresh.
+        """
+        try:
+            return read_url(
+                self._client,
+                "GET",
+                url,
+                max_bytes=MAX_PAGE_BYTES,
+                timeout=PAGE_TIMEOUT_SECONDS,
+                cut_at_cap=True,
+                total_seconds=PAGE_TIMEOUT_SECONDS,
+                clock=self._clock,
+            )
+        except (httpx.InvalidURL, httpx.CookieConflict, httpx.StreamError) as error:
+            raise FetchError(f"The page could not be fetched ({type(error).__name__})") from error
