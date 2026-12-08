@@ -10,10 +10,18 @@ from collections.abc import Callable
 from typing import Any
 
 import httpx
+import pytest
 
 from feed_engine.config import Source
 from slice034_scaffolding import Broken, Pages, item_id
-from slice035_scaffolding import GOOD_POST, failing, refresh_sources
+from slice035_scaffolding import (
+    GOOD_POST,
+    FutureError,
+    an_error,
+    failing,
+    refresh_sources,
+    web_reader_error_kinds,
+)
 
 INVALID_REASON = "The source could not be fetched (InvalidURL)"
 
@@ -88,4 +96,26 @@ def test_ac05_a_source_read_that_breaks_in_an_unreported_way_does_not_stop_the_r
 
     assert_valid_feed(feed)
     assert failing(feed) == {"broken-blog": "The source could not be fetched (StreamConsumed)"}
+    assert item_id(GOOD_POST) in {item["id"] for item in feed["items"]}
+
+
+@pytest.mark.parametrize(
+    "kind", [*web_reader_error_kinds(outside_failed_fetch=True), FutureError], ids=lambda kind: kind.__name__
+)
+def test_ac06_any_error_kind_of_the_web_reader_does_not_stop_the_refresh(
+    kind: type[Exception], rss: Callable[..., bytes], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-06 (FR-01, FR-02, FR-03, INV-01, INV-02): each kind httpx has, or a later one adds, is listed."""
+    broken = Source(id="broken-blog", url="https://example.com/feed.xml", topic="ai")
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        raise an_error(kind)
+
+    feed = refresh_sources(rss, broken, answer)
+
+    assert_valid_feed(feed)
+    reasons = failing(feed)
+    assert reasons == {"broken-blog": f"The source could not be fetched ({kind.__name__})"}
+    assert "\n" not in reasons["broken-blog"]
+    assert len(reasons["broken-blog"]) <= 300
     assert item_id(GOOD_POST) in {item["id"] for item in feed["items"]}
