@@ -1,0 +1,55 @@
+"""A broken article link cannot stop the refresh: the scenarios of SLICE-034.
+
+Each scenario runs the real `run_refresh` with the real `HttpFetcher` on a mock transport, so the fault is
+reproduced where it happens and nothing reaches a network (ADR-0004).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from shared_scaffolding import FOUND, article, blank_state
+from slice034_scaffolding import (
+    Pages,
+    assert_state_matches_contract,
+    item_id,
+    one_post,
+    refresh,
+)
+
+
+def check_refused_link_does_not_stop_the_refresh(
+    link: str,
+    tmp_path: Path,
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """Refresh a feed with one never-looked-up item at `link`, which is refused before it is sent."""
+    pages = Pages(lambda request: httpx.Response(200, content=article(FOUND)))
+    state = blank_state()
+
+    feed = refresh(rss, fake_fetcher, [one_post(link)], pages, state)
+
+    assert_valid_feed(feed)
+    (shown,) = feed["items"]
+    assert "image" not in shown
+    assert state.previews[item_id(link)].image is None
+    assert pages.requested == []
+    assert_state_matches_contract(state, tmp_path)
+
+
+def test_ac01_an_article_link_with_an_invalid_address_does_not_stop_the_refresh(
+    tmp_path: Path,
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-01, FR-01, FR-03, INV-01: "https://999.1.1.1/post" is a failed lookup, not a stopped refresh."""
+    check_refused_link_does_not_stop_the_refresh(
+        "https://999.1.1.1/post", tmp_path, rss, fake_fetcher, assert_valid_feed
+    )
