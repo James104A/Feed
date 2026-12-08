@@ -7,7 +7,6 @@ network (ADR-0004).
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -152,7 +151,9 @@ def test_ac08_a_reddit_read_that_breaks_in_an_unreported_way_does_not_stop_the_r
         RedditCredentials("test-id", "test-secret"), httpx.Client(transport=httpx.MockTransport(answer))
     )
     good_feed = rss("Good Blog", [{**one_post(GOOD_POST), "title": GOOD_TITLE}])
-    config = replace(BLOG_CONFIG, topics=(*BLOG_CONFIG.topics, *TOPICS), sources=(STEELERS, GOOD_BLOG))
+    config = BLOG_CONFIG.model_copy(
+        update={"topics": (*BLOG_CONFIG.topics, *TOPICS), "sources": (STEELERS, GOOD_BLOG)}
+    )
 
     feed = run_refresh(config, fake_fetcher({"good-blog": good_feed}), NOW, reddit=reader)
 
@@ -209,7 +210,7 @@ def test_ac10_sources_that_fail_for_a_reported_reason_keep_the_reason_they_get_t
     )
     fetcher = HttpFetcher(httpx.Client(transport=httpx.MockTransport(serve)))
 
-    feed = run_refresh(replace(BLOG_CONFIG, sources=sources), fetcher, NOW)
+    feed = run_refresh(BLOG_CONFIG.model_copy(update={"sources": sources}), fetcher, NOW)
 
     assert_valid_feed(feed)
     assert failing(feed) == {

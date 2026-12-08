@@ -8,7 +8,6 @@ reaches a network (ADR-0004). The feed is built with the `rss` fixture and the s
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -76,7 +75,7 @@ def refresh_sources(
         return answer(request)
 
     fetcher = HttpFetcher(httpx.Client(transport=httpx.MockTransport(serve)))
-    return run_refresh(replace(BLOG_CONFIG, sources=(broken, GOOD_BLOG)), fetcher, NOW)
+    return run_refresh(BLOG_CONFIG.model_copy(update={"sources": (broken, GOOD_BLOG)}), fetcher, NOW)
 
 
 def failing(feed: dict[str, Any]) -> dict[str, str]:

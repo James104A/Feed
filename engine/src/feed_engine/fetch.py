@@ -134,6 +134,19 @@ def _read(
         raise FetchError("Could not connect to the source") from error
     except httpx.HTTPError as error:
         raise FetchError(f"The source could not be fetched ({type(error).__name__})") from error
+    except Exception as error:
+        if not _from_httpx(error):
+            raise
+        raise FetchError(f"The source could not be fetched ({type(error).__name__})") from error
+
+
+def _from_httpx(error: Exception) -> bool:
+    """True for an error of the web reader's own kinds: its class comes from the `httpx` package.
+
+    A kind a later `httpx` adds is covered without a change here; an error from anywhere else is not.
+    """
+    module = type(error).__module__
+    return module == "httpx" or module.startswith("httpx.")
 
 
 def read_url(
@@ -156,7 +169,9 @@ def read_url(
     `clock`, whatever the server sends: the read runs in a daemon worker thread and the caller gives up on
     it at the deadline, closing the answer, so a server that sends nothing, nothing readable or a byte every
     few seconds cannot hold the caller. Every failure is a `FetchError` with a one-line reason: a status
-    other than 200, a time-out, a failed connection, an answer over the cap or any other HTTP error.
+    other than 200, a time-out, a failed connection, an answer over the cap, any other HTTP error, or an
+    `httpx` error outside `httpx.HTTPError` (a link httpx refuses to send, a body that cannot be read), which
+    names only the kind of error.
     """
     reading = _Reading()
 
@@ -212,20 +227,15 @@ class HttpFetcher:
     def fetch_page(self, url: str) -> bytes:
         """Return the first 512 KB of the article at `url`, waiting at most 5 seconds in all.
 
-        Every failure is a `FetchError`, including a link httpx refuses to send and a read that breaks in a
-        way `read_url` does not report (an `httpx` error outside `httpx.HTTPError`), so a picture lookup
-        can never stop a refresh.
+        Every failure is a `FetchError` (see `read_url`), so a picture lookup can never stop a refresh.
         """
-        try:
-            return read_url(
-                self._client,
-                "GET",
-                url,
-                max_bytes=MAX_PAGE_BYTES,
-                timeout=PAGE_TIMEOUT_SECONDS,
-                cut_at_cap=True,
-                total_seconds=PAGE_TIMEOUT_SECONDS,
-                clock=self._clock,
-            )
-        except (httpx.InvalidURL, httpx.CookieConflict, httpx.StreamError) as error:
-            raise FetchError(f"The page could not be fetched ({type(error).__name__})") from error
+        return read_url(
+            self._client,
+            "GET",
+            url,
+            max_bytes=MAX_PAGE_BYTES,
+            timeout=PAGE_TIMEOUT_SECONDS,
+            cut_at_cap=True,
+            total_seconds=PAGE_TIMEOUT_SECONDS,
+            clock=self._clock,
+        )
