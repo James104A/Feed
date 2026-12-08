@@ -106,7 +106,7 @@
 #### AC-06: Every kind of web reader error lists the source as failing
 
 - **Covers:** FR-01, FR-02, FR-03, INV-01, INV-02
-- **Given** a source "broken-blog" whose read breaks with one error of the web reader's own kinds, taken in turn for every kind the web reader has and for a kind a later version adds
+- **Given** a source "broken-blog" whose read breaks with one error of the web reader's own kinds, taken in turn for every kind the web reader has that it does not report as a failed fetch and for a kind a later version adds
 - **And** the same "good-blog"
 - **When** a refresh runs for each kind
 - **Then** each refresh completes, the feed it writes is valid and holds the item from "good-blog"
