@@ -15,7 +15,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import ValidationError
 
-from feed_engine.config import ConfigError, _RawConfig, _whole_number, load_config
+from feed_engine.config import NESTED_TOO_DEEPLY, ConfigError, _RawConfig, _whole_number, load_config
 from feed_engine.state import MAX_SETTINGS_BYTES
 from feed_engine.text import one_line
 
@@ -163,11 +163,13 @@ def _source_list_problems(path: Path) -> list[str]:
     try:
         node = loader.get_single_node()
         data = None if node is None else loader.construct_document(node)
-    except yaml.YAMLError as error:
+    except (yaml.YAMLError, ValueError, RecursionError) as error:
+        # PyYAML raises a plain ValueError for an impossible date or an integer past Python's digit limit,
+        # and a RecursionError for nesting past the recursion limit; none of them is a YAMLError.
         mark = getattr(error, "problem_mark", None)
         line = 1 if mark is None else int(mark.line) + 1
-        problem = getattr(error, "problem", None) or str(error)
-        return [f"{path} line {line}: this is not valid YAML ({problem})"]
+        problem = NESTED_TOO_DEEPLY if isinstance(error, RecursionError) else getattr(error, "problem", None)
+        return [f"{path} line {line}: this is not valid YAML ({problem or error})"]
     finally:
         loader.dispose()
     problems = [f"{path} line {line}: {message}" for line, message in _located(node, data)]
