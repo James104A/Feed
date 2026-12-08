@@ -14,6 +14,9 @@ from typing import Any
 import httpx
 import pytest
 
+from feed_engine.config import Config, Source, Topic
+from feed_engine.fetch import HttpFetcher
+from feed_engine.refresh import Pictures, run_refresh
 from shared_scaffolding import FOUND, NOW, article, blank_state, entries
 from slice034_scaffolding import (
     GOOD_LINK,
@@ -175,3 +178,49 @@ def test_ac07_other_items_still_get_their_pictures(
     assert state.previews[item_id(good)].image == FOUND
     assert pages.requested == [good]
     assert_state_matches_contract(state, tmp_path)
+
+
+def test_ac08_source_reads_keep_their_results(
+    tmp_path: Path,
+    rss: Callable[..., bytes],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-08, INV-03: a failed source is listed with its reason, and a good source's item is still built."""
+    sources = (
+        Source(id="example-blog", url="https://example.com/feed.xml", topic="ai"),
+        Source(id="other-blog", url="https://other.example/feed.xml", topic="ai"),
+        Source(id="good-blog", url="https://good.example/feed.xml", topic="ai"),
+    )
+    config = Config(window_hours=36, max_items=60, topics=(Topic(id="ai", label="AI"),), sources=sources)
+    link = "https://999.1.1.1/post"
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "example.com":
+            return httpx.Response(404)
+        if request.url.host == "other.example":
+            raise httpx.ConnectError("refused", request=request)
+        return httpx.Response(200, content=rss("Good Blog", [one_post(link)]))
+
+    fetcher = HttpFetcher(httpx.Client(transport=httpx.MockTransport(answer)))
+    state = blank_state()
+
+    feed = run_refresh(config, fetcher, NOW, pictures=Pictures(fetcher, state, lambda: 1000.0))
+
+    assert_valid_feed(feed)
+    failing = {failure["id"]: failure["error"] for failure in feed["status"]["sources_failing"]}
+    assert failing == {
+        "example-blog": "The source answered with HTTP status 404",
+        "other-blog": "Could not connect to the source",
+    }
+    (shown,) = feed["items"]
+    assert shown["id"] == item_id(link)
+    assert "image" not in shown
+    assert_state_matches_contract(state, tmp_path)
+
+
+def test_inv03_a_source_with_an_invalid_address_is_still_refused_by_the_source_read() -> None:
+    """INV-03: the source read is unchanged by this slice (deferred to SLICE-035), so it still raises."""
+    fetcher = HttpFetcher(httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200))))
+
+    with pytest.raises(httpx.InvalidURL):
+        fetcher.fetch(Source(id="bad", url="https://999.1.1.1/feed.xml", topic="ai"))
