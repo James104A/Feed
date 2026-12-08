@@ -1,0 +1,44 @@
+"""A broken source link cannot stop the refresh: the scenarios of SLICE-035.
+
+Each runs the real `run_refresh` with the real `HttpFetcher` on a mock transport, so nothing reaches a
+network (ADR-0004).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+import httpx
+
+from feed_engine.config import Source
+from slice034_scaffolding import Pages, item_id
+from slice035_scaffolding import GOOD_POST, failing, refresh_sources
+
+INVALID_REASON = "The source could not be fetched (InvalidURL)"
+
+
+def refuse_link(
+    rss: Callable[..., bytes], assert_valid_feed: Callable[[object], None], link: str
+) -> dict[str, Any]:
+    """Refresh "broken-blog" at `link` next to "good-blog"; check the feed is valid and has its item.
+
+    The transport answers 404 to anything but "good-blog", and the refresh must never send it a request.
+    """
+    pages = Pages(lambda request: httpx.Response(404))
+
+    feed = refresh_sources(rss, Source(id="broken-blog", url=link, topic="ai"), pages)
+
+    assert_valid_feed(feed)
+    assert item_id(GOOD_POST) in {item["id"] for item in feed["items"]}
+    assert pages.requested == []
+    return feed
+
+
+def test_ac01_a_source_link_with_an_invalid_address_does_not_stop_the_refresh(
+    rss: Callable[..., bytes], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-01 (FR-01, FR-03, INV-01, INV-02): an invalid address is listed as failing; "good-blog" is read."""
+    feed = refuse_link(rss, assert_valid_feed, "https://999.1.1.1/feed.xml")
+
+    assert failing(feed) == {"broken-blog": INVALID_REASON}
