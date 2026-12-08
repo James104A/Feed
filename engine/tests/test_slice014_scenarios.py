@@ -4,22 +4,30 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from feed_engine.cli import main
 from git_sandbox import make_sandbox
 from shared_scaffolding import state_validator
 from test_slice004_scenarios import FEED_SCHEMA
 from test_slice014_decision_matrix import (
+    KEY,
     MARK,
     NEW_FEEDS,
     NEW_INTERESTS,
     NEW_TITLES,
     NINE,
+    OLD_FEEDS,
     OLD_INTERESTS,
+    OLD_LATER_TITLES,
+    OLD_NINE_TITLES,
     TEN_THIRTY,
     RssBuilder,
     feeds_yaml,
     good_pair_at,
+    judged_with,
     read_feed,
     read_state,
     refresh,
@@ -93,3 +101,34 @@ def test_ac02_broken_settings_fall_back_across_workflow_runs(tmp_path: Path, rss
     feed_file = second / "site" / "data" / "feed.json"
     assert main(["check-feed", "--feed", str(feed_file), "--schema", str(FEED_SCHEMA)]) == 0
     assert read_state(second)["last_good_config"] == nine_pair
+
+
+def test_ac05_a_missing_interests_file_falls_back_with_its_source_list(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rss: RssBuilder, judging_stand_in: SimpleNamespace
+) -> None:
+    """AC-05 (FR-02, INV-01): with interests.md deleted, the 9:00 source list and interests come together."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)
+    write_settings(tmp_path, OLD_FEEDS, OLD_INTERESTS)
+    write_samples(tmp_path, rss, "old-blog", OLD_NINE_TITLES)
+    assert refresh(tmp_path, NINE) == 0
+    nine_feed = read_feed(tmp_path)
+    nine_pair = good_pair_at(NINE, OLD_FEEDS, OLD_INTERESTS)
+    assert read_state(tmp_path)["last_good_config"] == nine_pair
+
+    # At 10:00 interests.md is deleted and the source list gets a valid edit that adds source new-blog.
+    edited = OLD_FEEDS + "      - id: new-blog\n        url: https://example.com/new-blog.xml\n"
+    write_settings(tmp_path, edited, None)
+    write_samples(tmp_path, rss, "old-blog", OLD_LATER_TITLES)
+    write_samples(tmp_path, rss, "new-blog", NEW_TITLES)
+    judging_stand_in.instances.clear()
+
+    assert refresh(tmp_path, TEN_THIRTY) == 0
+
+    feed = read_feed(tmp_path)
+    assert {item["source"]["id"] for item in feed["items"]} == {"old-blog"}
+    assert feed["status"]["source_count"] == nine_feed["status"]["source_count"] == 1
+    assert feed["status"]["config_note"] == MARK
+    judged = judged_with(judging_stand_in)
+    assert judged
+    assert all("I follow AI tools." in text for text in judged)
+    assert read_state(tmp_path)["last_good_config"] == nine_pair
