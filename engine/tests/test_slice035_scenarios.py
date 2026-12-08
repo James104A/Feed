@@ -60,3 +60,16 @@ def test_ac03_a_source_link_with_an_emoji_host_name_does_not_stop_the_refresh(
     feed = refuse_link(rss, assert_valid_feed, "https://\N{GRINNING FACE}.example/feed.xml")
 
     assert failing(feed) == {"broken-blog": INVALID_REASON}
+
+
+def test_ac04_a_source_link_with_a_5000_digit_port_does_not_stop_the_refresh(
+    rss: Callable[..., bytes], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-04 (FR-01, FR-03, INV-01, INV-02): the reason names the kind only, never the port's digits."""
+    feed = refuse_link(rss, assert_valid_feed, "https://example.com:" + "9" * 5000 + "/feed.xml")
+
+    reasons = failing(feed)
+    assert reasons == {"broken-blog": INVALID_REASON}
+    assert "\n" not in reasons["broken-blog"]
+    assert len(reasons["broken-blog"]) <= 300
+    assert not any(character.isdigit() for character in reasons["broken-blog"])
