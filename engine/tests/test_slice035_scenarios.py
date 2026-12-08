@@ -51,3 +51,12 @@ def test_ac02_a_source_link_with_a_port_that_is_not_a_number_does_not_stop_the_r
     feed = refuse_link(rss, assert_valid_feed, "https://example.com:abc/feed.xml")
 
     assert failing(feed) == {"broken-blog": INVALID_REASON}
+
+
+def test_ac03_a_source_link_with_an_emoji_host_name_does_not_stop_the_refresh(
+    rss: Callable[..., bytes], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-03 (FR-01, FR-03, INV-01, INV-02): a host name httpx cannot encode is listed as failing."""
+    feed = refuse_link(rss, assert_valid_feed, "https://\N{GRINNING FACE}.example/feed.xml")
+
+    assert failing(feed) == {"broken-blog": INVALID_REASON}
