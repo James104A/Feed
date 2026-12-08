@@ -77,3 +77,15 @@ def test_ac03_an_emoji_host_name_does_not_stop_the_refresh(
     check_refused_link_does_not_stop_the_refresh(
         "https://\N{GRINNING FACE}.example/post", tmp_path, rss, fake_fetcher, assert_valid_feed
     )
+
+
+def test_ac04_a_port_of_5000_digits_does_not_stop_the_refresh(
+    tmp_path: Path,
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-04, FR-01, FR-03, INV-01: a 5,000-digit port, over any limit, still ends as a failed lookup."""
+    check_refused_link_does_not_stop_the_refresh(
+        "https://example.com:" + "9" * 5000 + "/post", tmp_path, rss, fake_fetcher, assert_valid_feed
+    )
