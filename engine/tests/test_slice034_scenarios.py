@@ -11,9 +11,12 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
 
 from shared_scaffolding import FOUND, article, blank_state
 from slice034_scaffolding import (
+    GOOD_LINK,
+    Broken,
     Pages,
     assert_state_matches_contract,
     item_id,
@@ -89,3 +92,32 @@ def test_ac04_a_port_of_5000_digits_does_not_stop_the_refresh(
     check_refused_link_does_not_stop_the_refresh(
         "https://example.com:" + "9" * 5000 + "/post", tmp_path, rss, fake_fetcher, assert_valid_feed
     )
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(httpx.StreamConsumed(), id="stream-consumed"),
+        pytest.param(httpx.StreamClosed(), id="stream-closed"),
+        pytest.param(httpx.CookieConflict("conflict"), id="cookie-conflict"),
+    ],
+)
+def test_ac05_a_page_read_that_breaks_in_an_unreported_way_does_not_stop_the_refresh(
+    error: Exception,
+    tmp_path: Path,
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-05, FR-02, FR-03, INV-01: a page read that breaks is a failed lookup, not a stopped refresh."""
+    pages = Pages(lambda request: httpx.Response(200, stream=Broken(error)))
+    state = blank_state()
+
+    feed = refresh(rss, fake_fetcher, [one_post(GOOD_LINK)], pages, state)
+
+    assert_valid_feed(feed)
+    (shown,) = feed["items"]
+    assert "image" not in shown
+    assert state.previews[item_id(GOOD_LINK)].image is None
+    assert pages.requested == [GOOD_LINK]
+    assert_state_matches_contract(state, tmp_path)
