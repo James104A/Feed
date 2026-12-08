@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -132,3 +133,31 @@ def test_ac05_a_missing_interests_file_falls_back_with_its_source_list(
     assert judged
     assert all("I follow AI tools." in text for text in judged)
     assert read_state(tmp_path)["last_good_config"] == nine_pair
+
+
+@pytest.mark.parametrize("interests", [None, " \n\n  \n"], ids=["absent", "blank"])
+def test_ac06_a_missing_or_blank_interests_file_with_no_last_good_settings_still_publishes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rss: RssBuilder,
+    assert_valid_feed: Callable[[object], None],
+    judging_stand_in: SimpleNamespace,
+    interests: str | None,
+) -> None:
+    """AC-06 (FR-02): no usable interests and no last good settings: published with AI off, nothing kept."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)
+    write_settings(tmp_path, NEW_FEEDS, interests)
+    write_samples(tmp_path, rss, "new-blog", NEW_TITLES)
+
+    code = refresh(tmp_path, NINE)
+
+    captured = capsys.readouterr()
+    assert code == 0
+    assert captured.err == ""
+    feed = read_feed(tmp_path)
+    assert_valid_feed(feed)
+    assert feed["items"]
+    assert feed["status"]["ai"] == "off"
+    assert judged_with(judging_stand_in) == []
+    assert "last_good_config" not in read_state(tmp_path)
