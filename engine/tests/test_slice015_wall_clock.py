@@ -19,6 +19,7 @@ import pytest
 
 from feed_engine.fetch import HttpFetcher
 from feed_engine.refresh import Pictures, run_refresh
+from feed_engine.state import State
 from shared_scaffolding import BLOG_CONFIG, NOW, HostileServer, blank_state, entries
 
 STEPS = 100
@@ -118,18 +119,25 @@ def test_fr04_ac09_a_given_up_page_read_cannot_move_the_measured_time(
     fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
     assert_valid_feed: Callable[[object], None],
 ) -> None:
-    """FR-04, AC-09, INV-02: what a given-up read does after the refresh returns cannot move the clock."""
-    transport = httpx.MockTransport(lambda request: answer(server, request))
-    pages = HttpFetcher(httpx.Client(transport=transport), clock=server)
-    state = blank_state()
+    """FR-04, AC-09, INV-02, AC-11, FR-06: a given-up read cannot move the measured time, which equals the
+    time measured when the given-up read stops at once.
+    """
+
+    def lookup(hostile: HostileServer) -> tuple[dict[str, Any], State]:
+        transport = httpx.MockTransport(lambda request: answer(hostile, request))
+        pages = HttpFetcher(httpx.Client(transport=transport), clock=hostile)
+        kept = blank_state()
+        feed = run_refresh(
+            BLOG_CONFIG,
+            fake_fetcher({"example-blog": rss("Example Blog", entries(1))}),
+            NOW,
+            pictures=Pictures(pages, kept, hostile),
+        )
+        return feed, kept
+
     started = server.seen
 
-    feed = run_refresh(
-        BLOG_CONFIG,
-        fake_fetcher({"example-blog": rss("Example Blog", entries(1))}),
-        NOW,
-        pictures=Pictures(pages, state, server),
-    )
+    feed, state = lookup(server)
     at_return = server.seen
     steps_at_return = server.steps
     server.hurry.set()
@@ -144,3 +152,16 @@ def test_fr04_ac09_a_given_up_page_read_cannot_move_the_measured_time(
     (shown,) = feed["items"]
     assert "image" not in shown
     assert [preview.image for preview in state.previews.values()] == [None]
+
+    stopping = HostileServer()
+    stopping_started = stopping.seen
+    again, kept_again = lookup(stopping)
+    stopping.released.set()
+    for thread in threading.enumerate():
+        if thread.name == "page-fetch":
+            thread.join(timeout=10)
+
+    assert_valid_feed(again)
+    assert stopping.seen - stopping_started == at_return - started
+    assert "image" not in again["items"][0]
+    assert [preview.image for preview in kept_again.previews.values()] == [None]

@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from feed_engine.cli import main
-from shared_scaffolding import state_validator
+from shared_scaffolding import live_args, state_validator, written_feed
 
 NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
 SOURCE_LIST = """\
@@ -63,24 +63,6 @@ def blog(monkeypatch: pytest.MonkeyPatch, rss: Callable[..., bytes]) -> BlogAndP
     fetcher = BlogAndPages(rss("Example Blog", [ENTRY]))
     monkeypatch.setattr("feed_engine.cli.HttpFetcher", lambda: fetcher)
     return fetcher
-
-
-def live_args(workspace: Path, now: datetime = NOW) -> list[str]:
-    """A refresh with no `--sample-feeds`, so the command reaches its sources the live way."""
-    return [
-        "refresh",
-        "--config",
-        str(workspace / "feeds.yaml"),
-        "--out",
-        str(workspace / "out" / "feed.json"),
-        "--now",
-        now.isoformat(),
-    ]
-
-
-def written_feed(workspace: Path) -> dict[str, Any]:
-    feed: dict[str, Any] = json.loads((workspace / "out" / "feed.json").read_text(encoding="utf-8"))
-    return feed
 
 
 def written_state(workspace: Path) -> dict[str, Any]:
