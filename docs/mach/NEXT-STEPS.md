@@ -7,6 +7,16 @@ _Last updated 2026-12-05._ Everything below can be done from the GitHub app or S
 - **Merged:** Epic 1 (live feed, refresh and publish), Epic 2 (dedupe, Claude's "why", ranking), most of Epic 3 (new-first, keep your place, topic chips, broken-feed banner), Reddit, and three rounds of hardening. The last of them keeps your keys and GitHub's write token away from any step that handles outside content.
 - **Still in the factory, will land after you go live:** Reddit text posts (013), settings-file checks (014), pictures (015), dark mode and visit stats (016), back-within-30-minutes (SLICE-028), follow-ups (019) and a flaky-test fix (025). Merging them later needs nothing from you except the usual sign-offs.
 
+## If you start a new Claude Code session on this repo
+
+MACH 0.50 is no longer stored in the repo. A fresh cloud session needs it reinstalled once (it takes about 2 minutes; Claude can do it for you). Just say "reinstall MACH", or:
+
+```
+git clone --depth 1 --branch v0.50.8 https://github.com/swiftj/mach-harness /tmp/mach && (cd /tmp/mach && VERSION=release make mach-linux) && /tmp/mach/apps/mach/bin/mach-linux-amd64 install
+```
+
+MACH's tickets and work-in-progress also live only on the machine (`.factory/`), as before.
+
 ## Steps
 
 1. **Make the repo public** (free GitHub Pages needs it). GitHub → your **Feed** repo → **Settings → General**, scroll to the bottom → **Change visibility → Public**.
