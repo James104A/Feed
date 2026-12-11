@@ -26,6 +26,7 @@ export interface FixtureFeed {
     source_count: number
     sources_failing: { id: string; error: string; since?: string | null }[]
     ai: "on" | "off"
+    config_note?: string | null
   }
   topics: { id: string; label: string }[]
   items: FixtureItem[]

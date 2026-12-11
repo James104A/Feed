@@ -94,6 +94,32 @@
           }
         }
       }
+    },
+    "last_good_config": {
+      "description": "Optional; added by SLICE-014 (FR-02, FR-03, INV-01). The last good settings: the source list (feeds.yaml) and the interests file (interests.md) of the most recent refresh that ran with both valid, kept word for word as one pair (FR-03). A refresh that finds either file broken (the source list refused by the loader; the interests file missing, blank, unreadable, not UTF-8 or over the size bound) uses this pair, both files together, and marks the feed (FR-02, INV-01). Absent until a refresh has run with valid settings, and never written by a refresh that did not (R4). A file larger than 100000 bytes is never kept, and the earlier pair stays. A malformed, oversized or no longer loadable 'last_good_config' is read as absent without discarding the rest of the state.",
+      "type": "object",
+      "required": ["saved_at", "feeds", "interests"],
+      "additionalProperties": false,
+      "properties": {
+        "saved_at": {
+          "description": "When the refresh that kept this pair ran (its --now time) (FR-03).",
+          "type": "string",
+          "format": "date-time"
+        },
+        "feeds": {
+          "description": "The full text of feeds.yaml as that refresh read it (FR-03). Its UTF-8 encoding is at most 100000 bytes; this bound is checked before the text is kept and again when it is read back (CLAUDE.md, 'Bound what comes from outside').",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000
+        },
+        "interests": {
+          "description": "The full text of interests.md as that refresh read it, never blank (FR-02, FR-03). Its UTF-8 encoding is at most 100000 bytes.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000,
+          "pattern": "\\S"
+        }
+      }
     }
   }
 }
