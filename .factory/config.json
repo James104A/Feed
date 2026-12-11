@@ -12,7 +12,10 @@
     "planning": "opus",
     "contracts": "opus",
     "build": "sonnet",
-    "utility": "haiku"
+    "utility": "haiku",
+    "review": "sonnet",
+    "verify": "sonnet",
+    "audit": "sonnet"
   },
   "review": {
     "max_loops": 3,
@@ -45,17 +48,24 @@
       "scenarios": 4,
       "questions": 5,
       "changed_shipped_rules": 1
-    }
+    },
+    "lanes_from_tasks": 6
   },
   "verify": {
-    "neighbours": 2
+    "neighbours": 2,
+    "screen_evidence": "prefer",
+    "max_tries": 3
   },
   "audit": {
     "gold": 90,
     "silver": 70
   },
   "build": {
-    "update_from_main": true
+    "update_from_main": true,
+    "suite": "checkpoints",
+    "max_lanes": 3,
+    "fetch_main": true,
+    "heavy_tests": []
   },
   "merge": {
     "mode": "auto",
@@ -139,5 +149,18 @@
   },
   "git": {
     "auto_commit": true
+  },
+  "workspace": {
+    "isolation": "auto"
+  },
+  "product": {
+    "operator_decisions": "notify"
+  },
+  "cleanup": {
+    "archive": "none"
+  },
+  "risk": {
+    "enforcement_points": [],
+    "not_enforcement_points": []
   }
 }
