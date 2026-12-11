@@ -200,6 +200,22 @@ def test_ac09_any_error_kind_of_the_web_reader_in_a_page_read_does_not_stop_the_
     assert_state_matches_contract(state, tmp_path)
 
 
+@pytest.mark.parametrize("kind", later_kinds(outside_failed_fetch=False), ids=lambda kind: kind.__name__)
+def test_ac09_a_later_kind_derived_from_a_web_reader_kind_in_a_page_read_does_not_stop_the_refresh(
+    kind: type[Exception],
+    tmp_path: Path,
+    rss: Callable[..., bytes],
+    fake_fetcher: Callable[[Mapping[str, bytes | Exception]], Any],
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-09 (FR-05, INV-01): a page read that raises a kind a later version adds, defined outside the
+    `httpx` package on top of one of its kinds (a `httpx.StreamError` subclass), is a failed lookup.
+    """
+    test_ac09_any_error_kind_of_the_web_reader_in_a_page_read_does_not_stop_the_refresh(
+        kind, tmp_path, rss, fake_fetcher, assert_valid_feed
+    )
+
+
 def test_ac10_sources_that_fail_for_a_reported_reason_keep_the_reason_they_get_today(
     rss: Callable[..., bytes], assert_valid_feed: Callable[[object], None]
 ) -> None:
