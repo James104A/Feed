@@ -12,12 +12,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, StringConstraints, TypeAdapter, ValidationError
+from pydantic import ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
+from pydantic.dataclasses import dataclass as pydantic_dataclass
 
 from feed_engine.build import write_feed
 
 STATE_VERSION = 1
 KEEP_HOURS = 72
+MAX_SETTINGS_BYTES = 100_000
 
 ItemId = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{16}$")]
 Score = Annotated[int, Field(ge=0, le=100)]
@@ -25,6 +27,8 @@ Reason = Annotated[str, Field(min_length=1, max_length=140)]
 Count = Annotated[int, Field(ge=0)]
 Dollars = Annotated[float, Field(ge=0)]
 PreviewImage = Annotated[str, StringConstraints(pattern=r"^https?://", max_length=2048)]
+SettingsText = Annotated[str, Field(min_length=1, max_length=MAX_SETTINGS_BYTES)]
+InterestsText = Annotated[str, Field(min_length=1, max_length=MAX_SETTINGS_BYTES, pattern=r"\S")]
 
 
 @dataclass(frozen=True)
@@ -72,6 +76,15 @@ class Preview:
     image: PreviewImage | None
 
 
+@pydantic_dataclass(frozen=True, config=ConfigDict(extra="forbid"))
+class LastGoodConfig:
+    """The source list and the interests file of the last refresh that ran with both valid, word for word."""
+
+    saved_at: dt.datetime
+    feeds: SettingsText
+    interests: InterestsText
+
+
 def _zero_budget(day: dt.date) -> Budget:
     return Budget(date=day, items_scored=0, input_tokens=0, output_tokens=0, est_usd=0)
 
@@ -82,6 +95,7 @@ class State:
     budget: Budget
     last_refresh: LastRefresh | None
     previews: dict[ItemId, Preview] = field(default_factory=dict)
+    last_good_config: LastGoodConfig | None = None
 
 
 def _empty() -> State:
@@ -90,6 +104,7 @@ def _empty() -> State:
 
 _FILE = TypeAdapter(State)
 _PREVIEWS = TypeAdapter(dict[ItemId, Preview])
+_LAST_GOOD = TypeAdapter(LastGoodConfig)
 
 
 def _previews_of(document: dict[str, Any]) -> dict[ItemId, Preview]:
@@ -98,6 +113,17 @@ def _previews_of(document: dict[str, Any]) -> dict[ItemId, Preview]:
         return _PREVIEWS.validate_python(document.pop("previews", {}))
     except ValidationError:
         return {}
+
+
+def _last_good_of(document: dict[str, Any]) -> LastGoodConfig | None:
+    """Take `last_good_config` out of `document` and validate it alone; a bad value reads as none."""
+    value = document.pop("last_good_config", None)
+    if value is None:
+        return None
+    try:
+        return _LAST_GOOD.validate_python(value)
+    except ValidationError:
+        return None
 
 
 def load_state(path: Path) -> State:
@@ -109,8 +135,10 @@ def load_state(path: Path) -> State:
         if document.get("last_refresh") is None:
             return _empty()
         previews = _previews_of(document)
+        last_good = _last_good_of(document)
         state = _FILE.validate_python(document)
         state.previews = previews
+        state.last_good_config = last_good
         return state
     except (OSError, ValueError, ValidationError):
         return _empty()
@@ -152,6 +180,12 @@ def _document(state: State) -> dict[str, Any]:
             item_id: {"looked_up_at": preview.looked_up_at.isoformat(), "image": preview.image}
             for item_id, preview in state.previews.items()
         }
+    if state.last_good_config is not None:
+        document["last_good_config"] = {
+            "saved_at": state.last_good_config.saved_at.isoformat(),
+            "feeds": state.last_good_config.feeds,
+            "interests": state.last_good_config.interests,
+        }
     return document
 
 
@@ -164,7 +198,13 @@ def prune(state: State, now: dt.datetime) -> State:
     """Return `state` without the items judged more than 72 hours before `now`."""
     oldest = now - dt.timedelta(hours=KEEP_HOURS)
     kept = {item_id: item for item_id, item in state.items.items() if item.judged_at >= oldest}
-    return State(items=kept, budget=state.budget, last_refresh=state.last_refresh, previews=state.previews)
+    return State(
+        items=kept,
+        budget=state.budget,
+        last_refresh=state.last_refresh,
+        previews=state.previews,
+        last_good_config=state.last_good_config,
+    )
 
 
 def budget_for(state: State, today: dt.date) -> Budget:

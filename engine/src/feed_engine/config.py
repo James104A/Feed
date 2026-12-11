@@ -9,6 +9,9 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from feed_engine.text import one_line
 
+# The reason given for YAML nested past Python's recursion limit (PyYAML raises a RecursionError for it).
+NESTED_TOO_DEEPLY = "it is nested too deeply to read"
+
 
 class ConfigError(Exception):
     """The source list cannot be used; the message is a one-line reason."""
@@ -99,8 +102,11 @@ def _read_yaml(path: Path) -> object:
     except OSError as error:
         reason = f"Cannot read the source list {path}: {error.strerror or error}"
         raise ConfigError(one_line(reason)) from error
-    except yaml.YAMLError as error:
+    except (yaml.YAMLError, ValueError) as error:
         raise ConfigError(one_line(f"The source list {path} is not valid YAML: {error}")) from error
+    except RecursionError as error:
+        reason = f"The source list {path} is not valid YAML: {NESTED_TOO_DEEPLY}"
+        raise ConfigError(one_line(reason)) from error
 
 
 def load_config(path: Path) -> Config:

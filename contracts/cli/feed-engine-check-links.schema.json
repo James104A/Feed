@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feed.local/contracts/cli/feed-engine-check-links.schema.json",
+  "title": "feed-engine check-links: command-line contract",
+  "description": "The live check of every feed link in the source list (SLICE-014: FR-04, AC-04). The validate-feeds workflow runs it every week and whenever the reader starts it by hand, on GitHub's network. Each source that is not a Reddit source is fetched once, in source-list order, with the refresh's own limits, and works when the answer is a readable RSS or Atom feed. Reddit sources are read through Reddit's API (ADR-0008) and have no feed link in the source list, so they are listed as skipped, not fetched. This schema describes the summary object printed on stdout as one JSON line whenever the source list could be read; 'x-arguments', 'x-limits', 'x-exit-codes' and 'x-report' document the invocation. Change additively only.",
+  "x-command": "feed-engine check-links [--config PATH] [--sample-feeds DIR] [--summary PATH]",
+  "x-arguments": {
+    "--config": {
+      "description": "The source list whose links are checked.",
+      "default": "feeds.yaml"
+    },
+    "--sample-feeds": {
+      "description": "Read <DIR>/<source-id>.xml instead of the internet, as refresh does; used by tests and never by the workflow (ADR-0004).",
+      "default": null
+    },
+    "--summary": {
+      "description": "A file the Markdown report ('x-report') is appended to; the workflow passes the job summary file. Without it no report is written.",
+      "default": null
+    }
+  },
+  "x-limits": {
+    "max_links": {
+      "description": "At most this many feed links are fetched, in source-list order. Every feed link after the 200th is listed under 'failing' with the reason 'Not checked: only the first 200 links are checked' (CLAUDE.md, 'Bound what comes from outside').",
+      "const": 200
+    },
+    "seconds_per_link": {
+      "description": "The whole answer for one link, redirects included, must arrive within this many seconds, however the server sends it; otherwise the link fails with the fetcher's time-out reason.",
+      "const": 15
+    },
+    "max_source_bytes": {
+      "description": "An answer over this many bytes fails with the reason 'The source sent more than 5 MB', as in refresh.",
+      "const": 5000000
+    },
+    "max_reason_chars": {
+      "description": "Each failing reason is put on one line and cut to this many characters (ADR-0006).",
+      "const": 300
+    }
+  },
+  "x-exit-codes": {
+    "0": "Every checked link works. The summary is printed on stdout (FR-04).",
+    "1": "At least one link fails. The summary is printed on stdout and the report written, so the scheduled run is marked failed and the owner is told (FR-04, AC-04).",
+    "2": "Nothing was checked, or the report could not be written: the source list is refused by the refresh's loader (its one-line reason, unchanged, on stderr) or the --summary file cannot be written (a one-line reason on stderr). Nothing is printed on stdout when the source list is refused."
+  },
+  "x-report": {
+    "description": "The Markdown appended to --summary, in this order. Every source id and reason is put on one line and has the characters \\ ` * _ [ ] < > | escaped with a backslash, so feed text cannot change the report's layout (ADR-0006).",
+    "lines": [
+      "## Feed link check",
+      "<working> working, <failing> failing, of <checked> links",
+      "<skipped> Reddit sources not checked (read through Reddit's API)  — only when skipped is not empty",
+      "### Failing  — only when failing is not empty",
+      "| Source | Reason |",
+      "|---|---|",
+      "| <id> | <reason> |  — one row per failing link, in source-list order",
+      "### Working  — only when working is not empty",
+      "- <id>  — one bullet per working link, in source-list order"
+    ]
+  },
+  "type": "object",
+  "required": ["checked", "working", "failing", "skipped"],
+  "additionalProperties": false,
+  "properties": {
+    "checked": {
+      "description": "The number of feed links in the source list: working plus failing (FR-04, AC-04).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "working": {
+      "description": "The ids of the sources whose link gave a readable feed, in source-list order (FR-04).",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "failing": {
+      "description": "The sources whose link did not give a readable feed, in source-list order, each with the one-line reason (FR-04).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 300 }
+        }
+      }
+    },
+    "skipped": {
+      "description": "The ids of the Reddit sources, which have no feed link to check (ADR-0008).",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

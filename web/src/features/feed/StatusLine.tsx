@@ -7,16 +7,19 @@ import type { Feed } from "./feed"
 import { formatClock } from "./format"
 
 const LINE_CLASS = "text-muted-foreground mt-2 text-sm"
+const MAX_NOTE_CHARS = 200
 
 /**
  * The stale banner, then "Updated 2:04pm · 42 items · 27 sources", plus " · 2 failing" when any source
- * failed. With failing sources the whole line is a button that opens the list of them.
+ * failed, and last the refresh's `config_note` (at most 200 characters, as text) when it has one. With
+ * failing sources the whole line is a button that opens the list of them.
  */
 export function StatusLine({ feed, now }: { feed: Feed; now: () => Date }) {
   const listId = useId()
-  const { item_count, source_count, sources_failing } = feed.status
+  const { item_count, source_count, sources_failing, config_note } = feed.status
   const failing = sources_failing.length > 0 ? ` · ${sources_failing.length} failing` : ""
-  const text = `Updated ${formatClock(new Date(feed.generated_at))} · ${item_count} items · ${source_count} sources${failing}`
+  const fallback = config_note ? ` · ${config_note.slice(0, MAX_NOTE_CHARS)}` : ""
+  const text = `Updated ${formatClock(new Date(feed.generated_at))} · ${item_count} items · ${source_count} sources${failing}${fallback}`
   const listed = failingSources(sources_failing)
 
   return (

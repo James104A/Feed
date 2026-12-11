@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feed.local/contracts/cli/feed-engine-check-config.schema.json",
+  "title": "feed-engine check-config: command-line contract",
+  "description": "Checks the reader's settings, the source list (feeds.yaml) and the interests file (interests.md beside it), and names each problem in plain English with its line or field (SLICE-014: FR-01, AC-01). It judges validity exactly as the refresh does (FR-02): the source list is valid when the refresh's loader accepts it, and the interests file is valid when it exists, reads as UTF-8 within the size bound and is not blank. The check-config workflow runs it whenever either file changes. This schema describes the summary object printed on stdout as one JSON line when the settings are valid; 'x-arguments', 'x-limits', 'x-exit-codes' and 'x-problems' document the invocation. Change additively only.",
+  "x-command": "feed-engine check-config [--config PATH]",
+  "x-arguments": {
+    "--config": {
+      "description": "The source list to check. The interests file checked is interests.md in the same folder (FR-01).",
+      "default": "feeds.yaml"
+    }
+  },
+  "x-limits": {
+    "max_settings_bytes": {
+      "description": "The largest source list and interests file read, each, in bytes. At most max_settings_bytes + 1 bytes are read from either file; a larger file is reported with the 'source-list-too-large' or 'interests-too-large' problem and is not parsed (CLAUDE.md, 'Bound what comes from outside').",
+      "const": 100000
+    },
+    "max_problem_lines": {
+      "description": "At most this many problem lines are printed; any further problems are counted in one last 'more-problems' line.",
+      "const": 20
+    },
+    "max_line_chars": {
+      "description": "Every problem line is put on one line (runs of whitespace become one space) and cut to this many characters (ADR-0006).",
+      "const": 300
+    }
+  },
+  "x-exit-codes": {
+    "0": "The source list and the interests file are both valid. The summary below is printed on stdout and nothing on stderr (FR-01).",
+    "1": "At least one problem was found. Nothing is printed on stdout; each problem is printed on stderr as one line, source list problems first, in file order, then interests file problems (FR-01, AC-01). The check-config workflow's step fails, so the change is marked failed.",
+    "2": "Bad arguments (argparse). Nothing was checked."
+  },
+  "x-problems": {
+    "missing-link": {
+      "description": "A source that is not a Reddit source has no url (FR-01, AC-01). <line> is the 1-based line where that source's entry starts.",
+      "message": "<path> line <line>: source <id> is missing its link (url)"
+    },
+    "setting-range": {
+      "description": "window_hours or max_items is not a whole number in its range; the wording is SLICE-026's, reused (FR-01). Both are reported, window_hours first, each at its own line.",
+      "message": "<path> line <line>: <setting> must be a whole number from 1 to <highest>, not <value>"
+    },
+    "not-yaml": {
+      "description": "The source list does not parse as YAML; <line> is where the parser stopped (FR-01).",
+      "message": "<path> line <line>: this is not valid YAML (<parser problem>)"
+    },
+    "field-missing": {
+      "description": "A required field is missing, named by its dotted path such as topics[0].label (FR-01).",
+      "message": "<path> line <line>: <field> is missing"
+    },
+    "field-type": {
+      "description": "A field has the wrong kind of value. <kind> is one of: text, true or false, a whole number, a number, a list, a mapping (FR-01).",
+      "message": "<path> line <line>: <field> must be <kind>"
+    },
+    "no-sources": {
+      "description": "The source list names no source to read (FR-01).",
+      "message": "<path>: the source list names no sources to read"
+    },
+    "source-list-unreadable": {
+      "description": "The source list cannot be opened or is not UTF-8 (FR-01).",
+      "message": "<path>: the source list cannot be read (<reason>)"
+    },
+    "source-list-too-large": {
+      "description": "The source list is larger than max_settings_bytes (FR-01). Such a list is never kept as last good settings.",
+      "message": "<path>: the source list is larger than 100000 bytes"
+    },
+    "source-list-other": {
+      "description": "Any reason the refresh's loader refuses the source list that none of the problems above located; the loader's own one-line reason, unchanged. So the check never passes a source list the refresh refuses (FR-01, FR-02).",
+      "message": "<path>: <the loader's reason>"
+    },
+    "interests-missing": {
+      "description": "interests.md does not exist (FR-01, FR-02).",
+      "message": "<interests path>: the interests file is missing"
+    },
+    "interests-blank": {
+      "description": "interests.md holds only whitespace or nothing (FR-01, FR-02).",
+      "message": "<interests path>: the interests file is blank"
+    },
+    "interests-unreadable": {
+      "description": "interests.md cannot be opened, is not a regular file, or is not UTF-8 (FR-01, FR-02).",
+      "message": "<interests path>: the interests file cannot be read (<reason>)"
+    },
+    "interests-too-large": {
+      "description": "interests.md is larger than max_settings_bytes; it counts as unreadable (FR-01, FR-02).",
+      "message": "<interests path>: the interests file is larger than 100000 bytes"
+    },
+    "more-problems": {
+      "description": "Printed last, in place of every problem after the first max_problem_lines.",
+      "message": "... and <n> more problems"
+    }
+  },
+  "type": "object",
+  "required": ["config", "interests", "source_count", "valid"],
+  "additionalProperties": false,
+  "properties": {
+    "config": {
+      "description": "The source list checked: the --config value.",
+      "type": "string"
+    },
+    "interests": {
+      "description": "The interests file checked: interests.md beside the source list.",
+      "type": "string"
+    },
+    "source_count": {
+      "description": "The number of sources the refresh's loader reads from the source list.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "valid": {
+      "description": "Always true: a summary is printed only for valid settings (FR-01).",
+      "const": true
+    }
+  }
+}

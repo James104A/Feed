@@ -1,6 +1,5 @@
 # Feed: one-command build, test and lint for both halves (engine = Python, web = React).
 # MACH's audit and stations use these targets.
-include .factory/mach.mk
 
 .PHONY: setup build test lint format e2e
 
