@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from feed_engine.config_check import Unusable, config_problems, read_interests
 
 from feed_engine.config import ConfigError, load_config
+from feed_engine.config_check import Unusable, config_problems, read_interests
 from shared_scaffolding import CONTRACTS_DIR
 
 BOUND = 100_000

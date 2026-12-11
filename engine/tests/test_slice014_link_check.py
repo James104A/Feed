@@ -11,10 +11,10 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 import httpx
-from feed_engine.link_check import LinkFailure, LinkFetcher, LinkReport, check_links, report_markdown
 
 from feed_engine.config import Config, Source, Topic
 from feed_engine.fetch import FetchError
+from feed_engine.link_check import LinkFailure, LinkFetcher, LinkReport, check_links, report_markdown
 from test_slice015_page_deadline import FakeClock, Trickle
 
 NOT_A_FEED = b"<html><body>Not a feed</body></html>"
