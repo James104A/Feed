@@ -141,12 +141,15 @@ def _read(
 
 
 def _from_httpx(error: Exception) -> bool:
-    """True for an error of the web reader's own kinds: its class comes from the `httpx` package.
+    """True for an error of the web reader's own kinds: its class, or a class it derives from, comes from the
+    `httpx` package.
 
-    A kind a later `httpx` adds is covered without a change here; an error from anywhere else is not.
+    A kind a later `httpx` adds, or one defined elsewhere on top of an `httpx` kind, is covered without a
+    change here; an error from anywhere else is not.
     """
-    module = type(error).__module__
-    return module == "httpx" or module.startswith("httpx.")
+    return any(
+        kind.__module__ == "httpx" or kind.__module__.startswith("httpx.") for kind in type(error).__mro__
+    )
 
 
 def read_url(
