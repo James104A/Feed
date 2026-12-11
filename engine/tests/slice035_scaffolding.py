@@ -8,7 +8,7 @@ reaches a network (ADR-0004). The feed is built with the `rss` fixture and the s
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 import httpx
 
@@ -43,6 +43,18 @@ def web_reader_error_kinds(outside_failed_fetch: bool) -> list[type[Exception]]:
         if not (outside_failed_fetch and issubclass(value, httpx.HTTPError))
     ]
     return sorted(kinds, key=lambda kind: kind.__name__)
+
+
+def later_kinds(outside_failed_fetch: bool) -> list[type[Exception]]:
+    """Stand for kinds a later version adds on top of today's: one subclass of each `web_reader_error_kinds`.
+
+    Each is defined here, outside the `httpx` package, as a kind derived from one of its kinds may be
+    (`LaterStreamError` from `httpx.StreamError`), so only its base class says it is the web reader's.
+    """
+    return [
+        cast(type[Exception], type(f"Later{kind.__name__}", (kind,), {"__module__": __name__}))
+        for kind in web_reader_error_kinds(outside_failed_fetch)
+    ]
 
 
 def an_error(kind: type[Exception]) -> Exception:

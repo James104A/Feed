@@ -35,6 +35,7 @@ from slice035_scaffolding import (
     FutureError,
     an_error,
     failing,
+    later_kinds,
     refresh_sources,
     web_reader_error_kinds,
 )
@@ -135,6 +136,16 @@ def test_ac06_any_error_kind_of_the_web_reader_does_not_stop_the_refresh(
     assert "\n" not in reasons["broken-blog"]
     assert len(reasons["broken-blog"]) <= 300
     assert item_id(GOOD_POST) in {item["id"] for item in feed["items"]}
+
+
+@pytest.mark.parametrize("kind", later_kinds(outside_failed_fetch=True), ids=lambda kind: kind.__name__)
+def test_ac06_a_later_kind_derived_from_a_web_reader_kind_does_not_stop_the_refresh(
+    kind: type[Exception], rss: Callable[..., bytes], assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-06 (FR-01, FR-02, FR-03, INV-01, INV-02): a kind a later version adds, defined outside the `httpx`
+    package on top of one of its kinds (a `httpx.StreamError` or `httpx.InvalidURL` subclass), is listed.
+    """
+    test_ac06_any_error_kind_of_the_web_reader_does_not_stop_the_refresh(kind, rss, assert_valid_feed)
 
 
 def test_ac08_a_reddit_read_that_breaks_in_an_unreported_way_does_not_stop_the_refresh(
