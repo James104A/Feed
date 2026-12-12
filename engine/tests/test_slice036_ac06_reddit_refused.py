@@ -42,5 +42,9 @@ def test_ac06_a_subreddit_reddit_turns_away_stays_failing_and_the_refresh_comple
     }
     assert item_id(GOOD_POST) in {item["id"] for item in feed["items"]}
     assert not any(item["source"]["id"] == "reddit-steelers" for item in feed["items"])
-    assert stand_in.seen() == ["GET https://www.reddit.com/r/steelers/top/.rss?t=day"]
+    # SLICE-037/FR-09, INV-04: the main site once, then old Reddit once, both as a feed reader.
+    assert stand_in.seen() == [
+        "GET https://www.reddit.com/r/steelers/top/.rss?t=day",
+        "GET https://old.reddit.com/r/steelers/top/.rss?t=day",
+    ]
     assert all(asked_as_feed_reader(request) for request in stand_in.requests)

@@ -43,6 +43,8 @@ AUTH_URL = "https://www.reddit.com/api/v1/access_token"
 MAX_BODY_CHARS = 4000
 MAX_COUNT = 999_999_999
 OLD_REDDIT = "old.reddit.com"
+# The same top-of-day public feed on old Reddit, read once when the main site's read fails (FR-09).
+OLD_REDDIT_FEED = "https://old.reddit.com/r/{subreddit}/top/.rss?t=day"
 _REDDIT_HOSTS = frozenset({"reddit.com", "www.reddit.com", "new.reddit.com", "m.reddit.com", "np.reddit.com"})
 _LINK_ANCHOR_TEXT = "[link]"
 _MARKDOWN_CLASS = ("class", "md")
@@ -342,5 +344,10 @@ class RedditReader:
             return parse_feed(
                 source, read_feed(self._client, f"https://www.reddit.com/r/{subreddit}/top/.rss?t=day")
             )
+        except (FetchError, SourceUnreadable):
+            pass
+        # FR-09, INV-04: once more from old Reddit, asked the same way; its reason is the one shown (FR-11).
+        try:
+            return parse_feed(source, read_feed(self._client, OLD_REDDIT_FEED.format(subreddit=subreddit)))
         except (FetchError, SourceUnreadable) as error:
             raise FetchError(one_line(f"{FAILURE_PREFIX}{error}")[:MAX_REASON_CHARS]) from error

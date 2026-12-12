@@ -37,6 +37,8 @@ OWN_BLOG = Source(id="own-blog", url="https://own.example/feed.xml", topic="ai")
 OWN_POST = "https://own.example/post/1"
 OWN_TITLE = "Local library extends opening hours"
 PUBLIC_FEED = "https://www.reddit.com/r/steelers/top/.rss?t=day"
+# SLICE-037/FR-09: the same public feed on old Reddit, read once when the main site's read fails.
+OLD_PUBLIC_FEED = "https://old.reddit.com/r/steelers/top/.rss?t=day"
 ARTICLE_PAGE = "https://example.com/post/1"
 REDDIT_REASONS = {
     "Refused": f"The source answered with HTTP status {STATUS}",
@@ -109,6 +111,7 @@ def subreddit_public_feed(
     stand_in = RedditStandIn(refusing=case.host_answer == "Refused")
     if case.host_answer == "Not a feed":
         stand_in.answer("feed", PERSON_CHECK_PAGE)
+        stand_in.answer("old-feed", PERSON_CHECK_PAGE)
     host = RecordingHost(feed_readers_only(stand_in.transport().handle_request))
     reader = RedditReader(None, httpx.Client(transport=httpx.MockTransport(host)))
     good_feed = rss("Good Blog", [{**one_post(GOOD_POST), "title": GOOD_TITLE}])
@@ -120,7 +123,8 @@ def subreddit_public_feed(
 
     assert_valid_feed(feed)
     assert item_id(GOOD_POST) in {item["id"] for item in feed["items"]}
-    assert [str(request.url) for request in host.requests] == [PUBLIC_FEED]
+    public_feeds = [PUBLIC_FEED, OLD_PUBLIC_FEED] if case.message else [PUBLIC_FEED]
+    assert [str(request.url) for request in host.requests] == public_feeds
     assert all(asked_as_feed_reader(request) for request in host.requests)
     posts = [item for item in feed["items"] if item["source"]["id"] == STEELERS.id]
     if case.message:
@@ -171,7 +175,8 @@ def other_web_request(case: Case) -> None:
             "POST https://www.reddit.com/api/v1/access_token",
             "GET https://oauth.reddit.com/r/steelers/top?t=day",
         ]
-    not_feed_reads = [request for request in stand_in.requests if str(request.url) != PUBLIC_FEED]
+    public_feeds = {PUBLIC_FEED, OLD_PUBLIC_FEED}
+    not_feed_reads = [request for request in stand_in.requests if str(request.url) not in public_feeds]
     assert [f"{request.method} {request.url}" for request in not_feed_reads] == expected
     for request in [*page_host.requests, *not_feed_reads]:
         assert carries_identity(request)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import statistics
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -112,3 +112,37 @@ def rank_items(
         )
     )
     return ranked[:max_items]
+
+
+def reddit_limit(reddit_share: int, max_items: int) -> int:
+    """FR-02: reddit_share percent of max_items, rounded down."""
+    return reddit_share * max_items // 100
+
+
+def keep_within_limits(
+    ranked: Sequence[Ranked],
+    *,
+    max_items: int,
+    reddit_sources: frozenset[str],
+    reddit_limit: int,
+    source_limits: Mapping[str, int],
+) -> list[Ranked]:
+    """FR-01, INV-01, INV-02: walk `ranked` best first, pass over each item whose source is in
+    `reddit_sources` when the Reddit count has reached `reddit_limit` or its source has reached
+    `source_limits[source]`, and stop at `max_items` kept items. Order is kept."""
+    kept: list[Ranked] = []
+    reddit_kept = 0
+    kept_by_source: dict[str, int] = {}
+    for entry in ranked:
+        if len(kept) >= max_items:
+            break
+        source = entry.item.source_id
+        if source in reddit_sources:
+            own_limit = source_limits.get(source)
+            from_source = kept_by_source.get(source, 0)
+            if reddit_kept >= reddit_limit or (own_limit is not None and from_source >= own_limit):
+                continue
+            reddit_kept += 1
+            kept_by_source[source] = from_source + 1
+        kept.append(entry)
+    return kept
