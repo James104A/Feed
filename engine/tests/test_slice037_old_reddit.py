@@ -17,7 +17,7 @@ from feed_engine.refresh import run_refresh
 from feed_engine.sources.reddit import RedditReader
 from reddit_stand_in import STEELERS, RedditStandIn, saved
 from shared_scaffolding import BLOG_CONFIG, NOW, TOPICS
-from slice034_scaffolding import item_id, one_post
+from slice034_scaffolding import Broken, Pages, item_id, one_post
 from slice035_scaffolding import GOOD_BLOG, GOOD_POST, GOOD_TITLE, failing
 from slice036_scaffolding import PERSON_CHECK_PAGE, READER_IDENTITY, asks_for_feed_formats
 from test_slice037_decision_matrix import reddit_feed, reddit_thread
@@ -142,3 +142,25 @@ def test_ac13_a_main_site_that_sends_something_unreadable_also_falls_back_to_old
     assert_valid_feed(feed)
     assert steelers_links(feed) == [reddit_thread("steelers", post) for post in range(1, 3)]
     assert failing(feed) == {}
+
+
+def test_ac14_every_read_breaking_still_gives_the_shipped_reason(
+    fake_fetcher: FakeFetcherMaker, assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-14 (FR-11, INV-06): both public feed reads break with an already-used answer (SLICE-034's breaking
+    answer, on a mock transport), and "good-blog" sends one item; "reddit-steelers" is failing with the
+    shipped reason and "good-blog"'s item is in the feed.
+    """
+    reads = Pages(lambda request: httpx.Response(200, stream=Broken(httpx.StreamConsumed())))
+    reader = RedditReader(None, client=httpx.Client(transport=httpx.MockTransport(reads)))
+    config = BLOG_CONFIG.model_copy(
+        update={"topics": (*BLOG_CONFIG.topics, *TOPICS), "sources": (STEELERS, GOOD_BLOG)}
+    )
+
+    feed = run_refresh(config, fake_fetcher({GOOD_BLOG.id: good_blog_feed()}), NOW, reddit=reader)
+
+    assert_valid_feed(feed)
+    reason = "Reddit refused or could not be reached: The source could not be fetched (StreamConsumed)"
+    assert failing(feed) == {"reddit-steelers": reason}
+    assert [item["id"] for item in feed["items"]] == [item_id(GOOD_POST)]
+    assert reads.requested == [PUBLIC_FEED, OLD_FEED]
