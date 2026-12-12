@@ -150,7 +150,9 @@ def test_ac02_only_the_vercel_publishing_step_receives_the_vercel_key() -> None:
             if key in json.dumps(each)
         ]
         assert holders == [("refresh", "build-feed")], key
-        assert json.dumps(refresh).count(key) == 1, key
+        assert json.dumps(refresh).count(key) == json.dumps(steps_of(refresh, "refresh")["build-feed"]).count(
+            key
+        ), key  # the name and the secret reference sit in that one step, nowhere else
     ci_text = (WORKFLOWS_DIR / "ci.yml").read_text(encoding="utf-8")
     assert set(secret_names("ci.yml")) <= {"GITHUB_TOKEN"}  # `ci.yml` names no stored key
     assert not any(name in ci_text for name in (*keys, "VERCEL_TOKEN"))

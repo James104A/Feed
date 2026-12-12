@@ -1,1 +1,8 @@
-{ "version": 3 }
+{
+  "version": 3,
+  "routes": [
+    { "src": "^/sw\\.js$", "headers": { "Cache-Control": "no-cache" }, "continue": true },
+    { "src": "^/data/feed\\.json$", "headers": { "Cache-Control": "no-cache" }, "continue": true },
+    { "handle": "filesystem" }
+  ]
+}

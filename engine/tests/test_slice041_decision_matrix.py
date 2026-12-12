@@ -138,7 +138,7 @@ def check_workflow_side(case: Case, seen: Observed) -> None:
         (not case.memory_saved) or (not case.pages_succeeds) or (case.key_stored and not case.vercel_succeeds)
     )
     assert run.conclusion == ("failure" if failed else "success"), case.id  # FR-05, FR-07, FR-08
-    assert ("refresh recorded as failed" in case.effects) == failed, case.id
+    assert ("refresh recorded as failed" in case.effects.lower()) == failed, case.id
     if not case.memory_saved:  # R1, FR-08, INV-03: nothing uploaded or published, either address
         assert run.step_status("save", "save-memory") == "failure", case.id
         assert publish.status == vercel.status == "skipped", case.id
