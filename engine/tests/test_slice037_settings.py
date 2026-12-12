@@ -7,6 +7,9 @@ feeds, so nothing reaches Reddit or a network (ADR-0004).
 
 from __future__ import annotations
 
+import json
+from collections.abc import Callable
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -14,7 +17,7 @@ import pytest
 from feed_engine.cli import main
 from shared_scaffolding import NOW
 from test_slice014_decision_matrix import snapshot
-from test_slice037_decision_matrix import blog_feed, reddit_feed
+from test_slice037_decision_matrix import blog_feed, reddit_feed, reddit_thread
 
 EARLIER_FEED = b'{"earlier": "feed file"}\n'
 INTERESTS = "I follow the NFL.\n"
@@ -121,3 +124,36 @@ def test_ac06_an_out_of_range_reddit_share_is_refused_when_there_are_no_last_goo
     )
     assert snapshot(tmp_path) == before
     assert (tmp_path / "site" / "data" / "feed.json").read_bytes() == EARLIER_FEED
+
+
+def test_ac07_an_out_of_range_reddit_setting_with_last_good_settings_still_completes_the_refresh(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    assert_valid_feed: Callable[[object], None],
+) -> None:
+    """AC-07 (FR-04, INV-03, INV-06): last good settings exist; the source list then sets reddit_share to
+    100000000000000000000 (over any limit, through the refresh command) and "reddit-nfl" max_items to 61; the
+    command ends successfully, writes a valid feed built from the last good settings, and the status line
+    ends with " · Using last good config".
+    """
+    good = source_list(reddit_share="25", nfl_max_items="4")
+    prepare(tmp_path, monkeypatch, good)
+    assert refresh_command() == 0
+    state = json.loads((tmp_path / "state" / "items.json").read_text(encoding="utf-8"))
+    assert state["last_good_config"]["feeds"] == good
+    (tmp_path / "feeds.yaml").write_text(
+        source_list(reddit_share="100000000000000000000", nfl_max_items="61"), encoding="utf-8"
+    )
+
+    code = refresh_command((NOW + timedelta(hours=1)).isoformat())
+
+    assert code == 0
+    feed = json.loads((tmp_path / "site" / "data" / "feed.json").read_text(encoding="utf-8"))
+    assert_valid_feed(feed)
+    assert f" · {feed['status']['config_note']}".endswith(" · Using last good config")
+    # Built from the last good settings: "reddit-nfl" keeps its own limit of 4 there.
+    nfl = [item["url"] for item in feed["items"] if item["source"]["id"] == "reddit-nfl"]
+    assert nfl == [reddit_thread("nfl", post) for post in range(1, 5)]
+    assert feed["status"]["sources_failing"] == []
+    state = json.loads((tmp_path / "state" / "items.json").read_text(encoding="utf-8"))
+    assert state["last_good_config"]["feeds"] == good
