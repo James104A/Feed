@@ -183,3 +183,28 @@ def test_ac08_an_out_of_range_reddit_source_max_items_is_refused_with_its_source
         "source reddit-nfl max_items must be a whole number from 1 to 60, not 0\n"
     )
     assert snapshot(tmp_path) == before
+
+
+def test_ac09_the_settings_check_names_each_out_of_range_reddit_setting_with_its_line(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """AC-09 (FR-07, FR-05, FR-06): reddit_share 150 on line 4 and "reddit-nfl" max_items 61 on line 12;
+    checking the settings lists each as one problem line naming its line, in the wording of FR-05 and FR-06.
+    """
+    feeds = source_list(reddit_share="150", nfl_max_items="61")
+    assert feeds.splitlines()[3] == "  reddit_share: 150"
+    assert "reddit-nfl" in feeds.splitlines()[11]
+    assert "max_items: 61" in feeds.splitlines()[11]
+    prepare(tmp_path, monkeypatch, feeds)
+    capsys.readouterr()
+
+    code = main(["check-config", "--config", "feeds.yaml"])
+
+    captured = capsys.readouterr()
+    assert code != 0
+    assert captured.err.splitlines() == [
+        "feeds.yaml line 4: reddit_share must be a whole number from 0 to 100, not 150",
+        "feeds.yaml line 12: source reddit-nfl max_items must be a whole number from 1 to 60, not 61",
+    ]
