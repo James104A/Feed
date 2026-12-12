@@ -326,6 +326,7 @@ def test_ac07_changes_and_proposed_changes_are_checked_without_any_stored_key() 
         "ANTHROPIC_API_KEY",
         "REDDIT_CLIENT_ID",
         "REDDIT_CLIENT_SECRET",
+        "VERCEL_TOKEN",  # INV-07, AC-10: SLICE-041 stores one more key, for the Vercel publish.
     ]
     holders = [
         (job_name, key)
