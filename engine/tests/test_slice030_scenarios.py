@@ -356,7 +356,7 @@ REPLACED_CHECKS = {
         'assert steps["keepalive"]["env"]["DEFAULT_BRANCH"] == default_branch',
         "assert '\"$DEFAULT_BRANCH\"' in command",
         'assert sorted(secret_names("refresh.yml")) == '
-        '["ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"]',
+        '["ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "VERCEL_TOKEN"]',  # INV-07, AC-10
         'assert ran.index(("refresh", "build-page")) < ran.index(("save", "save-memory")) '
         '< ran.index(("publish", "upload"))',
     ],
