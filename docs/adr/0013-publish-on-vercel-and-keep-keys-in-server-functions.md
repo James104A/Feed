@@ -1,5 +1,6 @@
 ---
-status: proposed
+status: accepted
+decision-makers: James (Feed owner)
 date: 2026-12-12
 applies-to:
   - topic:deployment
