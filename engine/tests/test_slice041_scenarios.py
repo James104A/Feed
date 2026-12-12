@@ -24,8 +24,10 @@ from refresh_workflow import (
     workflow_files,
 )
 from slice041_scaffolding import (
+    FAILED_LINE,
     NOT_STORED_WARNING,
     SCRIPT,
+    TOOL,
     VERCEL_JOB,
     VERCEL_KEY,
     VERCEL_PROJECT,
@@ -34,25 +36,12 @@ from slice041_scaffolding import (
     files_under,
     run_deploy,
 )
-from test_slice004_scenarios import due_decision, secret_names, steps_of
+from test_slice004_scenarios import secret_names, steps_of
+from test_slice032_scenarios import run_at
 
-TOOL = "vercel@66.6.0"  # INV-04: one exact release
-FAILED_LINE = "vercel-publish.sh: the Vercel publish failed; the last Vercel deployment stays in place"
 NINE = datetime(2026, 11, 24, 14, 0, tzinfo=UTC)  # 9:00am Eastern on a Tuesday
 NINE_THIRTY = NINE + timedelta(minutes=30)
 TEN = NINE + timedelta(hours=1)
-
-
-def run_at(tmp_path: Path, when: datetime, *failing: str) -> RunResult:
-    """Replay the scheduled run at `when`, after the real guard decided, with the named steps failing."""
-    decision = due_decision("schedule", when.isoformat(), tmp_path / f"output-{when:%H%M}-{len(failing)}")
-    assert decision == "true"
-    return simulate(
-        load_workflow("refresh.yml"),
-        event="schedule",
-        job_outputs={"guard": {"due": decision}},
-        failing_steps=failing,
-    )
 
 
 def by_hand(*failing: str) -> RunResult:
@@ -69,7 +58,7 @@ def test_ac01_a_daytime_refresh_publishes_to_both_addresses_after_the_memory_is_
     tmp_path: Path,
 ) -> None:
     """AC-01, FR-01, FR-02, INV-03: save, then both publishes; the key is stored, the tool is called."""
-    result = run_at(tmp_path, NINE)
+    result = run_at(load_workflow("refresh.yml"), tmp_path, NINE)
 
     assert result.conclusion == "success"
     ran = result.ran_steps()
@@ -190,7 +179,7 @@ def test_ac04_a_refresh_with_no_vercel_key_stored_still_publishes_to_pages_and_d
     tmp_path: Path, token: str | None
 ) -> None:
     """AC-04, FR-02, FR-04: the refresh succeeds, Pages is published, the script warns and runs no tool."""
-    result = run_at(tmp_path, NINE)
+    result = run_at(load_workflow("refresh.yml"), tmp_path, NINE)
     assert result.conclusion == "success"
     assert result.step_status("publish", "deploy") == "success"  # FR-02
 
@@ -266,12 +255,13 @@ def test_ac07_a_failed_pages_publish_still_lets_the_vercel_publish_go_ahead() ->
 
 def test_ac08_a_failed_save_or_a_failed_build_publishes_nothing_anywhere(tmp_path: Path) -> None:
     """AC-08, FR-08, INV-03: no publish of either kind after a failed build (9:30) or save (10:00)."""
-    first: RunResult = run_at(tmp_path, NINE)
+    workflow = load_workflow("refresh.yml")
+    first: RunResult = run_at(workflow, tmp_path, NINE)
     assert first.step_status("publish", "deploy") == "success"
     assert first.step_status(VERCEL_JOB, VERCEL_STEP) == "success"
 
-    build_failed = run_at(tmp_path, NINE_THIRTY, "build-feed")
-    save_failed = run_at(tmp_path, TEN, "save-memory")
+    build_failed = run_at(workflow, tmp_path, NINE_THIRTY, "build-feed")
+    save_failed = run_at(workflow, tmp_path, TEN, "save-memory")
 
     assert build_failed.jobs["save"].status == "skipped"
     assert save_failed.jobs["save"].steps["save-memory"] == "failure"

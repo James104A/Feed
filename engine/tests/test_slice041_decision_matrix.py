@@ -1,5 +1,6 @@
-"""The decision matrix of SLICE-041: rules R1 to R7, 16 cases, built from `fixtures/slice041_matrix_cases.json`,
-a copy of the cell's `matrix-cases.json` (ADR-0004).
+"""The decision matrix of SLICE-041: rules R1 to R7, 16 cases (ADR-0004).
+
+The cases are `fixtures/slice041_matrix_cases.json`, a copy of the cell's `matrix-cases.json`.
 
 Requirements traced here: FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10 and
 INV-01, INV-02, INV-03, INV-04, INV-05, INV-06.
@@ -20,8 +21,10 @@ import pytest
 
 from refresh_workflow import RunResult, load_workflow, simulate
 from slice041_scaffolding import (
+    FAILED_LINE,
     HOSTING_CONFIG,
     NOT_STORED_WARNING,
+    TOOL,
     VERCEL_JOB,
     VERCEL_KEY,
     VERCEL_PROJECT,
@@ -35,9 +38,7 @@ from slice041_scaffolding import (
 )
 
 MATRIX_FILE = Path(__file__).parent / "fixtures" / "slice041_matrix_cases.json"
-FAILED_LINE = "vercel-publish.sh: the Vercel publish failed; the last Vercel deployment stays in place"
 LIMIT_LINE = "Publishing to Vercel; it is stopped after 600 seconds."  # INV-05, FR-06: the bound is announced
-TOOL = "vercel@66.6.0"  # INV-04: one exact release
 
 
 @dataclass(frozen=True)

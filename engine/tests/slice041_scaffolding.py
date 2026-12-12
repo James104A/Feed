@@ -20,6 +20,8 @@ VERCEL_JOB = "vercel"
 VERCEL_STEP = "vercel-deploy"
 VERCEL_TEAM = "team_IiHPx8FWi4wy400UqhHiVJaI"
 VERCEL_PROJECT = "feed"
+TOOL = "vercel@66.6.0"  # INV-04: one exact release
+FAILED_LINE = "vercel-publish.sh: the Vercel publish failed; the last Vercel deployment stays in place"
 SCRIPT = REPO_ROOT / ".github" / "scripts" / "vercel-publish.sh"
 HOSTING_CONFIG = REPO_ROOT / ".github" / "vercel" / "config.json"
 
