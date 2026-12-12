@@ -12,6 +12,9 @@ from feed_engine.text import one_line
 # The reason given for YAML nested past Python's recursion limit (PyYAML raises a RecursionError for it).
 NESTED_TOO_DEEPLY = "it is nested too deeply to read"
 
+# The most Reddit items one published feed may hold, as a percent of max_items, when none is set (FR-03).
+DEFAULT_REDDIT_SHARE: int = 25
+
 
 class ConfigError(Exception):
     """The source list cannot be used; the message is a one-line reason."""
@@ -30,6 +33,8 @@ class Source(_Frozen):
     prior: float = 0.0
     kind: str = "feed"
     subreddit: str | None = None
+    # INV-02: a Reddit source's own limit; None means no limit of its own.
+    max_items: int | None = None
 
 
 class Topic(_Frozen):
@@ -52,6 +57,8 @@ class Config(_Frozen):
     topics: tuple[Topic, ...]
     sources: tuple[Source, ...]
     ai: AiSettings = AiSettings()
+    # FR-02, FR-03: the most Reddit items one feed may hold, as a whole-number percent of max_items.
+    reddit_share: int = DEFAULT_REDDIT_SHARE
 
 
 class _Settings(_Frozen):
@@ -89,11 +96,19 @@ def _written(value: object) -> str:
     return str(value)
 
 
-def _whole_number(name: str, value: object, highest: int) -> int | str:
+def _whole_number(name: str, value: object, highest: int, lowest: int = 1) -> int | str:
     """Return `value` when it is a whole number from 1 to `highest`, else the reason it is refused."""
     if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= highest:
         return value
     return f"{name} must be a whole number from 1 to {highest}, not {_written(value)}"
+
+
+def reddit_setting_problems(data: object) -> list[tuple[tuple[str | int, ...], str]]:
+    """FR-04, FR-05, FR-06, INV-03: each out-of-range Reddit setting in the parsed source list, in file
+    order, as (location, reason). Location is ("settings", "reddit_share") or
+    ("topics", t, "sources", s, "max_items"); reason is FR-05's or FR-06's wording. A missing reddit_share
+    is not a problem; an empty or null one is."""
+    return []
 
 
 def _read_yaml(path: Path) -> object:

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import statistics
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -112,3 +112,22 @@ def rank_items(
         )
     )
     return ranked[:max_items]
+
+
+def reddit_limit(reddit_share: int, max_items: int) -> int:
+    """FR-02: reddit_share percent of max_items, rounded down."""
+    raise NotImplementedError
+
+
+def keep_within_limits(
+    ranked: Sequence[Ranked],
+    *,
+    max_items: int,
+    reddit_sources: frozenset[str],
+    reddit_limit: int,
+    source_limits: Mapping[str, int],
+) -> list[Ranked]:
+    """FR-01, INV-01, INV-02: walk `ranked` best first, pass over each item whose source is in
+    `reddit_sources` when the Reddit count has reached `reddit_limit` or its source has reached
+    `source_limits[source]`, and stop at `max_items` kept items. Order is kept."""
+    raise NotImplementedError
