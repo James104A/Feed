@@ -1,0 +1,32 @@
+{
+ "answers": [
+  {
+   "question": "Should a card count as seen once it has been mostly on screen for about a second, or was opened?",
+   "answer": "Yes.",
+   "cites": [
+    "83"
+   ]
+  },
+  {
+   "question": "On the next visit, should unseen items come first, then a 'Seen \u00b7 N' divider, then the seen items dimmed?",
+   "answer": "Yes.",
+   "cites": [
+    "84"
+   ]
+  },
+  {
+   "question": "Should items that appeared since the last visit carry a 'New' marker?",
+   "answer": "Yes.",
+   "cites": [
+    "85"
+   ]
+  },
+  {
+   "question": "Should memory of seen items be forgotten after 72 hours?",
+   "answer": "Yes.",
+   "cites": [
+    "86"
+   ]
+  }
+ ]
+}

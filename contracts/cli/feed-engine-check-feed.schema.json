@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feed.local/contracts/cli/feed-engine-check-feed.schema.json",
+  "title": "feed-engine check-feed: command-line contract",
+  "description": "The check the refresh workflow runs on the feed file before publishing it, as ADR-0010 requires (SLICE-004: FR-03, FR-07, R4, R5). A feed file that does not match contracts/feed.schema.json fails the build, so the last published feed stays in place and the refresh is marked failed. This schema describes the summary object printed on stdout as one JSON line when the file is valid; 'x-arguments' and 'x-exit-codes' document the invocation. Change additively only.",
+  "x-command": "feed-engine check-feed --feed PATH --schema PATH",
+  "x-arguments": {
+    "--feed": {
+      "description": "The feed file to check (FR-03).",
+      "default": null
+    },
+    "--schema": {
+      "description": "The feed contract to check it against: contracts/feed.schema.json in the refresh workflow (ADR-0010).",
+      "default": null
+    }
+  },
+  "x-exit-codes": {
+    "0": "The feed file matches the contract and may be published (FR-03).",
+    "1": "The feed file does not match the contract: the build fails and nothing is published (FR-07). Nothing is printed on stdout; each problem is printed on stderr as one line, the field path and then the reason.",
+    "2": "Nothing was checked: bad arguments, or the feed file or the contract is missing or is not JSON. A one-line reason is printed on stderr."
+  },
+  "type": "object",
+  "required": ["path", "valid", "item_count"],
+  "additionalProperties": false,
+  "properties": {
+    "path": {
+      "description": "The feed file that was checked (FR-03).",
+      "type": "string"
+    },
+    "valid": {
+      "description": "Always true: an invalid file prints nothing on stdout and exits 1 (FR-07).",
+      "const": true
+    },
+    "item_count": {
+      "description": "Items in the checked feed file (FR-03).",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

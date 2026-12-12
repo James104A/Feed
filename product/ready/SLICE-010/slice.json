@@ -1,0 +1,16 @@
+{
+  "dependencies": [
+    "SLICE-002",
+    "SLICE-008"
+  ],
+  "epic": {
+    "epic_id": "EPIC-003",
+    "title": "It feels like an app, not a web page"
+  },
+  "revision": 2,
+  "schema_version": 1,
+  "slice_id": "SLICE-010",
+  "spec_sha256": "b40e4730fc56764493d9513b376d5301094eefb0c1b4f68d0215b7e49c27a52b",
+  "title": "Narrow the feed to one topic",
+  "why_sha256": "c28916cd1bb5ae52dca808c0b433f06e7e555890fa7aa73f9c0e5fbb018bd00b"
+}

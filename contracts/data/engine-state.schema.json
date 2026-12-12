@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feed.local/contracts/data/engine-state.schema.json",
+  "title": "Engine state file (state/items.json)",
+  "description": "What the engine remembers between refreshes (ADR-0003): every item it has sent for judging, with its score and reason, and how much judging was used. Read at the start of each refresh and written at the end, beside the source list (<folder of --config>/state/items.json); the refresh workflow keeps it on the 'data' branch. Introduced by SLICE-006 (INV-01, INV-02, FR-02, FR-04). Change additively only.",
+  "type": "object",
+  "required": ["version", "items", "budget", "last_refresh"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "items": {
+      "description": "Every item sent for judging, keyed by the feed item id. An item listed here is never sent again (INV-01). Entries older than 72 hours are pruned (ADR-0003).",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-f0-9]{16}$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["judged_at", "score", "why", "scored_by"],
+        "additionalProperties": false,
+        "properties": {
+          "judged_at": {
+            "description": "When the judging service answered for this item.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "score": {
+            "description": "Quality score from 0 to 100 (FR-02), or null when the service answered without a usable result for this item (FR-05).",
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "why": {
+            "description": "The one-line reason to read it, plain text, at most 140 characters (FR-02, INV-03); null when there was no usable result (FR-05).",
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 140
+          },
+          "scored_by": {
+            "description": "The model that judged it (ADR-0007: ai.model in feeds.yaml).",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "budget": {
+      "description": "Judging used on one day (UTC), summed over that day's refreshes. 'items_scored' is held under ai.max_items_per_day (INV-02). Resets when the date changes.",
+      "type": "object",
+      "required": ["date", "items_scored", "input_tokens", "output_tokens", "est_usd"],
+      "additionalProperties": false,
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "items_scored": { "type": "integer", "minimum": 0 },
+        "input_tokens": { "type": "integer", "minimum": 0 },
+        "output_tokens": { "type": "integer", "minimum": 0 },
+        "est_usd": { "type": "number", "minimum": 0 }
+      }
+    },
+    "last_refresh": {
+      "description": "What the most recent refresh used, recorded on every refresh even when nothing was judged (FR-04). 'items_judged' is at most ai.max_items_per_run (INV-02).",
+      "type": "object",
+      "required": ["at", "model", "items_judged", "input_tokens", "output_tokens", "est_usd", "ai"],
+      "additionalProperties": false,
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "model": { "type": "string" },
+        "items_judged": { "type": "integer", "minimum": 0 },
+        "input_tokens": { "type": "integer", "minimum": 0 },
+        "output_tokens": { "type": "integer", "minimum": 0 },
+        "est_usd": { "type": "number", "minimum": 0 },
+        "ai": {
+          "description": "The AI status published in feed.json for this refresh: 'off' when an item was left unjudged because the key was missing, the service failed or declined, or a limit was reached (FR-03).",
+          "enum": ["on", "off"]
+        }
+      }
+    },
+    "previews": {
+      "description": "Optional; added by SLICE-015 (FR-02, INV-02). The article preview picture (og:image) looked up for each feed item that had no picture of its own, keyed by the feed item id. An item listed here is never looked up again (INV-02), whatever the lookup found. Absent, or an empty object, when nothing has been looked up. A malformed 'previews' value is read as empty without discarding the rest of the state. An entry is pruned once it is more than 72 hours old and its item has left the feed's window (ADR-0003). At most 60 entries are added per refresh (INV-01).",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-f0-9]{16}$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["looked_up_at", "image"],
+        "additionalProperties": false,
+        "properties": {
+          "looked_up_at": {
+            "description": "When the article page was asked for its preview picture (FR-02).",
+            "type": "string",
+            "format": "date-time"
+          },
+          "image": {
+            "description": "The preview picture found: an absolute http(s) link of at most 2048 characters (R2). null when the page had none, had an unusable one, or could not be read (R3); the item then shows its topic placeholder (FR-03).",
+            "type": ["string", "null"],
+            "pattern": "^https?://",
+            "maxLength": 2048
+          }
+        }
+      }
+    },
+    "last_good_config": {
+      "description": "Optional; added by SLICE-014 (FR-02, FR-03, INV-01). The last good settings: the source list (feeds.yaml) and the interests file (interests.md) of the most recent refresh that ran with both valid, kept word for word as one pair (FR-03). A refresh that finds either file broken (the source list refused by the loader; the interests file missing, blank, unreadable, not UTF-8 or over the size bound) uses this pair, both files together, and marks the feed (FR-02, INV-01). Absent until a refresh has run with valid settings, and never written by a refresh that did not (R4). A file larger than 100000 bytes is never kept, and the earlier pair stays. A malformed, oversized or no longer loadable 'last_good_config' is read as absent without discarding the rest of the state.",
+      "type": "object",
+      "required": ["saved_at", "feeds", "interests"],
+      "additionalProperties": false,
+      "properties": {
+        "saved_at": {
+          "description": "When the refresh that kept this pair ran (its --now time) (FR-03).",
+          "type": "string",
+          "format": "date-time"
+        },
+        "feeds": {
+          "description": "The full text of feeds.yaml as that refresh read it (FR-03). Its UTF-8 encoding is at most 100000 bytes; this bound is checked before the text is kept and again when it is read back (CLAUDE.md, 'Bound what comes from outside').",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000
+        },
+        "interests": {
+          "description": "The full text of interests.md as that refresh read it, never blank (FR-02, FR-03). Its UTF-8 encoding is at most 100000 bytes.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000,
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}

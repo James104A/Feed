@@ -1,0 +1,25 @@
+{
+ "answers": [
+  {
+   "question": "Should a Reddit link post open the linked article, not Reddit?",
+   "answer": "Yes.",
+   "cites": [
+    "113"
+   ]
+  },
+  {
+   "question": "Should a Reddit text post expand in the page, with a secondary 'View thread' link on the old Reddit website?",
+   "answer": "Yes.",
+   "cites": [
+    "114"
+   ]
+  },
+  {
+   "question": "Should anything that isn't a normal web link never be shown as a link?",
+   "answer": "Yes.",
+   "cites": [
+    "115"
+   ]
+  }
+ ]
+}

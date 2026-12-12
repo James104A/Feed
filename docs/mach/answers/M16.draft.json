@@ -1,0 +1,18 @@
+{
+ "answers": [
+  {
+   "question": "When the phone is in dark mode, should Feed use a dark theme with good contrast?",
+   "answer": "Yes.",
+   "cites": [
+    "132"
+   ]
+  },
+  {
+   "question": "Should the footer quietly show visits today, this week and average visit length, kept only on the device?",
+   "answer": "Yes.",
+   "cites": [
+    "133"
+   ]
+  }
+ ]
+}

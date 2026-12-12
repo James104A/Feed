@@ -1,0 +1,135 @@
+"""One refresh: read every source, keep the eligible items, judge new ones and build the feed dictionary."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from feed_engine.build import build_feed
+from feed_engine.clean import clean_items
+from feed_engine.config import Config, Source
+from feed_engine.fetch import Fetcher, FetchError, PageFetcher
+from feed_engine.normalize import Item, SourceUnreadable, normalize_source
+from feed_engine.previews import look_up_previews, prune_previews
+from feed_engine.rank import rank_items
+from feed_engine.score import Judge, judge_items
+from feed_engine.selection import select_items
+from feed_engine.sources.reddit import RedditReader, parse_feed
+from feed_engine.state import State
+
+
+@dataclass(frozen=True)
+class Judging:
+    """What a refresh needs to judge new items.
+
+    `judge` is None without one, `interests` is the reader's interests text, and `state` is what the
+    engine remembers between refreshes, which the refresh updates.
+    """
+
+    judge: Judge | None
+    interests: str
+    state: State
+
+
+@dataclass(frozen=True)
+class Pictures:
+    """What a refresh needs to look up preview pictures.
+
+    `pages` fetches an article page, `state` is what the engine remembers between refreshes (its
+    `previews` the refresh updates) and `clock` returns seconds, to hold the time spent on lookups.
+    """
+
+    pages: PageFetcher
+    state: State
+    clock: Callable[[], float]
+
+
+def _read_source(source: Source, fetcher: Fetcher, reddit: RedditReader | None) -> list[Item]:
+    """Read one source: a Reddit source through `reddit` when there is one, else from its fetched feed."""
+    if source.kind != "reddit":
+        return normalize_source(source, fetcher.fetch(source))
+    if reddit is not None:
+        return reddit.posts(source)
+    return parse_feed(source, fetcher.fetch(source))
+
+
+def run_refresh(
+    config: Config,
+    fetcher: Fetcher,
+    now: datetime,
+    judging: Judging | None = None,
+    reddit: RedditReader | None = None,
+    pictures: Pictures | None = None,
+) -> dict[str, Any]:
+    """Read each source once and return the feed dictionary.
+
+    A source that cannot be fetched or read is listed as failing and never stops the run. With no
+    `judging`, every new item is left unjudged and the feed reports AI off. Reddit sources are read
+    through `reddit`; without one they are read from the `fetcher`'s feed bytes. With `pictures`, each
+    published item that has no picture and was not looked up before gets its article's preview picture;
+    without it nothing is looked up.
+    """
+    items: list[Item] = []
+    failing: list[tuple[str, str]] = []
+    for source in config.sources:
+        try:
+            items.extend(_read_source(source, fetcher, reddit))
+        except (FetchError, SourceUnreadable) as error:
+            failing.append((source.id, str(error)))
+    cleaned = clean_items(
+        items,
+        min_scores={source.id: source.min_score for source in config.sources},
+        now=now,
+        window_hours=config.window_hours,
+    )
+    # Every eligible item is judged and ranked before the cut. They come newest first, so the judging
+    # limits favour new items.
+    eligible = select_items(cleaned, now=now, window_hours=config.window_hours, max_items=None)
+    reasons: dict[str, str] | None = None
+    ai_on = False
+    scores: dict[str, int] | None = None
+    if judging is not None:
+        outcome = judge_items(
+            eligible,
+            paywalled={source.id: source.paywalled for source in config.sources},
+            state=judging.state,
+            judge=judging.judge,
+            interests=judging.interests,
+            ai=config.ai,
+            now=now,
+        )
+        reasons, ai_on = outcome.reasons, outcome.ai_on
+        if judging.judge is not None:
+            scores = _usable_scores(eligible, judging.state)
+    ranked = rank_items(
+        eligible,
+        now=now,
+        scores=scores,
+        priors={source.id: source.prior for source in config.sources},
+        kinds={source.id: source.kind for source in config.sources},
+        quality_floor=config.quality_floor,
+        max_items=config.max_items,
+    )
+    published = [entry.item for entry in ranked]
+    if pictures is not None:
+        published = look_up_previews(published, pictures.state, pictures.pages, now, pictures.clock)
+        pictures.state.previews = prune_previews(pictures.state.previews, eligible, now, config.window_hours)
+    return build_feed(
+        config,
+        now,
+        published,
+        failing,
+        reasons=reasons,
+        ai_on=ai_on,
+        rank_scores={entry.item.id: entry.hot for entry in ranked},
+    )
+
+
+def _usable_scores(items: list[Item], state: State) -> dict[str, int]:
+    """Return the quality score kept in `state` for each item that has one."""
+    stored = ((item.id, state.items.get(item.id)) for item in items)
+    return {
+        item_id: found.score for item_id, found in stored if found is not None and found.score is not None
+    }

@@ -1,0 +1,50 @@
+[project]
+name = "feed-engine"
+version = "0.1.0"
+description = "Feed's content engine: pulls sources, cleans, scores and ranks them into feed.json"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "anthropic>=1.0",
+  "feedparser>=6.0.11",
+  "httpx>=0.27",
+  "jsonschema>=4.23",
+  "pydantic>=2.9",
+  "pyyaml>=6.0.2",
+]
+
+[project.scripts]
+feed-engine = "feed_engine.cli:main"
+
+[dependency-groups]
+dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.8", "types-pyyaml>=6.0"]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/feed_engine"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["feed_engine"]
+
+[[tool.mypy.overrides]]
+module = ["feedparser", "jsonschema", "jsonschema.*"]
+ignore_missing_imports = true

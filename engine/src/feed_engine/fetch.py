@@ -1,0 +1,244 @@
+"""Fetching one source's bytes: over HTTP, or from saved sample feeds (sample-feeds mode)."""
+
+from __future__ import annotations
+
+import threading
+import time
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Protocol, runtime_checkable
+
+import httpx
+
+from feed_engine import __version__
+from feed_engine.config import Source
+
+TIMEOUT_SECONDS = 15.0
+USER_AGENT = f"feed-engine/{__version__} (personal feed reader)"
+MAX_SOURCE_BYTES = 5_000_000
+PAGE_TIMEOUT_SECONDS = 5.0
+MAX_PAGE_BYTES = 512 * 1024
+TOO_LARGE = "The source sent more than 5 MB"
+_POLL_SECONDS = 0.05
+
+
+class FetchError(Exception):
+    """A source could not be fetched; the message is a one-line reason of at most 300 characters."""
+
+
+class Fetcher(Protocol):
+    def fetch(self, source: Source) -> bytes:
+        """Return the source's feed bytes, or raise `FetchError`."""
+        ...
+
+
+@runtime_checkable
+class PageFetcher(Protocol):
+    """A fetcher that can also read an article page, for its preview picture."""
+
+    def fetch_page(self, url: str) -> bytes:
+        """Return the start of the page at `url`, or raise `FetchError`."""
+        ...
+
+
+class SampleFeedFetcher:
+    """Reads `<directory>/<source-id>.xml` instead of the internet."""
+
+    def __init__(self, directory: Path) -> None:
+        self._directory = directory
+
+    def fetch(self, source: Source) -> bytes:
+        try:
+            with (self._directory / f"{source.id}.xml").open("rb") as sample:
+                data = sample.read(MAX_SOURCE_BYTES + 1)
+        except OSError as error:
+            raise FetchError("No sample feed saved for this source") from error
+        if len(data) > MAX_SOURCE_BYTES:
+            raise FetchError(TOO_LARGE)
+        return data
+
+
+class _Reading:
+    """One read of a URL, shared by the caller and the worker thread that does it."""
+
+    def __init__(self) -> None:
+        self.done = threading.Event()
+        self.abandoned = threading.Event()
+        self.result = b""
+        self.error: BaseException | None = None
+        self._lock = threading.Lock()
+        self._response: httpx.Response | None = None
+
+    def attach(self, response: httpx.Response) -> None:
+        """Remember the answer so that `abandon` can close it; close it at once if it is already too late."""
+        with self._lock:
+            self._response = response
+            late = self.abandoned.is_set()
+        if late:
+            response.close()
+
+    def abandon(self) -> None:
+        """Tell the worker to stop and close the answer, so its connection is released."""
+        with self._lock:
+            self.abandoned.set()
+            response = self._response
+        if response is not None:
+            response.close()
+
+
+def _read(
+    client: httpx.Client,
+    method: str,
+    url: str,
+    *,
+    headers: Mapping[str, str] | None,
+    data: Mapping[str, str] | None,
+    max_bytes: int,
+    timeout: float,
+    cut_at_cap: bool,
+    total_seconds: float | None,
+    clock: Callable[[], float],
+    reading: _Reading,
+) -> bytes:
+    started = clock()
+    try:
+        with client.stream(
+            method,
+            url,
+            headers={"User-Agent": USER_AGENT, **(headers or {})},
+            data=data,
+            timeout=timeout,
+            follow_redirects=True,
+        ) as response:
+            reading.attach(response)
+            if response.status_code != 200:
+                raise FetchError(f"The source answered with HTTP status {response.status_code}")
+            declared = response.headers.get("content-length", "")
+            if not cut_at_cap and declared.isdigit() and int(declared) > max_bytes:
+                raise FetchError(TOO_LARGE)
+            body = bytearray()
+            # No re-chunking: each piece is seen as it arrives, so a trickle stops at the deadline early.
+            for chunk in response.iter_bytes():
+                body.extend(chunk)
+                if len(body) > max_bytes:
+                    if not cut_at_cap:
+                        raise FetchError(TOO_LARGE)
+                    break
+                too_slow = total_seconds is not None and clock() - started >= total_seconds
+                if too_slow or reading.abandoned.is_set():
+                    raise FetchError(f"The source timed out after {total_seconds or timeout:.0f} seconds")
+            return bytes(body[:max_bytes])
+    except httpx.TimeoutException as error:
+        raise FetchError(f"The source timed out after {timeout:.0f} seconds") from error
+    except httpx.ConnectError as error:
+        raise FetchError("Could not connect to the source") from error
+    except httpx.HTTPError as error:
+        raise FetchError(f"The source could not be fetched ({type(error).__name__})") from error
+    except Exception as error:
+        if not _from_httpx(error):
+            raise
+        raise FetchError(f"The source could not be fetched ({type(error).__name__})") from error
+
+
+def _from_httpx(error: Exception) -> bool:
+    """True for an error of the web reader's own kinds: its class, or a class it derives from, comes from the
+    `httpx` package.
+
+    A kind a later `httpx` adds, or one defined elsewhere on top of an `httpx` kind, is covered without a
+    change here; an error from anywhere else is not.
+    """
+    return any(
+        kind.__module__ == "httpx" or kind.__module__.startswith("httpx.") for kind in type(error).__mro__
+    )
+
+
+def read_url(
+    client: httpx.Client,
+    method: str,
+    url: str,
+    *,
+    headers: Mapping[str, str] | None = None,
+    data: Mapping[str, str] | None = None,
+    max_bytes: int = MAX_SOURCE_BYTES,
+    timeout: float = TIMEOUT_SECONDS,
+    cut_at_cap: bool = False,
+    total_seconds: float | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> bytes:
+    """Return the body of `url`, following redirects; by default a 15-second timeout and a 5 MB cap.
+
+    An answer over `max_bytes` is refused, or with `cut_at_cap` cut to its first `max_bytes`. With
+    `total_seconds`, the whole answer, redirects and headers included, must arrive within that time on
+    `clock`, whatever the server sends: the read runs in a daemon worker thread and the caller gives up on
+    it at the deadline, closing the answer, so a server that sends nothing, nothing readable or a byte every
+    few seconds cannot hold the caller. Every failure is a `FetchError` with a one-line reason: a status
+    other than 200, a time-out, a failed connection, an answer over the cap, any other HTTP error, or an
+    `httpx` error outside `httpx.HTTPError` (a link httpx refuses to send, a body that cannot be read), which
+    names only the kind of error.
+    """
+    reading = _Reading()
+
+    def read() -> bytes:
+        return _read(
+            client,
+            method,
+            url,
+            headers=headers,
+            data=data,
+            max_bytes=max_bytes,
+            timeout=timeout,
+            cut_at_cap=cut_at_cap,
+            total_seconds=total_seconds,
+            clock=clock,
+            reading=reading,
+        )
+
+    if total_seconds is None:
+        return read()
+
+    def work() -> None:
+        try:
+            reading.result = read()
+        except BaseException as error:  # handed to the caller, which re-raises it
+            reading.error = error
+        finally:
+            reading.done.set()
+
+    started = clock()
+    threading.Thread(target=work, name="page-fetch", daemon=True).start()
+    while not reading.done.wait(_POLL_SECONDS):
+        if clock() - started >= total_seconds:
+            reading.abandon()
+            raise FetchError(f"The source timed out after {total_seconds:.0f} seconds")
+    if reading.error is not None:
+        raise reading.error
+    return reading.result
+
+
+class HttpFetcher:
+    """Fetches a source's url with a 15-second timeout, following redirects."""
+
+    def __init__(
+        self, client: httpx.Client | None = None, clock: Callable[[], float] = time.monotonic
+    ) -> None:
+        self._client = client if client is not None else httpx.Client()
+        self._clock = clock
+
+    def fetch(self, source: Source) -> bytes:
+        return read_url(self._client, "GET", source.url)
+
+    def fetch_page(self, url: str) -> bytes:
+        """Return the first 512 KB of the article at `url`, waiting at most 5 seconds in all.
+
+        Every failure is a `FetchError` (see `read_url`), so a picture lookup can never stop a refresh.
+        """
+        return read_url(
+            self._client,
+            "GET",
+            url,
+            max_bytes=MAX_PAGE_BYTES,
+            timeout=PAGE_TIMEOUT_SECONDS,
+            cut_at_cap=True,
+            total_seconds=PAGE_TIMEOUT_SECONDS,
+            clock=self._clock,
+        )

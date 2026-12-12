@@ -1,0 +1,25 @@
+{
+ "answers": [
+  {
+   "question": "Should Feed be installable on the home screen and open full screen with its own name, icon and colour?",
+   "answer": "Yes.",
+   "cites": [
+    "36"
+   ]
+  },
+  {
+   "question": "After one visit, should Feed still open offline and show the last feed with a 'Showing saved copy' note?",
+   "answer": "Yes.",
+   "cites": [
+    "37"
+   ]
+  },
+  {
+   "question": "When a newer feed is published, should the reader see it the next time they open Feed without reloading by hand?",
+   "answer": "Yes.",
+   "cites": [
+    "38"
+   ]
+  }
+ ]
+}

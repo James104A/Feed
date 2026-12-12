@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example Sports</title>
+  <id>urn:example:sports</id>
+  <updated>2026-11-24T10:00:00Z</updated>
+  <subtitle>Saved sample feed for tests; entries are dated against --now 2026-11-24T12:00:00+00:00.</subtitle>
+  <entry>
+    <id>urn:example:sports:1</id>
+    <title>Sports story one</title>
+    <link href="https://sports.example.com/story-one"/>
+    <published>2026-11-24T10:00:00Z</published>
+    <updated>2026-11-24T10:00:00Z</updated>
+    <summary>The first sports teaser.</summary>
+  </entry>
+  <entry>
+    <id>urn:example:sports:2</id>
+    <title>Sports story two</title>
+    <link href="https://sports.example.com/story-two"/>
+    <published>2026-11-24T06:00:00Z</published>
+    <updated>2026-11-24T06:00:00Z</updated>
+    <summary>The second sports teaser.</summary>
+  </entry>
+  <entry>
+    <id>urn:example:sports:3</id>
+    <title>Sports story three</title>
+    <link href="https://sports.example.com/story-three"/>
+    <published>2026-11-24T04:00:00Z</published>
+    <updated>2026-11-24T04:00:00Z</updated>
+    <summary>The third sports teaser.</summary>
+  </entry>
+</feed>

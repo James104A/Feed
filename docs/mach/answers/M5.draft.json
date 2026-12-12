@@ -1,0 +1,39 @@
+{
+ "answers": [
+  {
+   "question": "When two sources link the same story (ignoring tracking bits and small address differences), should only one item remain, noting the other source?",
+   "answer": "Yes.",
+   "cites": [
+    "56"
+   ]
+  },
+  {
+   "question": "When two items have very similar headlines within a day, should they merge into one, keeping the more popular or earlier one?",
+   "answer": "Yes.",
+   "cites": [
+    "57"
+   ]
+  },
+  {
+   "question": "Should posts below a source's minimum score be dropped?",
+   "answer": "Yes.",
+   "cites": [
+    "58"
+   ]
+  },
+  {
+   "question": "Should picture-only and removed posts be dropped?",
+   "answer": "Yes.",
+   "cites": [
+    "59"
+   ]
+  },
+  {
+   "question": "Should a card show '+N sources' when other sources covered the same story?",
+   "answer": "Yes.",
+   "cites": [
+    "60"
+   ]
+  }
+ ]
+}

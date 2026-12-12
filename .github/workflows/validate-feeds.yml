@@ -1,0 +1,31 @@
+name: validate-feeds
+
+# Tries every feed link in the source list once a week (Mondays, morning in Eastern time) and whenever it
+# is started by hand, and writes the working and failing links to the job summary. The run is marked failed
+# when any link fails, so the owner is told. It only reads the repository.
+on:
+  schedule:
+    - cron: "17 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Check the links
+        id: check-links
+        run: uv run --frozen --project engine feed-engine check-links --config feeds.yaml --summary "$GITHUB_STEP_SUMMARY"

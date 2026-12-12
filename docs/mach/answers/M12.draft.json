@@ -1,0 +1,25 @@
+{
+ "answers": [
+  {
+   "question": "With Reddit access set up, should the best posts of the day from each listed subreddit be fetched with their score, comments, kind, link, text and preview picture?",
+   "answer": "Yes.",
+   "cites": [
+    "108"
+   ]
+  },
+  {
+   "question": "Without Reddit access, should Feed try the subreddit's public feed, and if refused mark the source failing and carry on?",
+   "answer": "Yes.",
+   "cites": [
+    "109"
+   ]
+  },
+  {
+   "question": "Should automated checks use saved examples and never call Reddit?",
+   "answer": "Yes.",
+   "cites": [
+    "110"
+   ]
+  }
+ ]
+}

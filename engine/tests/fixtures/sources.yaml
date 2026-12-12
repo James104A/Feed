@@ -1,0 +1,18 @@
+# Saved source list for the sample-feeds scenarios (SLICE-001 AC-01).
+# Run it with the saved samples in feeds/ and a fixed refresh time, for example:
+#   feed-engine refresh --config tests/fixtures/sources.yaml --sample-feeds tests/fixtures/feeds \
+#     --out /tmp/feed.json --now 2026-11-24T12:00:00+00:00
+settings:
+  window_hours: 36
+  max_items: 60
+
+topics:
+  - id: ai
+    label: AI
+    sources:
+      - { id: example-blog, url: "https://example.com/blog/feed.xml" }
+
+  - id: nfl
+    label: NFL
+    sources:
+      - { id: example-sports, url: "https://sports.example.com/atom.xml" }

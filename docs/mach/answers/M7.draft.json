@@ -1,0 +1,32 @@
+{
+ "answers": [
+  {
+   "question": "Should the order combine quality and freshness, with small boosts for popularity and wide coverage?",
+   "answer": "Yes.",
+   "cites": [
+    "71"
+   ]
+  },
+  {
+   "question": "Should items below the quality floor be left out, except when judging is off?",
+   "answer": "Yes.",
+   "cites": [
+    "72"
+   ]
+  },
+  {
+   "question": "Given the same items at the same moment, should the order always come out the same?",
+   "answer": "Yes.",
+   "cites": [
+    "73"
+   ]
+  },
+  {
+   "question": "Should an 8-hour-old item drop below an equally good brand-new one?",
+   "answer": "Yes.",
+   "cites": [
+    "74"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "answers": [
+  {
+   "question": "Should each new item be judged against the reader's interests, getting a 0-100 quality score and a one-line reason to read it?",
+   "answer": "Yes.",
+   "cites": [
+    "63"
+   ]
+  },
+  {
+   "question": "Should an item that was already judged never be judged again?",
+   "answer": "Yes.",
+   "cites": [
+    "64"
+   ]
+  },
+  {
+   "question": "If judging is unavailable (no key, an error, a refusal or the daily limit), should the feed still publish with a plain summary and an 'AI off' note?",
+   "answer": "Yes.",
+   "cites": [
+    "65"
+   ]
+  },
+  {
+   "question": "For paywalled items, should only the publisher's teaser be used for judging?",
+   "answer": "Yes.",
+   "cites": [
+    "66"
+   ]
+  },
+  {
+   "question": "Should each rebuild record what judging cost and enforce per-run and per-day limits?",
+   "answer": "Yes.",
+   "cites": [
+    "67"
+   ]
+  },
+  {
+   "question": "Should automated checks never spend money on real judging calls?",
+   "answer": "Yes.",
+   "cites": [
+    "68"
+   ]
+  }
+ ]
+}

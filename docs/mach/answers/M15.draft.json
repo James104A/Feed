@@ -1,0 +1,25 @@
+{
+ "answers": [
+  {
+   "question": "Should cards show a picture from the feed or Reddit as a lazy-loaded thumbnail in a fixed-shape box?",
+   "answer": "Yes.",
+   "cites": [
+    "127"
+   ]
+  },
+  {
+   "question": "Without a picture, should Feed look up the article's preview picture once (only for items shown, with a limit) and otherwise show a topic placeholder?",
+   "answer": "Yes.",
+   "cites": [
+    "128"
+   ]
+  },
+  {
+   "question": "Should pictures never make the page jump while loading?",
+   "answer": "Yes.",
+   "cites": [
+    "129"
+   ]
+  }
+ ]
+}

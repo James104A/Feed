@@ -1,0 +1,46 @@
+{
+ "answers": [
+  {
+   "question": "Should the feed rebuild itself about every 30 minutes, only between 6am and midnight Eastern time, and also on demand?",
+   "answer": "Yes, with daylight saving handled.",
+   "cites": [
+    "42"
+   ]
+  },
+  {
+   "question": "Should each rebuild publish the feed and the page to the free public website?",
+   "answer": "Yes.",
+   "cites": [
+    "43"
+   ]
+  },
+  {
+   "question": "Should the rebuild's working memory be kept apart from the project's main history?",
+   "answer": "Yes: kept separately; the main history only gets the occasional keepalive.",
+   "cites": [
+    "44"
+   ]
+  },
+  {
+   "question": "If nothing has changed in the project for 45 days, should the rebuild leave a small keepalive so the schedule isn't switched off?",
+   "answer": "Yes.",
+   "cites": [
+    "45"
+   ]
+  },
+  {
+   "question": "Should every change to the project be checked automatically without using any secret keys?",
+   "answer": "Yes.",
+   "cites": [
+    "46"
+   ]
+  },
+  {
+   "question": "Should two rebuilds never run at the same time?",
+   "answer": "Yes.",
+   "cites": [
+    "47"
+   ]
+  }
+ ]
+}

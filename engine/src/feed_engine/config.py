@@ -1,0 +1,159 @@
+"""The reader's source list (`feeds.yaml`), loaded and validated into a frozen `Config`."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from feed_engine.text import one_line
+
+# The reason given for YAML nested past Python's recursion limit (PyYAML raises a RecursionError for it).
+NESTED_TOO_DEEPLY = "it is nested too deeply to read"
+
+
+class ConfigError(Exception):
+    """The source list cannot be used; the message is a one-line reason."""
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+
+class Source(_Frozen):
+    id: str
+    url: str
+    topic: str
+    paywalled: bool = False
+    min_score: int | None = None
+    prior: float = 0.0
+    kind: str = "feed"
+    subreddit: str | None = None
+
+
+class Topic(_Frozen):
+    id: str
+    label: str
+
+
+class AiSettings(_Frozen):
+    """How items are judged: the model and the most items judged per refresh and per day (ADR-0007)."""
+
+    model: str = "claude-haiku-5-5"
+    max_items_per_run: int = 150
+    max_items_per_day: int = 600
+
+
+class Config(_Frozen):
+    window_hours: int
+    max_items: int
+    quality_floor: int = 35
+    topics: tuple[Topic, ...]
+    sources: tuple[Source, ...]
+    ai: AiSettings = AiSettings()
+
+
+class _Settings(_Frozen):
+    window_hours: object
+    max_items: object
+    quality_floor: int = 35
+
+
+class _RawSource(_Frozen):
+    id: str
+    url: str | None = None
+    kind: str | None = None
+    paywalled: bool = False
+    min_score: int | None = None
+    prior: float = 0.0
+    subreddit: str | None = None
+
+
+class _RawTopic(_Frozen):
+    id: str
+    label: str
+    sources: tuple[_RawSource, ...] = ()
+
+
+class _RawConfig(_Frozen):
+    settings: _Settings
+    topics: tuple[_RawTopic, ...]
+    ai: AiSettings = AiSettings()
+
+
+def _written(value: object) -> str:
+    """Show a setting as YAML wrote it: `true` and `false` for booleans, the text itself for text."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def _whole_number(name: str, value: object, highest: int) -> int | str:
+    """Return `value` when it is a whole number from 1 to `highest`, else the reason it is refused."""
+    if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= highest:
+        return value
+    return f"{name} must be a whole number from 1 to {highest}, not {_written(value)}"
+
+
+def _read_yaml(path: Path) -> object:
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        reason = f"Cannot read the source list {path}: {error.strerror or error}"
+        raise ConfigError(one_line(reason)) from error
+    except (yaml.YAMLError, ValueError) as error:
+        raise ConfigError(one_line(f"The source list {path} is not valid YAML: {error}")) from error
+    except RecursionError as error:
+        reason = f"The source list {path} is not valid YAML: {NESTED_TOO_DEEPLY}"
+        raise ConfigError(one_line(reason)) from error
+
+
+def load_config(path: Path) -> Config:
+    """Load the source list at `path`, or raise `ConfigError` with a one-line reason."""
+    try:
+        raw = _RawConfig.model_validate(_read_yaml(path))
+    except ValidationError as error:
+        details = "; ".join(
+            f"{'.'.join(str(part) for part in item['loc'])}: {item['msg']}" for item in error.errors()
+        )
+        raise ConfigError(one_line(f"The source list {path} is not usable: {details}")) from error
+
+    window_hours = _whole_number("window_hours", raw.settings.window_hours, 168)
+    max_items = _whole_number("max_items", raw.settings.max_items, 60)
+    if isinstance(window_hours, str) or isinstance(max_items, str):
+        problems = [found for found in (window_hours, max_items) if isinstance(found, str)]
+        raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(problems)}"))
+
+    sources: list[Source] = []
+    for topic in raw.topics:
+        for source in topic.sources:
+            if source.kind == "reddit" and not source.subreddit:
+                continue
+            url = source.url
+            if source.kind == "reddit":
+                url = f"https://old.reddit.com/r/{source.subreddit}/"
+            if url is None:
+                raise ConfigError(f"Source {source.id} in the source list {path} has no url")
+            sources.append(
+                Source(
+                    id=source.id,
+                    url=url,
+                    topic=topic.id,
+                    paywalled=source.paywalled,
+                    min_score=source.min_score,
+                    prior=source.prior,
+                    kind=source.kind or "feed",
+                    subreddit=source.subreddit,
+                )
+            )
+    if not sources:
+        raise ConfigError(f"The source list {path} names no sources to read")
+    return Config(
+        window_hours=window_hours,
+        max_items=max_items,
+        quality_floor=raw.settings.quality_floor,
+        topics=tuple(Topic(id=topic.id, label=topic.label) for topic in raw.topics),
+        sources=tuple(sources),
+        ai=raw.ai,
+    )
