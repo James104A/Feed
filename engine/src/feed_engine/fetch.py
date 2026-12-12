@@ -6,7 +6,8 @@ import threading
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Protocol, runtime_checkable
+from types import MappingProxyType
+from typing import Final, Protocol, runtime_checkable
 
 import httpx
 
@@ -15,6 +16,10 @@ from feed_engine.config import Source
 
 TIMEOUT_SECONDS = 15.0
 USER_AGENT = f"feed-engine/{__version__} (personal feed reader)"
+FEED_ACCEPT: Final[str] = (
+    "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.8"
+)
+FEED_HEADERS: Final[Mapping[str, str]] = MappingProxyType({"Accept": FEED_ACCEPT})
 MAX_SOURCE_BYTES = 5_000_000
 PAGE_TIMEOUT_SECONDS = 5.0
 MAX_PAGE_BYTES = 512 * 1024
@@ -213,6 +218,17 @@ def read_url(
     if reading.error is not None:
         raise reading.error
     return reading.result
+
+
+def read_feed(
+    client: httpx.Client,
+    url: str,
+    *,
+    total_seconds: float | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> bytes:
+    """GET `url` as a feed reader: `read_url` with `FEED_HEADERS`, the 5 MB cap and the 15-second timeout."""
+    raise NotImplementedError
 
 
 class HttpFetcher:
