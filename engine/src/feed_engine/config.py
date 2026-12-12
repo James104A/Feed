@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -11,6 +12,9 @@ from feed_engine.text import one_line
 
 # The reason given for YAML nested past Python's recursion limit (PyYAML raises a RecursionError for it).
 NESTED_TOO_DEEPLY = "it is nested too deeply to read"
+
+# The most Reddit items one published feed may hold, as a percent of max_items, when none is set (FR-03).
+DEFAULT_REDDIT_SHARE: int = 25
 
 
 class ConfigError(Exception):
@@ -30,6 +34,8 @@ class Source(_Frozen):
     prior: float = 0.0
     kind: str = "feed"
     subreddit: str | None = None
+    # INV-02: a Reddit source's own limit; None means no limit of its own.
+    max_items: int | None = None
 
 
 class Topic(_Frozen):
@@ -52,12 +58,16 @@ class Config(_Frozen):
     topics: tuple[Topic, ...]
     sources: tuple[Source, ...]
     ai: AiSettings = AiSettings()
+    # FR-02, FR-03: the most Reddit items one feed may hold, as a whole-number percent of max_items.
+    reddit_share: int = DEFAULT_REDDIT_SHARE
 
 
 class _Settings(_Frozen):
     window_hours: object
     max_items: object
     quality_floor: int = 35
+    # Read as written and bounded by `reddit_setting_problems` (FR-04, FR-05).
+    reddit_share: object = DEFAULT_REDDIT_SHARE
 
 
 class _RawSource(_Frozen):
@@ -68,6 +78,8 @@ class _RawSource(_Frozen):
     min_score: int | None = None
     prior: float = 0.0
     subreddit: str | None = None
+    # Read as written and bounded by `reddit_setting_problems` for Reddit sources (FR-06).
+    max_items: object = None
 
 
 class _RawTopic(_Frozen):
@@ -89,11 +101,47 @@ def _written(value: object) -> str:
     return str(value)
 
 
-def _whole_number(name: str, value: object, highest: int) -> int | str:
-    """Return `value` when it is a whole number from 1 to `highest`, else the reason it is refused."""
-    if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= highest:
+def _whole_number(name: str, value: object, highest: int, lowest: int = 1) -> int | str:
+    """Return `value` when it is a whole number from `lowest` to `highest`, else the reason it is refused."""
+    if isinstance(value, int) and not isinstance(value, bool) and lowest <= value <= highest:
         return value
-    return f"{name} must be a whole number from 1 to {highest}, not {_written(value)}"
+    return f"{name} must be a whole number from {lowest} to {highest}, not {_written(value)}"
+
+
+Problem = tuple[tuple[str | int, ...], str]
+
+
+def _reddit_source_problems(topics: object) -> list[Problem]:
+    """FR-06: each Reddit source whose own max_items is set and is not a whole number from 1 to 60."""
+    found: list[Problem] = []
+    for topic_index, topic in enumerate(topics if isinstance(topics, list) else []):
+        sources = topic.get("sources") if isinstance(topic, dict) else None
+        for source_index, source in enumerate(sources if isinstance(sources, list) else []):
+            if not isinstance(source, dict) or source.get("kind") != "reddit" or "max_items" not in source:
+                continue
+            name = f"source {_written(source.get('id'))} max_items"
+            checked = _whole_number(name, source["max_items"], 60)
+            if isinstance(checked, str):
+                found.append((("topics", topic_index, "sources", source_index, "max_items"), checked))
+    return found
+
+
+def reddit_setting_problems(data: object) -> list[Problem]:
+    """FR-04, FR-05, FR-06, INV-03: each out-of-range Reddit setting in the parsed source list, in file
+    order, as (location, reason). Location is ("settings", "reddit_share") or
+    ("topics", t, "sources", s, "max_items"); reason is FR-05's or FR-06's wording. A missing reddit_share
+    is not a problem; an empty or null one is."""
+    found: list[Problem] = []
+    if not isinstance(data, dict):
+        return found
+    for key, value in data.items():  # A parsed mapping keeps the file's key order.
+        if key == "settings" and isinstance(value, dict) and "reddit_share" in value:
+            checked = _whole_number("reddit_share", value["reddit_share"], 100, lowest=0)
+            if isinstance(checked, str):
+                found.append((("settings", "reddit_share"), checked))
+        elif key == "topics":
+            found.extend(_reddit_source_problems(value))
+    return found
 
 
 def _read_yaml(path: Path) -> object:
@@ -111,8 +159,9 @@ def _read_yaml(path: Path) -> object:
 
 def load_config(path: Path) -> Config:
     """Load the source list at `path`, or raise `ConfigError` with a one-line reason."""
+    data = _read_yaml(path)
     try:
-        raw = _RawConfig.model_validate(_read_yaml(path))
+        raw = _RawConfig.model_validate(data)
     except ValidationError as error:
         details = "; ".join(
             f"{'.'.join(str(part) for part in item['loc'])}: {item['msg']}" for item in error.errors()
@@ -124,6 +173,10 @@ def load_config(path: Path) -> Config:
     if isinstance(window_hours, str) or isinstance(max_items, str):
         problems = [found for found in (window_hours, max_items) if isinstance(found, str)]
         raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(problems)}"))
+    # INV-05: the Reddit settings are judged only once window_hours and max_items are in range.
+    reddit_problems = [reason for _, reason in reddit_setting_problems(data)]
+    if reddit_problems:
+        raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(reddit_problems)}"))
 
     sources: list[Source] = []
     for topic in raw.topics:
@@ -145,6 +198,8 @@ def load_config(path: Path) -> Config:
                     prior=source.prior,
                     kind=source.kind or "feed",
                     subreddit=source.subreddit,
+                    # INV-02: bounded above; only a Reddit source has a limit of its own.
+                    max_items=cast("int | None", source.max_items) if source.kind == "reddit" else None,
                 )
             )
     if not sources:
@@ -156,4 +211,6 @@ def load_config(path: Path) -> Config:
         topics=tuple(Topic(id=topic.id, label=topic.label) for topic in raw.topics),
         sources=tuple(sources),
         ai=raw.ai,
+        # FR-02, FR-03: bounded above; a missing reddit_share keeps DEFAULT_REDDIT_SHARE.
+        reddit_share=cast(int, raw.settings.reddit_share),
     )

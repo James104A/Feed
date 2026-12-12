@@ -8,6 +8,7 @@ Routes it serves, each from `fixtures/reddit/`:
 - `token`: `POST https://www.reddit.com/api/v1/access_token` answers `token.json`
 - `listing`: `GET https://oauth.reddit.com/r/<sub>/top?t=day` answers `<sub>-top-day.json` when saved
 - `feed`: `GET https://www.reddit.com/r/<sub>/top/.rss?t=day` answers `<sub>-top-day.rss` when saved
+- `old-feed`: `GET https://old.reddit.com/r/<sub>/top/.rss?t=day` answers `<sub>-top-day.rss` when saved
 
 Anything else, and a route with no saved example, answers 404.
 """
@@ -93,6 +94,8 @@ class RedditStandIn:
             return "listing", parts[1]
         if url.host == "www.reddit.com" and parts[2:] == ["top", ".rss"]:
             return "feed", parts[1]
+        if url.host == "old.reddit.com" and parts[2:] == ["top", ".rss"]:
+            return "old-feed", parts[1]
         return None
 
     def _handle(self, request: httpx.Request) -> httpx.Response:
@@ -112,6 +115,7 @@ class RedditStandIn:
             "token": "token.json",
             "listing": f"{subreddit}-top-day.json",
             "feed": f"{subreddit}-top-day.rss",
+            "old-feed": f"{subreddit}-top-day.rss",
         }[name]
         if not (FIXTURES / example).is_file():
             return httpx.Response(404, content=b"not found")

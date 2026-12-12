@@ -163,6 +163,7 @@ def test_fr04_the_failure_reason_never_holds_the_secret_or_the_token() -> None:
     stand_in = RedditStandIn()
     stand_in.answer("listing", b"forbidden", 403)
     stand_in.answer("feed", b"forbidden", 403)
+    stand_in.answer("old-feed", b"forbidden", 403)  # SLICE-037/FR-09: old Reddit is the last way in.
 
     with pytest.raises(FetchError) as error:
         reader_for(stand_in).posts(STEELERS)
@@ -176,7 +177,7 @@ def test_fr04_the_failure_reason_never_holds_the_secret_or_the_token() -> None:
 def test_fr04_an_unreachable_reddit_gives_a_connection_reason() -> None:
     """FR-04: when nothing can be reached the reason says so, in one line."""
     stand_in = RedditStandIn()
-    for route in ("token", "listing", "feed"):
+    for route in ("token", "listing", "feed", "old-feed"):  # SLICE-037/FR-09: old Reddit too.
         stand_in.disconnect(route)
 
     with pytest.raises(FetchError) as error:
@@ -191,6 +192,7 @@ def test_fr04_an_answer_over_5_mb_is_refused_the_same_way() -> None:
     huge = b"x" * (MAX_SOURCE_BYTES + 1)
     stand_in.answer("listing", huge)
     stand_in.answer("feed", huge)
+    stand_in.answer("old-feed", huge)  # SLICE-037/FR-09: old Reddit is the last way in.
 
     with pytest.raises(FetchError) as error:
         reader_for(stand_in).posts(STEELERS)
