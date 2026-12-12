@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { ALLOWED_FEEDS, FAILURE_HEADER, MAX_REDIRECTS, relay, type FetchLike } from "@/relay/relay"
-import { relayRequest, standInHost, unreachableHost } from "@/test/standInFeedHost"
+import { relayRequestFor, standInHost, unreachableHost } from "@/test/standInFeedHost"
 
 /**
  * Scenario AC-10: the relay reports a host it cannot reach and a host that redirects too often.
@@ -11,10 +11,6 @@ import { relayRequest, standInHost, unreachableHost } from "@/test/standInFeedHo
  */
 const DOWN = "https://bengretch.substack.com/feed"
 const LOOP = "https://cloudedjudgement.substack.com/feed"
-
-function query(link: string): string {
-  return `?url=${encodeURIComponent(link)}`
-}
 
 describe("AC-10 the relay reports a host it cannot reach and a host that redirects too often", () => {
   it("AC-10 tells the caller it could not connect for the first and that the read failed otherwise for the second (FR-09, FR-10, INV-11)", async () => {
@@ -28,13 +24,13 @@ describe("AC-10 the relay reports a host it cannot reach and a host that redirec
     const hosts: FetchLike = async (input, init) =>
       String(input).startsWith(DOWN) ? down.fetch(input, init) : looping.fetch(input, init)
 
-    const unreachable = await relay(relayRequest(query(DOWN)), { fetch: hosts })
+    const unreachable = await relay(relayRequestFor(DOWN), { fetch: hosts })
     expect(unreachable.status).toBe(502)
     expect(unreachable.headers.get(FAILURE_HEADER)).toBe("unreachable")
     expect(unreachable.headers.get("Cache-Control")).toBe("no-store")
     expect(down.asked).toHaveLength(1)
 
-    const redirected = await relay(relayRequest(query(LOOP)), { fetch: hosts })
+    const redirected = await relay(relayRequestFor(LOOP), { fetch: hosts })
     expect(redirected.status).toBe(502)
     expect(redirected.headers.get(FAILURE_HEADER)).toBe("failed")
     expect(redirected.headers.get("Cache-Control")).toBe("no-store")

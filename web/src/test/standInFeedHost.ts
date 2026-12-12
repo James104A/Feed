@@ -48,6 +48,16 @@ export function relayRequest(query: string, init?: RequestInit): Request {
   return new Request(`https://feed.example.com/api/relay${query}`, init)
 }
 
+/** The query that asks the relay for `link`: "?url=" and the link, encoded. */
+export function relayQuery(link: string): string {
+  return `?url=${encodeURIComponent(link)}`
+}
+
+/** A request to the relay for `link`. */
+export function relayRequestFor(link: string, init?: RequestInit): Request {
+  return relayRequest(relayQuery(link), init)
+}
+
 /** A body of `count` bytes, sent as Uint8Array chunks of 64 KB (the last one shorter). */
 export function bodyOfBytes(count: number): ReadableStream<Uint8Array> {
   let sent = 0

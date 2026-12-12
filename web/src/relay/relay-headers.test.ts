@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { relay } from "@/relay/relay"
-import { relayRequest, standInHost, unreachableHost } from "@/test/standInFeedHost"
+import { relayRequestFor, standInHost, unreachableHost } from "@/test/standInFeedHost"
 
 /**
  * The relay is served on Feed's own address, so a browser that opens it must never run what a feed host sent.
@@ -11,10 +11,6 @@ import { relayRequest, standInHost, unreachableHost } from "@/test/standInFeedHo
 const LISTED = "https://bengretch.substack.com/feed"
 const NOSNIFF = "nosniff"
 const SANDBOX = "sandbox; default-src 'none'"
-
-function listedRequest(): Request {
-  return relayRequest(`?url=${encodeURIComponent(LISTED)}`)
-}
 
 function expectSafetyHeaders(response: Response, name: string): void {
   expect(response.headers.get("X-Content-Type-Options"), `${name}: nosniff`).toBe(NOSNIFF)
@@ -32,23 +28,23 @@ describe("the relay's answers cannot be run as a page", () => {
     }
     for (const [name, answer] of Object.entries(answers)) {
       const host = standInHost(answer)
-      const response = await relay(listedRequest(), { fetch: host.fetch })
+      const response = await relay(relayRequestFor(LISTED), { fetch: host.fetch })
       expectSafetyHeaders(response, name)
     }
   })
 
   it("INV-05 FR-04 gives the relay's own answers the same two headers", async () => {
-    const unlisted = relayRequest(`?url=${encodeURIComponent("https://elsewhere.example.com/feed")}`)
+    const unlisted = relayRequestFor("https://elsewhere.example.com/feed")
     const refused = await relay(unlisted, { fetch: standInHost(() => new Response("<rss></rss>")).fetch })
     expect(refused.status).toBe(403)
     expectSafetyHeaders(refused, "a refusal")
 
-    const unreachable = await relay(listedRequest(), { fetch: unreachableHost().fetch })
+    const unreachable = await relay(relayRequestFor(LISTED), { fetch: unreachableHost().fetch })
     expect(unreachable.headers.get("X-Feed-Relay-Failure")).toBe("unreachable")
     expectSafetyHeaders(unreachable, "an unreachable host")
 
     const huge = standInHost(() => new Response("a", { headers: { "Content-Length": "5000001" } }))
-    const tooLarge = await relay(listedRequest(), { fetch: huge.fetch })
+    const tooLarge = await relay(relayRequestFor(LISTED), { fetch: huge.fetch })
     expect(tooLarge.headers.get("X-Feed-Relay-Failure")).toBe("too-large")
     expectSafetyHeaders(tooLarge, "a feed that is too large")
   })

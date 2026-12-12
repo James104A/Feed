@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { FEED_ACCEPT, FAILURE_HEADER, READER_IDENTITY, RELAY_REFUSAL, relay } from "@/relay/relay"
 import {
   bodyOfBytes,
-  relayRequest,
+  relayRequestFor,
   standInHost,
   tricklingBody,
   unreachableHost,
@@ -83,7 +83,7 @@ function hostFor(answer: string): StandInHost {
 async function callRelay(matrixCase: MatrixCase, host: StandInHost): Promise<Response> {
   const onList = matrixCase.conditions["Link on the relay's list"] === "Yes"
   const link = onList ? LISTED : NOT_LISTED
-  const request = relayRequest(`?url=${encodeURIComponent(link)}`, {
+  const request = relayRequestFor(link, {
     headers: {
       Cookie: "session=caller",
       Authorization: "Bearer caller-secret",

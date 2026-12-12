@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { ALLOWED_FEEDS, FEED_ACCEPT, READER_IDENTITY, relay } from "@/relay/relay"
-import { relayRequest, standInHost } from "@/test/standInFeedHost"
+import { relayRequestFor, standInHost } from "@/test/standInFeedHost"
 
 /**
  * Scenario AC-02: the relay passes back an allowed feed unchanged and keeps nothing.
@@ -38,7 +38,7 @@ describe("AC-02 the relay passes back an allowed feed unchanged and keeps nothin
     for (let time = 1; time <= 2; time++) {
       // INV-08: the relay is given nothing but the stand-in host.
       const response = await relay(
-        relayRequest(`?url=${encodeURIComponent(LINK)}`, {
+        relayRequestFor(LINK, {
           headers: {
             Cookie: "caller=cookie",
             Authorization: "Bearer caller-sign-in",

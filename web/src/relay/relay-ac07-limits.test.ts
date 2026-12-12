@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ALLOWED_FEEDS, FAILURE_HEADER, relay } from "@/relay/relay"
-import { relayRequest, standInHost, tricklingBody } from "@/test/standInFeedHost"
+import { relayRequestFor, standInHost, tricklingBody } from "@/test/standInFeedHost"
 
 /**
  * Scenario AC-07: the relay stops at 5 MB and at 15 seconds.
@@ -12,10 +12,6 @@ import { relayRequest, standInHost, tricklingBody } from "@/test/standInFeedHost
 const BIG = "https://bengretch.substack.com/feed"
 const SLOW = "https://cloudedjudgement.substack.com/feed"
 const CHUNK = 1000
-
-function query(link: string): string {
-  return `?url=${encodeURIComponent(link)}`
-}
 
 /** A body of `total` bytes in 1,000-byte chunks, pulled only when read, counting the bytes handed over. */
 function countedBody(total: number): { body: ReadableStream<Uint8Array>; sent: () => number } {
@@ -58,7 +54,7 @@ describe("AC-07 the relay stops at 5 MB and at 15 seconds", () => {
     })
 
     // The first host sends 6,000,000 bytes.
-    const big = await relay(relayRequest(query(BIG)), { fetch: host.fetch })
+    const big = await relay(relayRequestFor(BIG), { fetch: host.fetch })
     expect(big.status).toBe(502)
     expect(big.headers.get(FAILURE_HEADER)).toBe("too-large")
     expect(await big.text()).not.toMatch(/a{2,}/)
@@ -68,7 +64,7 @@ describe("AC-07 the relay stops at 5 MB and at 15 seconds", () => {
     // The second host sends one byte every 2 seconds for 60 seconds.
     const started = Date.now()
     let settled = false
-    const pending = relay(relayRequest(query(SLOW)), { fetch: host.fetch }).then((response) => {
+    const pending = relay(relayRequestFor(SLOW), { fetch: host.fetch }).then((response) => {
       settled = true
       return response
     })
