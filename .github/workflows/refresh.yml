@@ -189,6 +189,12 @@ jobs:
           SITE_DIR: ${{ runner.temp }}/site
           VERCEL_DIR: ${{ runner.temp }}/vercel
         run: bash .github/scripts/vercel-publish.sh prepare "$SITE_DIR" "$VERCEL_DIR"
+      # SLICE-039: the feed relay goes to Vercel as a function in the same deployment. It holds no key.
+      - name: Add the feed relay for Vercel
+        id: bundle-relay-vercel
+        env:
+          VERCEL_DIR: ${{ runner.temp }}/vercel
+        run: bash .github/scripts/vercel-publish.sh bundle-relay "$VERCEL_DIR"
       - name: Publish to Vercel
         id: vercel-deploy
         timeout-minutes: 10
