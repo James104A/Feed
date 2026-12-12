@@ -167,3 +167,29 @@ def test_ac04_a_reddit_share_of_100_leaves_only_the_feeds_own_bottom(
     best = [reddit_thread(f"sub{index}", post) for index in range(3) for post in range(1, 26)][:60]
     assert [item["url"] for item in feed["items"]] == best
     assert links_of(feed, reddit=False) == []
+
+
+def test_ac05_a_subreddits_own_max_items_keeps_only_its_best_ranked_posts(
+    fake_fetcher: FakeFetcherMaker, assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-05 (FR-01, INV-02): with reddit_share 50, "reddit-nfl" (max_items 5) sends 25 posts,
+    "reddit-steelers" (no max_items) 10 and the blogs 20 items; the feed holds exactly the 5 highest-ranked
+    of "reddit-nfl"'s 25, all 10 from "reddit-steelers" and all 20 blog items.
+    """
+    nfl = subreddit_source("nfl", max_items=5)
+    steelers = subreddit_source("steelers")
+    # "reddit-nfl"'s posts are the newest, so without its own limit they would take more places.
+    reddit = {nfl: list(range(1, 26)), steelers: list(range(26, 36))}
+
+    feed, _ = refresh(fake_fetcher, reddit, {"blog-a": list(range(36, 56))}, reddit_share=50)
+
+    assert_valid_feed(feed)
+    assert failing(feed) == {}
+    by_source: dict[str, list[str]] = {}
+    for item in feed["items"]:
+        by_source.setdefault(item["source"]["id"], []).append(item["url"])
+    assert by_source["reddit-nfl"] == [reddit_thread("nfl", post) for post in range(1, 6)]
+    all_steelers = [reddit_thread("steelers", post) for post in range(1, 11)]
+    assert sorted(by_source["reddit-steelers"]) == sorted(all_steelers)
+    assert sorted(by_source["blog-a"]) == sorted(blog_link("blog-a", item) for item in range(1, 21))
+    assert len(feed["items"]) == 35
