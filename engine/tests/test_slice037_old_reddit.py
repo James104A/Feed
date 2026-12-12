@@ -19,7 +19,7 @@ from reddit_stand_in import STEELERS, RedditStandIn, saved
 from shared_scaffolding import BLOG_CONFIG, NOW, TOPICS
 from slice034_scaffolding import item_id, one_post
 from slice035_scaffolding import GOOD_BLOG, GOOD_POST, GOOD_TITLE, failing
-from slice036_scaffolding import READER_IDENTITY, asks_for_feed_formats
+from slice036_scaffolding import PERSON_CHECK_PAGE, READER_IDENTITY, asks_for_feed_formats
 from test_slice037_decision_matrix import reddit_feed, reddit_thread
 
 FakeFetcherMaker = Callable[[Mapping[str, bytes | Exception]], Any]
@@ -125,3 +125,20 @@ def test_ac12_a_subreddit_both_sites_refuse_is_listed_as_failing_and_the_refresh
     }
     assert [item["id"] for item in feed["items"]] == [item_id(GOOD_POST)]
     assert stand_in.seen() == [f"GET {PUBLIC_FEED}", f"GET {OLD_FEED}"]
+
+
+def test_ac13_a_main_site_that_sends_something_unreadable_also_falls_back_to_old_reddit(
+    fake_fetcher: FakeFetcherMaker, assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-13 (FR-09, FR-10): the main site answers with a page that is not a feed and old Reddit answers the
+    feed with 2 posts; the 2 posts are in the feed and "reddit-steelers" is not failing.
+    """
+    stand_in = RedditStandIn()
+    stand_in.answer("feed", PERSON_CHECK_PAGE)
+    stand_in.answer("old-feed", reddit_feed("steelers", [10, 20]))
+
+    feed = refresh_steelers(stand_in, fake_fetcher)
+
+    assert_valid_feed(feed)
+    assert steelers_links(feed) == [reddit_thread("steelers", post) for post in range(1, 3)]
+    assert failing(feed) == {}
