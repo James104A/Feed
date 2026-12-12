@@ -39,7 +39,7 @@
 - **INV-04:** The Vercel publishing tool MUST be one exact release named in the project, never whatever release is newest when the refresh runs.
 - **INV-05:** A Vercel publish MUST NOT run for more than 10 minutes.
 - **INV-06:** The site published to the Vercel address MUST contain exactly the files of the site the refresh job built, at the same paths.
-- **INV-07:** Every check the SLICE-004, SLICE-030 and SLICE-032 workflow tests made before this slice MUST still be made unchanged, except that the SLICE-004 check of the stored keys the refresh workflow names also lists the stored Vercel key, and the SLICE-030 check that looks for that SLICE-004 check looks for its new form.
+- **INV-07:** Every check the SLICE-004, SLICE-030 and SLICE-032 workflow tests made before this slice MUST still be made unchanged, except that the SLICE-004 check of the stored keys the refresh workflow names also lists the stored Vercel key, the SLICE-030 check that looks for that SLICE-004 check looks for its new form, and the SLICE-032 check of the exact jobs a daytime refresh runs, each succeeding, also lists the Vercel publish job.
 
 ## Functional requirements
 
@@ -148,7 +148,7 @@
 - **Covers:** INV-07
 - **Given** the SLICE-004, SLICE-030 and SLICE-032 workflow tests as they were before this slice
 - **When** the full project test run runs on this slice's workflow files
-- **Then** every one of those checks is still made unchanged and passes, except the SLICE-004 check of the stored keys the refresh workflow names, which also lists the stored Vercel key, and the SLICE-030 check that looks for it in its new form
+- **Then** every one of those checks is still made unchanged and passes, except the SLICE-004 check of the stored keys the refresh workflow names, which also lists the stored Vercel key, the SLICE-030 check that looks for it in its new form, and the SLICE-032 check of the exact jobs a daytime refresh runs, which also lists the Vercel publish job
 - **And** no test of those slices is removed, renamed or skipped
 
 ## Effects on shipped behaviour
@@ -164,7 +164,7 @@
 | SLICE-030/INV-02 | kept | AC-02 | No shell command holds a workflow value. |
 | SLICE-030/INV-03 | kept | AC-08 | Nothing is published to either address unless the memory was saved earlier in the run. |
 | SLICE-030/INV-05 | kept | AC-02 | The scoring key and the Reddit sign-in keys still reach only the feed-building step. |
-| SLICE-032/FR-08 | kept | AC-01 | The publish job still uploads and publishes to GitHub Pages after the save job; the Vercel publish is a further separate job. Its AC-04 check of the exact list of jobs a daytime run has waits for open question 1. |
+| SLICE-032/FR-08 | kept | AC-01 | The publish job still uploads and publishes to GitHub Pages after the save job; the Vercel publish is a further separate job. Its AC-04 check of the exact list of jobs a daytime run has also lists the Vercel publish job, as James (Feed owner) answered (INV-07). |
 | SLICE-032/FR-13 | kept | AC-08 | A failed save publishes nothing to either address. |
 | SLICE-032/INV-01 | kept | AC-03 | The Vercel publish job runs no feed build and installs none of the page's packages. |
 | SLICE-032/INV-02 | kept | AC-03 | The Vercel publish job has no write access; only the save and keepalive jobs do. |
@@ -194,6 +194,7 @@
 - Decided without a PM: the service worker and the feed file are served with the instruction to check for a newer copy before using a saved one (FR-10), so a refresh reaches an installed app at the next open as it does on Pages; the hashed assets need no such instruction.
 - Decided without a PM: the warning text "VERCEL_TOKEN is not stored, so Feed was not published to Vercel." follows the plain one-line style of the refresh's existing messages.
 - Answered by James (Feed owner) (2026-12-12T14:44:28Z, in conversation): should SLICE-032/INV-06 change so that the SLICE-004 check of the stored keys the refresh workflow names also lists VERCEL_TOKEN (allowed only in the Vercel publishing step), and the SLICE-030 check that looks for that check looks for its new form, with every other earlier workflow check unchanged (INV-07)? "Yes." Source: .factory/local/answers/LOCAL-031.json.
+- Answered by James (Feed owner) (2026-12-12T14:47:51Z, in conversation): should INV-07 also allow the SLICE-032 AC-04 check that a daytime refresh runs exactly the jobs guard, refresh, save, publish and keepalive, each succeeding (engine/tests/test_slice032_scenarios.py, test_ac04), to also list the Vercel publish job, with every other earlier workflow check unchanged? "Yes". Source: .factory/local/answers/LOCAL-031.json.
 - Owner's one-time setup, from ADR-0013's consequences: create a Vercel access token scoped to the team james-frauens-projects; store it in the GitHub repository as the Actions secret VERCEL_TOKEN; do not connect the repository through Vercel's own Git integration, so only the refresh publishes; after the first Vercel publish, open the new address and add it to the home screen.
 
 ## Accepted defaults
@@ -202,4 +203,4 @@
 
 ## Open questions
 
-- Should this slice's INV-07 also allow the SLICE-032 AC-04 check that a daytime refresh runs exactly the jobs guard, refresh, save, publish and keepalive, each succeeding (engine/tests/test_slice032_scenarios.py, test_ac04, `assert {name: job.status for name, job in result.jobs.items()} == dict.fromkeys(JOBS, "success")` with JOBS = ("guard", "refresh", "save", "publish", "keepalive")), to also list the Vercel publish job, with every other earlier workflow check unchanged? Recommended: yes, because FR-01 puts the Vercel publish in a job of its own in the refresh workflow, so a daytime run has six jobs and that check cannot stay exactly as it is; folding the Vercel publish into the publish job instead would break the SLICE-032 check that the publish job's steps are exactly "take-site", "upload", "deploy". Found while planning, after the first answer was folded in. Follow up: the product owner (James).
+- None.
