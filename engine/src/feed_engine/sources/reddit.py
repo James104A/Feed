@@ -22,7 +22,7 @@ import feedparser
 import httpx
 
 from feed_engine.config import Source
-from feed_engine.fetch import FetchError, read_url
+from feed_engine.fetch import FetchError, read_feed, read_url
 from feed_engine.normalize import (
     _REMOVED_MARKS,
     MAX_TITLE_CHARS,
@@ -340,7 +340,7 @@ class RedditReader:
                 pass
         try:
             return parse_feed(
-                source, read_url(self._client, "GET", f"https://www.reddit.com/r/{subreddit}/top/.rss?t=day")
+                source, read_feed(self._client, f"https://www.reddit.com/r/{subreddit}/top/.rss?t=day")
             )
         except (FetchError, SourceUnreadable) as error:
             raise FetchError(one_line(f"{FAILURE_PREFIX}{error}")[:MAX_REASON_CHARS]) from error

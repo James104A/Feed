@@ -15,7 +15,9 @@ from feed_engine import __version__
 from feed_engine.config import Source
 
 TIMEOUT_SECONDS = 15.0
-USER_AGENT = f"feed-engine/{__version__} (personal feed reader)"
+USER_AGENT: Final[str] = (
+    f"Mozilla/5.0 (compatible; feed-engine/{__version__}; +https://github.com/James104A/Feed)"
+)
 FEED_ACCEPT: Final[str] = (
     "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.8"
 )
@@ -228,7 +230,7 @@ def read_feed(
     clock: Callable[[], float] = time.monotonic,
 ) -> bytes:
     """GET `url` as a feed reader: `read_url` with `FEED_HEADERS`, the 5 MB cap and the 15-second timeout."""
-    raise NotImplementedError
+    return read_url(client, "GET", url, headers=FEED_HEADERS, total_seconds=total_seconds, clock=clock)
 
 
 class HttpFetcher:
@@ -241,7 +243,7 @@ class HttpFetcher:
         self._clock = clock
 
     def fetch(self, source: Source) -> bytes:
-        return read_url(self._client, "GET", source.url)
+        return read_feed(self._client, source.url)
 
     def fetch_page(self, url: str) -> bytes:
         """Return the first 512 KB of the article at `url`, waiting at most 5 seconds in all.
