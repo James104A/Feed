@@ -1,0 +1,123 @@
+"""The Reddit settings are bounded: the settings scenarios of SLICE-037 (AC-06 to AC-09, AC-15).
+
+Each runs the refresh or check-config command (`feed_engine.cli.main`) from inside a temporary folder, so the
+source list is named "feeds.yaml" exactly as the reader's command names it. The refresh reads saved sample
+feeds, so nothing reaches Reddit or a network (ADR-0004).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from feed_engine.cli import main
+from shared_scaffolding import NOW
+from test_slice014_decision_matrix import snapshot
+from test_slice037_decision_matrix import blog_feed, reddit_feed
+
+EARLIER_FEED = b'{"earlier": "feed file"}\n'
+INTERESTS = "I follow the NFL.\n"
+
+
+def source_list(
+    *,
+    window_hours: str = "36",
+    max_items: str = "60",
+    reddit_share: str | None = None,
+    nfl_max_items: str | None = None,
+) -> str:
+    """A source list whose reddit_share (when given) is on line 4 and whose "reddit-nfl" is on line 12."""
+    share = "" if reddit_share is None else f"  reddit_share: {reddit_share}\n"
+    own_limit = "" if nfl_max_items is None else f", max_items: {nfl_max_items}"
+    return (
+        "settings:\n"
+        f"  window_hours: {window_hours}\n"
+        f"  max_items: {max_items}\n"
+        f"{share}"
+        "topics:\n"
+        "  - id: nfl\n"
+        "    label: NFL\n"
+        "    sources:\n"
+        "      - id: good-blog\n"
+        "        url: https://good.example/feed.xml\n"
+        "        paywalled: false\n"
+        f"      - {{ id: reddit-nfl, kind: reddit, subreddit: nfl{own_limit} }}\n"
+    )
+
+
+def prepare(folder: Path, monkeypatch: pytest.MonkeyPatch, feeds: str) -> None:
+    """Work in `folder`: write the source list, the interests file and the sample feeds of both sources."""
+    monkeypatch.chdir(folder)
+    (folder / "feeds.yaml").write_text(feeds, encoding="utf-8")
+    (folder / "interests.md").write_text(INTERESTS, encoding="utf-8")
+    samples = folder / "samples"
+    samples.mkdir(exist_ok=True)
+    (samples / "good-blog.xml").write_bytes(blog_feed("good-blog", [20, 40, 60]))
+    (samples / "reddit-nfl.xml").write_bytes(reddit_feed("nfl", list(range(1, 21))))
+
+
+def refresh_command(now: str = NOW.isoformat()) -> int:
+    """Run `feed-engine refresh` on ./feeds.yaml with the sample feeds, writing ./site/data/feed.json."""
+    return main(
+        [
+            "refresh",
+            "--config",
+            "feeds.yaml",
+            "--sample-feeds",
+            "samples",
+            "--out",
+            str(Path("site") / "data" / "feed.json"),
+            "--now",
+            now,
+        ]
+    )
+
+
+def write_earlier_feed(folder: Path) -> None:
+    """The feed file a refresh published before."""
+    (folder / "site" / "data").mkdir(parents=True)
+    (folder / "site" / "data" / "feed.json").write_bytes(EARLIER_FEED)
+
+
+@pytest.mark.parametrize(
+    ("value", "written"),
+    [
+        pytest.param("101", "101", id="101"),
+        pytest.param("-1", "-1", id="minus-1"),
+        pytest.param("25.5", "25.5", id="fraction"),
+        pytest.param("true", "true", id="true"),
+        pytest.param('"lots"', "lots", id="text"),
+        pytest.param("", "None", id="empty"),
+        # Over any limit, sent through the refresh command (CLAUDE.md "Bound what comes from outside").
+        pytest.param("100000000000000000000", "100000000000000000000", id="over-the-limit"),
+    ],
+)
+def test_ac06_an_out_of_range_reddit_share_is_refused_when_there_are_no_last_good_settings(
+    value: str,
+    written: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """AC-06 (FR-04, FR-05, INV-03): with no last good settings, a reddit_share of 101, -1, 25.5, true,
+    "lots", empty or 100000000000000000000 is refused with the one line "The source list feeds.yaml is not
+    usable: reddit_share must be a whole number from 0 to 100, not <value>", and the last published feed is
+    unchanged.
+    """
+    prepare(tmp_path, monkeypatch, source_list(reddit_share=value))
+    write_earlier_feed(tmp_path)
+    before = snapshot(tmp_path)
+    capsys.readouterr()
+
+    code = refresh_command()
+
+    captured = capsys.readouterr()
+    assert code != 0
+    assert captured.out == ""
+    assert captured.err == (
+        "The source list feeds.yaml is not usable: "
+        f"reddit_share must be a whole number from 0 to 100, not {written}\n"
+    )
+    assert snapshot(tmp_path) == before
+    assert (tmp_path / "site" / "data" / "feed.json").read_bytes() == EARLIER_FEED
