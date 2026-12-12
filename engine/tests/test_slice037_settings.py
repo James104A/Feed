@@ -208,3 +208,27 @@ def test_ac09_the_settings_check_names_each_out_of_range_reddit_setting_with_its
         "feeds.yaml line 4: reddit_share must be a whole number from 0 to 100, not 150",
         "feeds.yaml line 12: source reddit-nfl max_items must be a whole number from 1 to 60, not 61",
     ]
+
+
+def test_ac15_the_shipped_reasons_for_window_hours_and_max_items_do_not_change(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """AC-15 (INV-05): with no last good settings, window_hours 36, max_items 61 and reddit_share 150, the
+    refresh is refused with exactly the shipped max_items reason, naming no Reddit setting.
+    """
+    prepare(tmp_path, monkeypatch, source_list(max_items="61", reddit_share="150"))
+    write_earlier_feed(tmp_path)
+    before = snapshot(tmp_path)
+    capsys.readouterr()
+
+    code = refresh_command()
+
+    captured = capsys.readouterr()
+    assert code != 0
+    assert captured.out == ""
+    assert captured.err == (
+        "The source list feeds.yaml is not usable: max_items must be a whole number from 1 to 60, not 61\n"
+    )
+    assert snapshot(tmp_path) == before
