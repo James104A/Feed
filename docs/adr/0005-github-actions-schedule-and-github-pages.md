@@ -29,6 +29,6 @@ A `refresh` workflow runs on `schedule` about every 30 minutes, guarded to 06:00
 - $0 hosting. Scheduled runs can be delayed at busy times; the page shows a stale banner past 3 hours (FR-12).
 - The owner must make the repo public, set Pages to "GitHub Actions", and turn on secret scanning and push protection.
 
-**Proposed change (ADR-0013, pending the owner's acceptance):** publishing moves from GitHub Pages to Vercel. The schedule, the `data` branch, the `ci` workflow and the rules on permissions and secrets in this ADR stay as they are.
+**Changed by ADR-0013 (accepted 2026-12-12):** publishing moves from GitHub Pages to Vercel. The schedule, the `data` branch, the `ci` workflow and the rules on permissions and secrets in this ADR stay as they are.
 
 See also: [architecture](../architecture.md).
