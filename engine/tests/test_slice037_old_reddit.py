@@ -12,11 +12,13 @@ from typing import Any
 import httpx
 import pytest
 
+from conftest import build_rss
 from feed_engine.refresh import run_refresh
 from feed_engine.sources.reddit import RedditReader
 from reddit_stand_in import STEELERS, RedditStandIn, saved
 from shared_scaffolding import BLOG_CONFIG, NOW, TOPICS
-from slice035_scaffolding import GOOD_BLOG, failing
+from slice034_scaffolding import item_id, one_post
+from slice035_scaffolding import GOOD_BLOG, GOOD_POST, GOOD_TITLE, failing
 from slice036_scaffolding import READER_IDENTITY, asks_for_feed_formats
 from test_slice037_decision_matrix import reddit_feed, reddit_thread
 
@@ -97,3 +99,29 @@ def test_ac11_when_the_main_site_refuses_old_reddit_is_tried_once_and_its_posts_
     assert old.headers["user-agent"] == main.headers["user-agent"] == READER_IDENTITY
     assert old.headers["accept"] == main.headers["accept"]
     assert asks_for_feed_formats(old)
+
+
+def good_blog_feed() -> bytes:
+    """The feed of "good-blog": one eligible item, as SLICE-035's scenarios send it."""
+    return build_rss("Good Blog", [{**one_post(GOOD_POST), "title": GOOD_TITLE}])
+
+
+def test_ac12_a_subreddit_both_sites_refuse_is_listed_as_failing_and_the_refresh_completes(
+    fake_fetcher: FakeFetcherMaker, assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-12 (FR-11, FR-09, INV-04, INV-06): the main site refuses as forbidden and old Reddit answers "too
+    many requests"; "reddit-steelers" is failing with the old Reddit read's reason, "good-blog"'s item is in
+    a valid feed, and exactly two requests were made for the subreddit.
+    """
+    stand_in = RedditStandIn()
+    stand_in.answer("feed", b"forbidden", 403)
+    stand_in.answer("old-feed", b"too many requests", 429)
+
+    feed = refresh_steelers(stand_in, fake_fetcher, good_blog_feed())
+
+    assert_valid_feed(feed)
+    assert failing(feed) == {
+        "reddit-steelers": "Reddit refused or could not be reached: The source answered with HTTP status 429"
+    }
+    assert [item["id"] for item in feed["items"]] == [item_id(GOOD_POST)]
+    assert stand_in.seen() == [f"GET {PUBLIC_FEED}", f"GET {OLD_FEED}"]
