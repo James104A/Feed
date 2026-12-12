@@ -3,7 +3,7 @@ status: proposed
 date: 2026-12-12
 applies-to:
   - topic:integration
-  - path:relay/**
+  - path:api/relay*
   - path:engine/src/feed_engine/fetch*
   - path:engine/src/feed_engine/config*
 ---
@@ -12,7 +12,7 @@ applies-to:
 
 ## Context and Problem Statement
 
-Some publishers refuse every request from GitHub Actions' servers by address (HTTP 403), whatever the request headers say. On the first live refreshes (Dec 12, 2026) the three substack.com newsletters (stealing-signals, clouded-judgement, fintech-business-weekly) failed this way even after SLICE-036 sent feed-reader headers. A probe deployed on Vercel the same day read all three feeds with status 200. ADR-0005 keeps Feed on GitHub Actions and Pages with no server; this adds one small outside host.
+Some publishers refuse every request from GitHub Actions' servers by address (HTTP 403), whatever the request headers say. On the first live refreshes (Dec 12, 2026) the three substack.com newsletters (stealing-signals, clouded-judgement, fintech-business-weekly) failed this way even after SLICE-036 sent feed-reader headers. A probe deployed on Vercel the same day read all three feeds with status 200. ADR-0013 moves Feed's publishing to Vercel, so the relay can live beside the site.
 
 ## Considered Options
 
@@ -23,7 +23,7 @@ Some publishers refuse every request from GitHub Actions' servers by address (HT
 
 ## Decision Outcome
 
-Add a feed relay: one Vercel serverless function in this repository (relay/), deployed to the owner's Vercel account (free Hobby plan). It fetches only feed addresses on a fixed allowlist kept in the relay's code (exact URLs from feeds.yaml), sends the same feed-reader request as the engine (SLICE-036), caps the body at the engine's 5 MB and 15 s limits, and returns the feed unchanged with its status. Any other address gets 403, so it is never an open proxy. It holds no secrets and needs none. In feeds.yaml a source opts in with relay: true; the engine then reads that source's feed through the relay's public address and treats the answer exactly like a direct read (same parsing, limits and one-line failure reasons). Sources without relay: true are read directly as today. The relay is not used for Reddit: a probe from Vercel got 429, 403 and a sign-in page, so Reddit stays failing until it can be read another way (ADR-0008).
+Add a feed relay: one Vercel serverless function, api/relay, in the same Vercel project that publishes Feed's site (ADR-0013), on the owner's free Hobby plan. It fetches only feed addresses on a fixed allowlist kept in the relay's code (exact URLs from feeds.yaml), sends the same feed-reader request as the engine (SLICE-036), caps the body at the engine's 5 MB and 15 s limits, and returns the feed unchanged with its status. Any other address gets 403, so it is never an open proxy. It holds no secrets and needs none. In feeds.yaml a source opts in with relay: true; the engine then reads that source's feed through the relay's address on Feed's own Vercel site and treats the answer exactly like a direct read (same parsing, limits and one-line failure reasons). Sources without relay: true are read directly as today. The relay is not used for Reddit: a probe from Vercel got 429, 403 and a sign-in page, so Reddit stays failing until it can be read another way (ADR-0008).
 
 ### Consequences
 
@@ -37,3 +37,5 @@ Add a feed relay: one Vercel serverless function in this repository (relay/), de
 Open points (not evidenced in the repository; an engineer settles each before accepting):
 
 - Whether the relay's address should be a custom domain or the default vercel.app address (default recommended).
+
+See also: [ADR-0013](0013-publish-on-vercel-and-keep-keys-in-server-functions.md).
