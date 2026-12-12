@@ -21,6 +21,7 @@ from slice041_scaffolding import (
     VERCEL_TEAM,
     files_under,
     make_site,
+    run_bundle,
     run_deploy,
     run_prepare,
 )
@@ -34,7 +35,7 @@ def test_ac24_the_deployment_holds_the_site_and_the_relay_in_the_feed_project_wi
     tmp_path: Path,
 ) -> None:
     """AC-24 (FR-20, INV-08): put together from a built site, the deployment holds the site's files and the
-    relay's entry `api/relay.ts` with the relay's source files, byte for byte as in the checkout; the publish
+    relay as the function `functions/api/relay.func`, and nothing but `.vercel`; the publish
     goes to the one Vercel project "feed"; `vercel.json` gives `api/relay.ts` a 20-second time allowance; the
     relay reads no stored value and the publish hands it none.
     """
@@ -47,12 +48,12 @@ def test_ac24_the_deployment_holds_the_site_and_the_relay_in_the_feed_project_wi
     deployed = files_under(out)
     for relative, content in files_under(site).items():  # the site is still published
         assert content in [kept for path, kept in deployed.items() if path.endswith(f"/{relative}")], relative
-    for relative in RELAY_FILES:  # FR-20: the relay is published with it, at /api/relay
-        copies = [
-            kept for path, kept in deployed.items() if path == relative or path.endswith(f"/{relative}")
-        ]
-        assert copies, f"the deployment holds no {relative}"
-        assert (REPO_ROOT / relative).read_bytes() in copies, relative
+    bundled = run_bundle(out, tmp_path)  # FR-20: the relay is published with it, at /api/relay
+    assert (bundled.returncode, bundled.stderr) == (0, "")
+    function = out / ".vercel" / "output" / "functions" / "api" / "relay.func"
+    assert (function / "index.js").is_file(), "the deployment holds no relay function"
+    assert (function / ".vc-config.json").is_file()
+    assert sorted(path.name for path in out.iterdir()) == [".vercel"]  # nothing else is carried beside it
     assert json.loads((REPO_ROOT / "vercel.json").read_text(encoding="utf-8"))["functions"] == {
         "api/relay.ts": {"maxDuration": 20}
     }
