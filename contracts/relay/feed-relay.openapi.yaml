@@ -87,10 +87,22 @@ paths:
               schema: { type: string, format: binary, maxLength: 5000000 }
         "403":
           $ref: "#/components/responses/NotAllowed"
+          description: >-
+            The relay's refusal (FR-05); see NotAllowed. A feed host's own answer with status 403 is passed
+            back like any other (FR-04, AC-05, R11): it carries no X-Feed-Relay-Failure header, and the
+            engine judges it as the host's own answer (FR-11, INV-12).
         "502":
           $ref: "#/components/responses/RelayFailed"
+          description: >-
+            The relay's own failure (FR-07, FR-09, FR-10); see RelayFailed. A feed host's own answer with
+            status 502 is passed back like any other (FR-04): it carries no X-Feed-Relay-Failure header, and
+            the engine judges it as the host's own answer (FR-11, INV-12).
         "504":
           $ref: "#/components/responses/TooSlow"
+          description: >-
+            The relay's own timeout (FR-08); see TooSlow. A feed host's own answer with status 504 is passed
+            back like any other (FR-04): it carries no X-Feed-Relay-Failure header, and the engine judges it
+            as the host's own answer (FR-11, INV-12).
     head:
       operationId: refuseHead
       description: Refused like every method other than GET (FR-05).
@@ -148,22 +160,28 @@ components:
         The relay could not pass a feed back. 'too-large': the host sent more than 5,000,000 bytes (FR-07,
         INV-03). 'unreachable': no connection to the host could be made (FR-09). 'failed': any other
         failure, including a sixth redirect or a redirect to an address not starting with "https://"
-        (FR-10, INV-11). No feed text is passed back.
+        (FR-10, INV-11). The body is the relay's own fixed sentence for the kind, in this order: too-large,
+        unreachable, failed; never any feed text (INV-05).
       headers:
         X-Feed-Relay-Failure:
           schema: { type: string, enum: [too-large, unreachable, failed] }
         Cache-Control: { $ref: "#/components/headers/NoStore" }
       content:
         text/plain:
-          schema: { type: string, maxLength: 0 }
+          schema:
+            type: string
+            enum:
+              - The feed is too large.
+              - The feed host could not be reached.
+              - The feed could not be read.
     TooSlow:
       description: >-
-        FR-08, INV-03: the host had not finished its answer 15 seconds after the relay first asked it. No
-        feed text is passed back.
+        FR-08, INV-03: the host had not finished its answer 15 seconds after the relay first asked it. The
+        body is the relay's own fixed sentence; no feed text is passed back (INV-05).
       headers:
         X-Feed-Relay-Failure:
           schema: { type: string, const: too-slow }
         Cache-Control: { $ref: "#/components/headers/NoStore" }
       content:
         text/plain:
-          schema: { type: string, maxLength: 0 }
+          schema: { type: string, const: "The feed host was too slow." }
