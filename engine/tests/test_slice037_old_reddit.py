@@ -17,6 +17,7 @@ from feed_engine.sources.reddit import RedditReader
 from reddit_stand_in import STEELERS, RedditStandIn, saved
 from shared_scaffolding import BLOG_CONFIG, NOW, TOPICS
 from slice035_scaffolding import GOOD_BLOG, failing
+from slice036_scaffolding import READER_IDENTITY, asks_for_feed_formats
 from test_slice037_decision_matrix import reddit_feed, reddit_thread
 
 FakeFetcherMaker = Callable[[Mapping[str, bytes | Exception]], Any]
@@ -71,3 +72,28 @@ def test_ac10_when_the_main_site_answers_old_reddit_is_not_asked(
     assert "old.reddit.com" not in stand_in.hosts()
     assert steelers_links(feed) == [reddit_thread("steelers", post) for post in range(1, 4)]
     assert failing(feed) == {}
+
+
+def test_ac11_when_the_main_site_refuses_old_reddit_is_tried_once_and_its_posts_appear(
+    fake_fetcher: FakeFetcherMaker, assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-11 (FR-09, FR-10, FR-08, INV-04): the main site refuses the public feed as forbidden and old Reddit
+    answers it with 3 posts; the posts are in the feed, "reddit-steelers" is not failing, exactly two requests
+    were made (the second to old Reddit for the same feed), and the old Reddit request preferred RSS, Atom and
+    XML feeds and carried the reader identity with the engine's version, as the main-site request did.
+    """
+    stand_in = RedditStandIn()
+    stand_in.answer("feed", b"forbidden", 403)
+    stand_in.answer("old-feed", reddit_feed("steelers", [10, 20, 30]))
+
+    feed = refresh_steelers(stand_in, fake_fetcher)
+
+    assert_valid_feed(feed)
+    assert steelers_links(feed) == [reddit_thread("steelers", post) for post in range(1, 4)]
+    assert failing(feed) == {}
+    assert stand_in.seen() == [f"GET {PUBLIC_FEED}", f"GET {OLD_FEED}"]
+    main, old = stand_in.requests
+    assert (old.url.path, old.url.query) == (main.url.path, main.url.query)
+    assert old.headers["user-agent"] == main.headers["user-agent"] == READER_IDENTITY
+    assert old.headers["accept"] == main.headers["accept"]
+    assert asks_for_feed_formats(old)
