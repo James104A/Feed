@@ -53,7 +53,7 @@ def test_ac09_fr09_inv06_static_folder_is_exactly_the_site(tmp_path: Path) -> No
         assert (output / "static" / path).read_bytes() == before[path]
     # nothing but the static folder and the hosting settings was added next to the site
     assert sorted(p.name for p in output.iterdir()) == ["config.json", "static"]
-    assert sorted(p.name for p in out.iterdir()) == [".vercel"]
+    assert sorted(p.name for p in out.iterdir()) == [".vercel", "api", "vercel.json", "web"]  # and the relay
     assert sorted(p.name for p in (out / ".vercel").iterdir()) == ["output"]
 
 

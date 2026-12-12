@@ -13,6 +13,7 @@ set -euo pipefail
 VERCEL_CLI="vercel@66.6.0"
 PUBLISH_LIMIT_SECONDS=600
 HOSTING_CONFIG=".github/vercel/config.json"
+RELAY_FILES=("api/relay.ts" "web/src/relay/relay.ts" "web/src/relay/relay-feeds.json" "vercel.json")
 
 fail() {
   echo "vercel-publish.sh: $1" >&2
@@ -29,6 +30,14 @@ prepare() {
   mkdir -p "$out/.vercel/output/static"
   cp -a "$site/." "$out/.vercel/output/static/"
   cp "$HOSTING_CONFIG" "$out/.vercel/output/config.json"
+  # SLICE-039: the feed relay goes with the site: its entry, its source files and the function settings,
+  # at the same paths as in the checkout, so that Vercel serves it at /api/relay.
+  local file
+  for file in "${RELAY_FILES[@]}"; do
+    [ -f "$file" ] || fail "the relay file $file does not exist"
+    mkdir -p "$out/$(dirname "$file")"
+    cp "$file" "$out/$file"
+  done
 }
 
 deploy() {

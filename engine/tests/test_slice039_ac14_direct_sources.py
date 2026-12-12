@@ -34,6 +34,11 @@ POSTS = {
     "net-interest": "https://netinterest.substack.com/p/1",
     "stealing-signals": "https://bengretch.substack.com/p/1",
 }
+TITLES = {
+    "go-long": "Long positions in semiconductors",
+    "net-interest": "Bank margins after the rate cuts",
+    "stealing-signals": "Signals from the quarter",
+}
 
 
 def test_ac14_sources_without_relay_are_read_directly_and_only_the_relayed_link_is_asked_of_the_relay(
@@ -58,7 +63,8 @@ def test_ac14_sources_without_relay_are_read_directly_and_only_the_relayed_link_
     )
 
     def feed_of(name: str) -> bytes:
-        return rss(name, [one_post(POSTS[name])])
+        # Each post has a title of its own, so the refresh does not take two of them for one story.
+        return rss(name, [{**one_post(POSTS[name]), "title": TITLES[name]}])
 
     relay = StandInRelay({STEALING_SIGNALS: relay_feed(feed_of("stealing-signals"))})
     hosts = {

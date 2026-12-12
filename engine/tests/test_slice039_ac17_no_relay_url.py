@@ -7,18 +7,24 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from feed_engine.config_check import config_problems
 from slice039_scaffolding import NEWSLETTERS, write_source_list
 
 
-def test_ac17_a_relayed_source_with_no_relay_address_is_reported(tmp_path: Path) -> None:
+def test_ac17_a_relayed_source_with_no_relay_address_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """AC-17 (FR-14): "stealing-signals" has relay: true and the source list sets no relay_url; the check
     reports it at the line of its relay setting, and the check changes nothing."""
-    path = write_source_list(
+    monkeypatch.chdir(tmp_path)  # the check prints the file name as it was given: "feeds.yaml"
+    write_source_list(
         tmp_path,
         [{"id": "stealing-signals", "url": NEWSLETTERS["stealing-signals"], "relay": True}],
         relay_url=None,
     )
+    path = Path("feeds.yaml")
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
     assert "relay_url" not in text

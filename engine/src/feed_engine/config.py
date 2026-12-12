@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Final, cast
 
 import yaml
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, StrictBool, ValidationError
 
 from feed_engine.text import one_line
 
@@ -89,8 +89,8 @@ class _RawSource(_Frozen):
     subreddit: str | None = None
     # Read as written and bounded by `reddit_setting_problems` for Reddit sources (FR-06).
     max_items: object = None
-    # FR-13: only YAML true or false (a later task makes it StrictBool).
-    relay: bool = False
+    # FR-13: only YAML true or false.
+    relay: StrictBool = False
 
 
 class _RawTopic(_Frozen):
@@ -158,7 +158,11 @@ def reddit_setting_problems(data: object) -> list[Problem]:
 def relay_url_problem(value: object) -> str | None:
     """RELAY_URL_PROBLEM when `value` is not text, is longer than MAX_RELAY_URL_CHARS (judged first), does not
     start with "https://", or holds "?", "#" or "@"; else None (FR-15, INV-09)."""
-    raise NotImplementedError
+    if not isinstance(value, str) or len(value) > MAX_RELAY_URL_CHARS:
+        return RELAY_URL_PROBLEM
+    if not value.startswith("https://") or any(mark in value for mark in "?#@"):
+        return RELAY_URL_PROBLEM
+    return None
 
 
 def relay_setting_problems(data: object) -> list[Problem]:
@@ -167,7 +171,29 @@ def relay_setting_problems(data: object) -> list[Problem]:
     "relay") for "source <id> has relay: true but settings.relay_url is not set" and
     "source <id> is a Reddit source and cannot be read through the relay". Only a relay value that is the
     boolean True counts as relay: true."""
-    raise NotImplementedError
+    found: list[Problem] = []
+    if not isinstance(data, dict):
+        return found
+    settings = data.get("settings")
+    relay_url_set = isinstance(settings, dict) and "relay_url" in settings
+    if relay_url_set:
+        problem = relay_url_problem(cast("dict[str, object]", settings)["relay_url"])
+        if problem is not None:
+            found.append((("settings", "relay_url"), problem))
+    topics = data.get("topics")
+    for topic_index, topic in enumerate(topics if isinstance(topics, list) else []):
+        sources = topic.get("sources") if isinstance(topic, dict) else None
+        for source_index, source in enumerate(sources if isinstance(sources, list) else []):
+            if not isinstance(source, dict) or source.get("relay") is not True:
+                continue
+            name = _written(source.get("id"))
+            where = ("topics", topic_index, "sources", source_index, "relay")
+            if source.get("kind") == "reddit":
+                reason = f"source {name} is a Reddit source and cannot be read through the relay"
+                found.append((where, reason))
+            elif not relay_url_set:
+                found.append((where, f"source {name} has relay: true but settings.relay_url is not set"))
+    return found
 
 
 def _read_yaml(path: Path) -> object:
@@ -204,6 +230,11 @@ def load_config(path: Path) -> Config:
     if reddit_problems:
         raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(reddit_problems)}"))
 
+    # FR-14 to FR-16, INV-09: a relay address the refresh will not use refuses the whole source list.
+    relay_problems = [reason for _, reason in relay_setting_problems(data)]
+    if relay_problems:
+        raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(relay_problems)}"))
+    relay_url = raw.settings.relay_url if isinstance(raw.settings.relay_url, str) else None
     sources: list[Source] = []
     for topic in raw.topics:
         for source in topic.sources:
@@ -226,6 +257,8 @@ def load_config(path: Path) -> Config:
                     subreddit=source.subreddit,
                     # INV-02: bounded above; only a Reddit source has a limit of its own.
                     max_items=cast("int | None", source.max_items) if source.kind == "reddit" else None,
+                    # FR-01, FR-02: only a source marked relay: true is read through the relay's address.
+                    relay_url=relay_url if source.relay else None,
                 )
             )
     if not sources:

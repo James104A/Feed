@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import MappingProxyType
 from typing import Final, Protocol, runtime_checkable
+from urllib.parse import quote, urlencode
 
 import httpx
 
@@ -30,8 +31,16 @@ RELAY_FAILURE_HEADER: Final[str] = "X-Feed-Relay-Failure"
 RELAY_NOT_ALLOWED: Final[str] = "The relay does not allow this source's link"
 RELAY_FAILED: Final[str] = "The source could not be fetched (relay)"
 # The relay's own failure kinds and the one-line reason each becomes (FR-06 to FR-10); any other kind is
-# judged as the feed host's answer (FR-11, INV-12). Filled in by the relayed read's task.
-RELAY_REASONS: Final[Mapping[str, str]] = MappingProxyType({})
+# judged as the feed host's answer (FR-11, INV-12).
+RELAY_REASONS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "not-allowed": RELAY_NOT_ALLOWED,
+        "too-large": TOO_LARGE,
+        "too-slow": f"The source timed out after {TIMEOUT_SECONDS:.0f} seconds",
+        "unreachable": "Could not connect to the source",
+        "failed": RELAY_FAILED,
+    }
+)
 _POLL_SECONDS = 0.05
 
 
@@ -111,6 +120,7 @@ def _read(
     cut_at_cap: bool,
     total_seconds: float | None,
     clock: Callable[[], float],
+    failure_reasons: Mapping[str, str] | None,
     reading: _Reading,
 ) -> bytes:
     started = clock()
@@ -125,6 +135,10 @@ def _read(
         ) as response:
             reading.attach(response)
             if response.status_code != 200:
+                # INV-12: only a listed kind picks a reason, and the reason is ours, never the answer's text.
+                kind = response.headers.get(RELAY_FAILURE_HEADER, "") if failure_reasons else ""
+                if failure_reasons and kind in failure_reasons:
+                    raise FetchError(failure_reasons[kind])
                 raise FetchError(f"The source answered with HTTP status {response.status_code}")
             declared = response.headers.get("content-length", "")
             if not cut_at_cap and declared.isdigit() and int(declared) > max_bytes:
@@ -188,7 +202,8 @@ def read_url(
     few seconds cannot hold the caller. Every failure is a `FetchError` with a one-line reason: a status
     other than 200, a time-out, a failed connection, an answer over the cap, any other HTTP error, or an
     `httpx` error outside `httpx.HTTPError` (a link httpx refuses to send, a body that cannot be read), which
-    names only the kind of error.
+    names only the kind of error. With `failure_reasons`, an answer other than 200 that carries a
+    `RELAY_FAILURE_HEADER` value found there is refused with that reason instead (FR-06 to FR-10).
     """
     reading = _Reading()
 
@@ -204,6 +219,7 @@ def read_url(
             cut_at_cap=cut_at_cap,
             total_seconds=total_seconds,
             clock=clock,
+            failure_reasons=failure_reasons,
             reading=reading,
         )
 
@@ -242,7 +258,7 @@ def read_feed(
 
 def relay_address(relay_url: str, link: str) -> str:
     """`relay_url` with the one query parameter `url` set to `link`, percent-encoded (FR-01)."""
-    raise NotImplementedError
+    return f"{relay_url}?{urlencode({'url': link}, quote_via=quote)}"
 
 
 def read_relayed_feed(
@@ -255,7 +271,15 @@ def read_relayed_feed(
 ) -> bytes:
     """GET `relay_address(relay_url, link)` as a feed reader (FEED_HEADERS, 5 MB cap, 15 s timeout), with
     `failure_reasons=RELAY_REASONS` (FR-01, FR-03, FR-06 to FR-11, INV-07, INV-12)."""
-    raise NotImplementedError
+    return read_url(
+        client,
+        "GET",
+        relay_address(relay_url, link),
+        headers=FEED_HEADERS,
+        total_seconds=total_seconds,
+        clock=clock,
+        failure_reasons=RELAY_REASONS,
+    )
 
 
 def read_source_feed(
@@ -267,7 +291,11 @@ def read_source_feed(
 ) -> bytes:
     """`read_relayed_feed` when `source.relay_url` is set, else `read_feed(client, source.url)` (FR-01,
     FR-02). Asks exactly one address, once (INV-07)."""
-    raise NotImplementedError
+    if source.relay_url is not None:
+        return read_relayed_feed(
+            client, source.relay_url, source.url, total_seconds=total_seconds, clock=clock
+        )
+    return read_feed(client, source.url, total_seconds=total_seconds, clock=clock)
 
 
 class HttpFetcher:
@@ -280,7 +308,7 @@ class HttpFetcher:
         self._clock = clock
 
     def fetch(self, source: Source) -> bytes:
-        return read_feed(self._client, source.url)
+        return read_source_feed(self._client, source)
 
     def fetch_page(self, url: str) -> bytes:
         """Return the first 512 KB of the article at `url`, waiting at most 5 seconds in all.
