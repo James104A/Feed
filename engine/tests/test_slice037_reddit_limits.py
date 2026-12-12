@@ -106,3 +106,28 @@ def test_ac01_with_no_reddit_share_setting_reddit_holds_at_most_15_of_60_places(
     assert len(feed["items"]) == 45
     assert all(link.startswith("https://old.reddit.com/r/sub") for link in best_reddit)
     assert reddit_thread("sub1", 1) in best_reddit
+
+
+def test_ac02_the_places_reddit_cannot_take_go_to_the_next_best_other_items(
+    fake_fetcher: FakeFetcherMaker, assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-02 (FR-01, FR-02, INV-01): with reddit_share 25, 100 Reddit posts all newer than 80 blog items; the
+    feed holds 60 items: the 15 highest-ranked Reddit posts and the 45 highest-ranked blog items, in rank
+    order.
+    """
+    # Four subreddits of 25 posts, published 1 to 100 minutes ago; two blogs of 40, 101 to 180 minutes ago.
+    reddit = {
+        subreddit_source(f"sub{index}"): [25 * index + post for post in range(1, 26)] for index in range(4)
+    }
+    blogs = {"blog-a": list(range(101, 141)), "blog-b": list(range(141, 181))}
+
+    feed, _ = refresh(fake_fetcher, reddit, blogs, reddit_share=25)
+
+    assert_valid_feed(feed)
+    assert failing(feed) == {}
+    best_reddit = [reddit_thread("sub0", post) for post in range(1, 16)]
+    best_blogs = [blog_link("blog-a", item) for item in range(1, 41)] + [
+        blog_link("blog-b", item) for item in range(1, 6)
+    ]
+    assert [item["url"] for item in feed["items"]] == best_reddit + best_blogs
+    assert len(feed["items"]) == 60
