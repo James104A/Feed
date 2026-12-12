@@ -344,5 +344,10 @@ class RedditReader:
             return parse_feed(
                 source, read_feed(self._client, f"https://www.reddit.com/r/{subreddit}/top/.rss?t=day")
             )
+        except (FetchError, SourceUnreadable):
+            pass
+        # FR-09, INV-04: once more from old Reddit, asked the same way; its reason is the one shown (FR-11).
+        try:
+            return parse_feed(source, read_feed(self._client, OLD_REDDIT_FEED.format(subreddit=subreddit)))
         except (FetchError, SourceUnreadable) as error:
             raise FetchError(one_line(f"{FAILURE_PREFIX}{error}")[:MAX_REASON_CHARS]) from error

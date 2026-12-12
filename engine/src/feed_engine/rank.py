@@ -116,7 +116,7 @@ def rank_items(
 
 def reddit_limit(reddit_share: int, max_items: int) -> int:
     """FR-02: reddit_share percent of max_items, rounded down."""
-    raise NotImplementedError
+    return reddit_share * max_items // 100
 
 
 def keep_within_limits(
@@ -130,4 +130,19 @@ def keep_within_limits(
     """FR-01, INV-01, INV-02: walk `ranked` best first, pass over each item whose source is in
     `reddit_sources` when the Reddit count has reached `reddit_limit` or its source has reached
     `source_limits[source]`, and stop at `max_items` kept items. Order is kept."""
-    raise NotImplementedError
+    kept: list[Ranked] = []
+    reddit_kept = 0
+    kept_by_source: dict[str, int] = {}
+    for entry in ranked:
+        if len(kept) >= max_items:
+            break
+        source = entry.item.source_id
+        if source in reddit_sources:
+            own_limit = source_limits.get(source)
+            from_source = kept_by_source.get(source, 0)
+            if reddit_kept >= reddit_limit or (own_limit is not None and from_source >= own_limit):
+                continue
+            reddit_kept += 1
+            kept_by_source[source] = from_source + 1
+        kept.append(entry)
+    return kept

@@ -13,7 +13,7 @@ from feed_engine.config import Config, Source
 from feed_engine.fetch import Fetcher, FetchError, PageFetcher
 from feed_engine.normalize import Item, SourceUnreadable, normalize_source
 from feed_engine.previews import look_up_previews, prune_previews
-from feed_engine.rank import rank_items
+from feed_engine.rank import keep_within_limits, rank_items, reddit_limit
 from feed_engine.score import Judge, judge_items
 from feed_engine.selection import select_items
 from feed_engine.sources.reddit import RedditReader, parse_feed
@@ -103,14 +103,25 @@ def run_refresh(
         reasons, ai_on = outcome.reasons, outcome.ai_on
         if judging.judge is not None:
             scores = _usable_scores(eligible, judging.state)
-    ranked = rank_items(
+    every_ranked = rank_items(
         eligible,
         now=now,
         scores=scores,
         priors={source.id: source.prior for source in config.sources},
         kinds={source.id: source.kind for source in config.sources},
         quality_floor=config.quality_floor,
+        max_items=len(eligible),
+    )
+    # FR-01, INV-01, INV-02: Reddit keeps its best-ranked items within its limits, then the cut at max_items.
+    reddit_sources = [source for source in config.sources if source.kind == "reddit"]
+    ranked = keep_within_limits(
+        every_ranked,
         max_items=config.max_items,
+        reddit_sources=frozenset(source.id for source in reddit_sources),
+        reddit_limit=reddit_limit(config.reddit_share, config.max_items),
+        source_limits={
+            source.id: source.max_items for source in reddit_sources if source.max_items is not None
+        },
     )
     published = [entry.item for entry in ranked]
     if pictures is not None:
