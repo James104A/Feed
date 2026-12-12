@@ -164,7 +164,7 @@
 | SLICE-030/INV-02 | kept | AC-02 | No shell command holds a workflow value. |
 | SLICE-030/INV-03 | kept | AC-08 | Nothing is published to either address unless the memory was saved earlier in the run. |
 | SLICE-030/INV-05 | kept | AC-02 | The scoring key and the Reddit sign-in keys still reach only the feed-building step. |
-| SLICE-032/FR-08 | kept | AC-01 | The publish job still uploads and publishes to GitHub Pages after the save job; the Vercel publish is a further separate job. |
+| SLICE-032/FR-08 | kept | AC-01 | The publish job still uploads and publishes to GitHub Pages after the save job; the Vercel publish is a further separate job. Its AC-04 check of the exact list of jobs a daytime run has waits for open question 1. |
 | SLICE-032/FR-13 | kept | AC-08 | A failed save publishes nothing to either address. |
 | SLICE-032/INV-01 | kept | AC-03 | The Vercel publish job runs no feed build and installs none of the page's packages. |
 | SLICE-032/INV-02 | kept | AC-03 | The Vercel publish job has no write access; only the save and keepalive jobs do. |
@@ -202,4 +202,4 @@
 
 ## Open questions
 
-- None.
+- Should this slice's INV-07 also allow the SLICE-032 AC-04 check that a daytime refresh runs exactly the jobs guard, refresh, save, publish and keepalive, each succeeding (engine/tests/test_slice032_scenarios.py, test_ac04, `assert {name: job.status for name, job in result.jobs.items()} == dict.fromkeys(JOBS, "success")` with JOBS = ("guard", "refresh", "save", "publish", "keepalive")), to also list the Vercel publish job, with every other earlier workflow check unchanged? Recommended: yes, because FR-01 puts the Vercel publish in a job of its own in the refresh workflow, so a daytime run has six jobs and that check cannot stay exactly as it is; folding the Vercel publish into the publish job instead would break the SLICE-032 check that the publish job's steps are exactly "take-site", "upload", "deploy". Found while planning, after the first answer was folded in. Follow up: the product owner (James).
