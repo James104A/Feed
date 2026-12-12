@@ -131,3 +131,19 @@ def test_ac02_the_places_reddit_cannot_take_go_to_the_next_best_other_items(
     ]
     assert [item["url"] for item in feed["items"]] == best_reddit + best_blogs
     assert len(feed["items"]) == 60
+
+
+def test_ac03_a_reddit_share_of_0_keeps_reddit_out_of_the_feed(
+    fake_fetcher: FakeFetcherMaker, assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-03 (FR-01, FR-02, INV-01): with reddit_share 0, two subreddits of 10 posts and 5 blog items, the
+    feed holds the 5 blog items and no Reddit item, and neither Reddit source is listed as failing.
+    """
+    reddit = {subreddit_source("sub0"): list(range(1, 11)), subreddit_source("sub1"): list(range(11, 21))}
+
+    feed, _ = refresh(fake_fetcher, reddit, {"blog-a": list(range(21, 26))}, reddit_share=0)
+
+    assert_valid_feed(feed)
+    assert links_of(feed, reddit=True) == []
+    assert links_of(feed, reddit=False) == [blog_link("blog-a", item) for item in range(1, 6)]
+    assert feed["status"]["sources_failing"] == []
