@@ -147,3 +147,23 @@ def test_ac03_a_reddit_share_of_0_keeps_reddit_out_of_the_feed(
     assert links_of(feed, reddit=True) == []
     assert links_of(feed, reddit=False) == [blog_link("blog-a", item) for item in range(1, 6)]
     assert feed["status"]["sources_failing"] == []
+
+
+def test_ac04_a_reddit_share_of_100_leaves_only_the_feeds_own_bottom(
+    fake_fetcher: FakeFetcherMaker, assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-04 (FR-01, FR-02, INV-01): with max_items 60 and reddit_share 100, 175 Reddit posts all newer than
+    every blog item; the feed holds 60 items, all Reddit items, the 60 highest-ranked.
+    """
+    # Seven subreddits of 25 posts, 1 to 175 minutes old; the blog's 10 items are 200 to 209 minutes old.
+    reddit = {
+        subreddit_source(f"sub{index}"): [25 * index + post for post in range(1, 26)] for index in range(7)
+    }
+
+    feed, _ = refresh(fake_fetcher, reddit, {"blog-a": list(range(200, 210))}, reddit_share=100)
+
+    assert_valid_feed(feed)
+    assert failing(feed) == {}
+    best = [reddit_thread(f"sub{index}", post) for index in range(3) for post in range(1, 26)][:60]
+    assert [item["url"] for item in feed["items"]] == best
+    assert links_of(feed, reddit=False) == []
