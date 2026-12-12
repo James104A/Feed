@@ -26,6 +26,12 @@ MAX_SOURCE_BYTES = 5_000_000
 PAGE_TIMEOUT_SECONDS = 5.0
 MAX_PAGE_BYTES = 512 * 1024
 TOO_LARGE = "The source sent more than 5 MB"
+RELAY_FAILURE_HEADER: Final[str] = "X-Feed-Relay-Failure"
+RELAY_NOT_ALLOWED: Final[str] = "The relay does not allow this source's link"
+RELAY_FAILED: Final[str] = "The source could not be fetched (relay)"
+# The relay's own failure kinds and the one-line reason each becomes (FR-06 to FR-10); any other kind is
+# judged as the feed host's answer (FR-11, INV-12). Filled in by the relayed read's task.
+RELAY_REASONS: Final[Mapping[str, str]] = MappingProxyType({})
 _POLL_SECONDS = 0.05
 
 
@@ -171,6 +177,7 @@ def read_url(
     cut_at_cap: bool = False,
     total_seconds: float | None = None,
     clock: Callable[[], float] = time.monotonic,
+    failure_reasons: Mapping[str, str] | None = None,
 ) -> bytes:
     """Return the body of `url`, following redirects; by default a 15-second timeout and a 5 MB cap.
 
@@ -231,6 +238,36 @@ def read_feed(
 ) -> bytes:
     """GET `url` as a feed reader: `read_url` with `FEED_HEADERS`, the 5 MB cap and the 15-second timeout."""
     return read_url(client, "GET", url, headers=FEED_HEADERS, total_seconds=total_seconds, clock=clock)
+
+
+def relay_address(relay_url: str, link: str) -> str:
+    """`relay_url` with the one query parameter `url` set to `link`, percent-encoded (FR-01)."""
+    raise NotImplementedError
+
+
+def read_relayed_feed(
+    client: httpx.Client,
+    relay_url: str,
+    link: str,
+    *,
+    total_seconds: float | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> bytes:
+    """GET `relay_address(relay_url, link)` as a feed reader (FEED_HEADERS, 5 MB cap, 15 s timeout), with
+    `failure_reasons=RELAY_REASONS` (FR-01, FR-03, FR-06 to FR-11, INV-07, INV-12)."""
+    raise NotImplementedError
+
+
+def read_source_feed(
+    client: httpx.Client,
+    source: Source,
+    *,
+    total_seconds: float | None = None,
+    clock: Callable[[], float] = time.monotonic,
+) -> bytes:
+    """`read_relayed_feed` when `source.relay_url` is set, else `read_feed(client, source.url)` (FR-01,
+    FR-02). Asks exactly one address, once (INV-07)."""
+    raise NotImplementedError
 
 
 class HttpFetcher:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import cast
+from typing import Final, cast
 
 import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -15,6 +15,11 @@ NESTED_TOO_DEEPLY = "it is nested too deeply to read"
 
 # The most Reddit items one published feed may hold, as a percent of max_items, when none is set (FR-03).
 DEFAULT_REDDIT_SHARE: int = 25
+
+MAX_RELAY_URL_CHARS: Final[int] = 200
+RELAY_URL_PROBLEM: Final[str] = (
+    "relay_url must be an https address of at most 200 characters with no ?, # or @"
+)
 
 
 class ConfigError(Exception):
@@ -36,6 +41,8 @@ class Source(_Frozen):
     subreddit: str | None = None
     # INV-02: a Reddit source's own limit; None means no limit of its own.
     max_items: int | None = None
+    # The relay address this source is read through; None reads directly.
+    relay_url: str | None = None
 
 
 class Topic(_Frozen):
@@ -68,6 +75,8 @@ class _Settings(_Frozen):
     quality_floor: int = 35
     # Read as written and bounded by `reddit_setting_problems` (FR-04, FR-05).
     reddit_share: object = DEFAULT_REDDIT_SHARE
+    # Read as written and bounded by `relay_url_problem` (FR-15, INV-09).
+    relay_url: object = None
 
 
 class _RawSource(_Frozen):
@@ -80,6 +89,8 @@ class _RawSource(_Frozen):
     subreddit: str | None = None
     # Read as written and bounded by `reddit_setting_problems` for Reddit sources (FR-06).
     max_items: object = None
+    # FR-13: only YAML true or false (a later task makes it StrictBool).
+    relay: bool = False
 
 
 class _RawTopic(_Frozen):
@@ -142,6 +153,21 @@ def reddit_setting_problems(data: object) -> list[Problem]:
         elif key == "topics":
             found.extend(_reddit_source_problems(value))
     return found
+
+
+def relay_url_problem(value: object) -> str | None:
+    """RELAY_URL_PROBLEM when `value` is not text, is longer than MAX_RELAY_URL_CHARS (judged first), does not
+    start with "https://", or holds "?", "#" or "@"; else None (FR-15, INV-09)."""
+    raise NotImplementedError
+
+
+def relay_setting_problems(data: object) -> list[Problem]:
+    """FR-14, FR-15, FR-16: each relay problem in the parsed source list, in file order, as (location,
+    reason). Locations: ("settings", "relay_url") for RELAY_URL_PROBLEM; ("topics", t, "sources", s,
+    "relay") for "source <id> has relay: true but settings.relay_url is not set" and
+    "source <id> is a Reddit source and cannot be read through the relay". Only a relay value that is the
+    boolean True counts as relay: true."""
+    raise NotImplementedError
 
 
 def _read_yaml(path: Path) -> object:
