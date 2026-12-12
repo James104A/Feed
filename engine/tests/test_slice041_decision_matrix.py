@@ -1,4 +1,5 @@
-"""The decision matrix of SLICE-041: rules R1 to R7, 16 cases, built from `matrix-cases.json` (ADR-0004).
+"""The decision matrix of SLICE-041: rules R1 to R7, 16 cases, built from `fixtures/slice041_matrix_cases.json`,
+a copy of the cell's `matrix-cases.json` (ADR-0004).
 
 Requirements traced here: FR-01, FR-02, FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10 and
 INV-01, INV-02, INV-03, INV-04, INV-05, INV-06.
@@ -33,7 +34,7 @@ from slice041_scaffolding import (
     run_prepare,
 )
 
-MATRIX_FILE = Path(__file__).resolve().parents[2].parent / "matrix-cases.json"
+MATRIX_FILE = Path(__file__).parent / "fixtures" / "slice041_matrix_cases.json"
 FAILED_LINE = "vercel-publish.sh: the Vercel publish failed; the last Vercel deployment stays in place"
 LIMIT_LINE = "Publishing to Vercel; it is stopped after 600 seconds."  # INV-05, FR-06: the bound is announced
 TOOL = "vercel@66.6.0"  # INV-04: one exact release
@@ -53,7 +54,7 @@ class Case:
 
 
 def load_cases() -> list[Case]:
-    """Every case of `matrix-cases.json`, as written there."""
+    """Every case of the saved copy of `matrix-cases.json`, as written there."""
     raw: list[dict[str, Any]] = json.loads(MATRIX_FILE.read_text(encoding="utf-8"))
     return [
         Case(
