@@ -1,0 +1,108 @@
+"""Reddit cannot take over the feed: the limit scenarios of SLICE-037 (AC-01 to AC-05).
+
+Each runs the real `run_refresh` with no Reddit reader, so every Reddit source is read from its public feed
+through `fake_fetcher`, and nothing reaches Reddit or a network (ADR-0004, SLICE-012/INV-01). Judging is off,
+so items rank by freshness alone and the newest rank first (ADR-0009). The feeds are built with the helpers
+of `test_slice037_decision_matrix.py`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from feed_engine.config import Config, Source, Topic
+from feed_engine.normalize import Item, normalize_source
+from feed_engine.rank import rank_items
+from feed_engine.refresh import run_refresh
+from feed_engine.sources.reddit import parse_feed
+from shared_scaffolding import NOW
+from slice035_scaffolding import failing
+from test_slice037_decision_matrix import blog_feed, blog_link, reddit_feed, reddit_thread
+
+FakeFetcherMaker = Callable[[Mapping[str, bytes | Exception]], Any]
+TOPICS = (Topic(id="reddit", label="Reddit"), Topic(id="ai", label="AI"))
+
+
+def subreddit_source(subreddit: str, max_items: int | None = None) -> Source:
+    """A Reddit source for `subreddit`, as the source list makes one (kind reddit), with its own limit."""
+    return Source(
+        id=f"reddit-{subreddit}",
+        url=f"https://old.reddit.com/r/{subreddit}/",
+        topic="reddit",
+        kind="reddit",
+        subreddit=subreddit,
+        max_items=max_items,
+    )
+
+
+def blog_source(source_id: str) -> Source:
+    return Source(id=source_id, url=f"https://{source_id}.example/feed.xml", topic="ai")
+
+
+def refresh(
+    fake_fetcher: FakeFetcherMaker,
+    reddit: Mapping[Source, list[int]],
+    blogs: Mapping[str, list[int]],
+    **settings: Any,
+) -> tuple[dict[str, Any], list[Item]]:
+    """Run `run_refresh` over the Reddit sources and blogs, each item published the given minutes before NOW.
+
+    Returns the feed and every item the sources sent, as the refresh reads them.
+    """
+    feeds: dict[str, bytes] = {}
+    sources: list[Source] = []
+    items: list[Item] = []
+    for source, minutes in reddit.items():
+        feeds[source.id] = reddit_feed(source.subreddit or "", minutes)
+        sources.append(source)
+        items.extend(parse_feed(source, feeds[source.id]))
+    for source_id, minutes in blogs.items():
+        feeds[source_id] = blog_feed(source_id, minutes)
+        sources.append(blog_source(source_id))
+        items.extend(normalize_source(sources[-1], feeds[source_id]))
+    config = Config(window_hours=36, max_items=60, topics=TOPICS, sources=tuple(sources), **settings)
+    return run_refresh(config, fake_fetcher(feeds), NOW), items
+
+
+def links_of(feed: Mapping[str, Any], *, reddit: bool) -> list[str]:
+    """The links of the feed's Reddit items (or of its other items), in feed order."""
+    return [item["url"] for item in feed["items"] if item["source"]["id"].startswith("reddit-") == reddit]
+
+
+def test_ac01_with_no_reddit_share_setting_reddit_holds_at_most_15_of_60_places(
+    fake_fetcher: FakeFetcherMaker, assert_valid_feed: Callable[[object], None]
+) -> None:
+    """AC-01 (FR-01, FR-02, FR-03, INV-01): seven subreddits send 25 posts each and blogs 30 items; with no
+    reddit_share setting the share is 25, so the feed holds exactly 15 Reddit items (25% of 60) and all 30
+    blog items, and the 15 are the 15 highest-ranked of the 175 Reddit posts, in rank order.
+    """
+    subreddits = [subreddit_source(f"sub{number}") for number in range(1, 8)]
+    # Reddit posts and blog items alternate in age, so neither kind is all above the other.
+    reddit = {
+        source: [2 * (25 * index + post) + 1 for post in range(25)] for index, source in enumerate(subreddits)
+    }
+    blogs = {"blog-a": [4 * item + 2 for item in range(15)], "blog-b": [4 * item + 4 for item in range(15)]}
+
+    feed, items = refresh(fake_fetcher, reddit, blogs)
+
+    assert_valid_feed(feed)
+    assert failing(feed) == {}
+    ranked = rank_items(
+        items,
+        now=NOW,
+        scores=None,
+        priors={},
+        kinds={source.id: "reddit" for source in subreddits},
+        quality_floor=35,
+        max_items=len(items),
+    )
+    best_reddit = [entry.item.url for entry in ranked if entry.item.source_id.startswith("reddit-")][:15]
+    assert len(links_of(feed, reddit=True)) == 15  # FR-02: 25% of 60, rounded down
+    assert links_of(feed, reddit=True) == best_reddit
+    assert sorted(links_of(feed, reddit=False)) == sorted(
+        blog_link(source_id, number) for source_id in blogs for number in range(1, 16)
+    )
+    assert len(feed["items"]) == 45
+    assert all(link.startswith("https://old.reddit.com/r/sub") for link in best_reddit)
+    assert reddit_thread("sub1", 1) in best_reddit
