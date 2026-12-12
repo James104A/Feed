@@ -43,7 +43,8 @@ An **Interests** screen in Feed shows your topics (each at Less / Normal / More)
 
 1. **Decisions only James can make** (recommended answer in bold; the full list of 15 is in the elicitation note, section 4):
    - Allow the site to hold your keys on your own devices and call Anthropic and GitHub from the browser? **Yes, with spend-limited, repo-scoped keys.** This changes PRD NFR-5.
-   - Chat model: **Sonnet 5.5** as the default (about 2¢ per turn, roughly $2/month at light use), switchable in one setting. Haiku 5.5 is the cheap fallback.
+   - Chat model: **Decided 2026-12-12 by James: Sonnet 5.5** (about 2¢ per turn, roughly $2/month at light use), switchable in one setting. Haiku 5.5 is the cheap fallback.
+   - Hosting and keys: **proposed in ADR-0013**. Feed moves to Vercel, the keys live in Vercel server functions behind a passcode, and the shared-origin question goes away.
    - Do you have, or plan, any other GitHub Pages site? Pages sites on one account share browser storage, so the keys would be exposed to them. **If yes, give Feed its own subdomain (about $12/year); if no, record a "no other Pages sites" rule.**
    - Should the app merge its own guarded PR? **Yes.** You already approved the change in Feed.
 2. **ADR changes, by pull request, accepted by James:** amend PRD NFR-5 and ADRs 0003, 0005, 0006, 0007 and 0009, and add one new ADR, "Device-held keys and in-site chat". Claude can draft them; only James accepts them.
