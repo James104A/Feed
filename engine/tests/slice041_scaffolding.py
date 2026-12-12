@@ -28,6 +28,13 @@ HOSTING_CONFIG = REPO_ROOT / ".github" / "vercel" / "config.json"
 _END_OF_CALL = "--end-of-call--"
 _STAND_IN = f"""#!/usr/bin/env bash
 {{ printf '%s\\n' "$@"; echo '{_END_OF_CALL}'; }} >> "$STAND_IN_CALLS"
+for argument in "$@"; do  # a bundler writes the file named by --outfile=
+  case "$argument" in
+    --outfile=*)
+      mkdir -p "$(dirname "${{argument#--outfile=}}")"
+      echo "// stand-in bundle" > "${{argument#--outfile=}}" ;;
+  esac
+done
 case "$STAND_IN_MODE" in
   succeeds) exit 0 ;;
   refuses) echo "Error: the token is not valid" >&2; exit 1 ;;
@@ -94,6 +101,22 @@ def run_deploy(
 ) -> PublishRun:
     """Run `vercel-publish.sh deploy OUT` with a stand-in `npx` first on PATH; never the network."""
     out.mkdir(parents=True, exist_ok=True)
+    env, calls_file = _stand_in_env(tmp_path, tool)
+    if token is not None:
+        env["VERCEL_TOKEN"] = token
+    if limit_seconds is not None:
+        env["VERCEL_PUBLISH_LIMIT_SECONDS"] = limit_seconds
+    return _run_with_stand_in("deploy", out, env, calls_file)
+
+
+def run_bundle(out: Path, tmp_path: Path) -> PublishRun:
+    """Run `vercel-publish.sh bundle-relay OUT` with a stand-in `npx` that writes the bundle; no key."""
+    env, calls_file = _stand_in_env(tmp_path, "succeeds")
+    return _run_with_stand_in("bundle-relay", out, env, calls_file)
+
+
+def _stand_in_env(tmp_path: Path, tool: str) -> tuple[dict[str, str], Path]:
+    """The environment of a script run with the stand-in `npx` first on PATH, and the file its calls go to."""
     bin_dir = tmp_path / "stand-in-bin"
     bin_dir.mkdir(exist_ok=True)
     npx = bin_dir / "npx"
@@ -109,12 +132,13 @@ def run_deploy(
         VERCEL_TEAM=VERCEL_TEAM,
         VERCEL_PROJECT=VERCEL_PROJECT,
     )
-    if token is not None:
-        env["VERCEL_TOKEN"] = token
-    if limit_seconds is not None:
-        env["VERCEL_PUBLISH_LIMIT_SECONDS"] = limit_seconds
+    return env, calls_file
+
+
+def _run_with_stand_in(subcommand: str, out: Path, env: dict[str, str], calls_file: Path) -> PublishRun:
+    """Run `vercel-publish.sh SUBCOMMAND OUT` from the root of the checkout and read the stand-in's calls."""
     done = subprocess.run(  # noqa: S603
-        ["bash", str(SCRIPT), "deploy", str(out)],  # noqa: S607
+        ["bash", str(SCRIPT), subcommand, str(out)],  # noqa: S607
         cwd=REPO_ROOT,
         env=env,
         capture_output=True,
