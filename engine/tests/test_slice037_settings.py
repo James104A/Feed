@@ -157,3 +157,29 @@ def test_ac07_an_out_of_range_reddit_setting_with_last_good_settings_still_compl
     assert feed["status"]["sources_failing"] == []
     state = json.loads((tmp_path / "state" / "items.json").read_text(encoding="utf-8"))
     assert state["last_good_config"]["feeds"] == good
+
+
+def test_ac08_an_out_of_range_reddit_source_max_items_is_refused_with_its_source_named(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """AC-08 (FR-04, FR-06, INV-03): with no last good settings, reddit_share 200 and "reddit-nfl" max_items
+    0 are refused with the one line naming both, in file order, joined by "; "; nothing is changed.
+    """
+    prepare(tmp_path, monkeypatch, source_list(reddit_share="200", nfl_max_items="0"))
+    write_earlier_feed(tmp_path)
+    before = snapshot(tmp_path)
+    capsys.readouterr()
+
+    code = refresh_command()
+
+    captured = capsys.readouterr()
+    assert code != 0
+    assert captured.out == ""
+    assert captured.err == (
+        "The source list feeds.yaml is not usable: "
+        "reddit_share must be a whole number from 0 to 100, not 200; "
+        "source reddit-nfl max_items must be a whole number from 1 to 60, not 0\n"
+    )
+    assert snapshot(tmp_path) == before
