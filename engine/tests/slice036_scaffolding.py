@@ -69,6 +69,23 @@ def feed_reader_only(content: bytes) -> Callable[[httpx.Request], httpx.Response
     return answer
 
 
+def feed_readers_only(
+    serve: Callable[[httpx.Request], httpx.Response],
+) -> Callable[[httpx.Request], httpx.Response]:
+    """A host that passes a request asked as a feed reader on to `serve`, and answers 403 to any other.
+
+    Put before a stand-in's routes (`RedditStandIn().transport().handle_request`), only feed readers reach
+    them.
+    """
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if asked_as_feed_reader(request):
+            return serve(request)
+        return httpx.Response(403, content=b"forbidden")
+
+    return answer
+
+
 def turned_away(status: int) -> Callable[[httpx.Request], httpx.Response]:
     """A host that answers `status` to every request (403 turns it away, 429 asks it to slow down)."""
 
