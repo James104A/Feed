@@ -34,6 +34,13 @@ const FAILURES: Readonly<Record<FailureKind, { status: number; text: string }>> 
   failed: { status: 502, text: "The feed could not be read." },
 }
 
+// The relay is served on Feed's own address: whatever a host sent is never run as a page there (INV-05).
+const SAFETY_HEADERS: Readonly<Record<string, string>> = {
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Content-Security-Policy": "sandbox; default-src 'none'",
+}
+
 class RelayFailure extends Error {
   readonly kind: FailureKind
 
@@ -77,8 +84,8 @@ function failure(kind: FailureKind): Response {
   return new Response(text, {
     status,
     headers: {
+      ...SAFETY_HEADERS,
       "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-store",
       [FAILURE_HEADER]: kind,
     },
   })
@@ -101,7 +108,7 @@ function redirectTarget(answer: Response, from: string): string | null {
 
 /** Read the host's answer to the end within the byte limit and pass back its outcome, text and kind of text. */
 async function passBack(answer: Response, expired: Promise<never>): Promise<Response> {
-  const headers = new Headers({ "Cache-Control": "no-store" })
+  const headers = new Headers(SAFETY_HEADERS)
   const kind = answer.headers.get("Content-Type")
   if (kind !== null) headers.set("Content-Type", kind)
   if (answer.body === null) return new Response(null, { status: answer.status, headers })
