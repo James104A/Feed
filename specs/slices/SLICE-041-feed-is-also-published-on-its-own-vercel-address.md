@@ -169,7 +169,7 @@
 | SLICE-032/INV-01 | kept | AC-03 | The Vercel publish job runs no feed build and installs none of the page's packages. |
 | SLICE-032/INV-02 | kept | AC-03 | The Vercel publish job has no write access; only the save and keepalive jobs do. |
 | SLICE-032/INV-03 | kept | AC-03 | Any checkout in the Vercel publish job leaves no sign-in in the checkout. |
-| SLICE-032/INV-06 | changed | INV-07 | Open question 1: the SLICE-004 check that the refresh workflow names exactly three stored keys cannot stay unchanged once VERCEL_TOKEN is named; waits for the product owner's answer. |
+| SLICE-032/INV-06 | changed | INV-07 | Answered yes by James (Feed owner): the SLICE-004 check of the stored keys the refresh workflow names also lists VERCEL_TOKEN (allowed only in the Vercel publishing step), the SLICE-030 check that looks for it looks for its new form, and every other earlier workflow check stays unchanged. |
 | SLICE-003/FR-01 | kept | AC-09 | The manifest, its icons and its full-screen display are served at the Vercel address unchanged. |
 | SLICE-003/FR-02 | kept | AC-09 | The service worker at the root of the Vercel address keeps a saved copy of the page and feed, and the phone checks for a newer one. |
 
@@ -193,6 +193,7 @@
 - Decided without a PM: a Vercel publish is stopped after 10 minutes (INV-05, FR-06), bounding time spent on an outside service as CLAUDE.md asks; a prebuilt deployment of a site this size normally finishes in about a minute, and 10 minutes stays well inside the 30-minute refresh interval.
 - Decided without a PM: the service worker and the feed file are served with the instruction to check for a newer copy before using a saved one (FR-10), so a refresh reaches an installed app at the next open as it does on Pages; the hashed assets need no such instruction.
 - Decided without a PM: the warning text "VERCEL_TOKEN is not stored, so Feed was not published to Vercel." follows the plain one-line style of the refresh's existing messages.
+- Answered by James (Feed owner) (2026-12-12T14:44:28Z, in conversation): should SLICE-032/INV-06 change so that the SLICE-004 check of the stored keys the refresh workflow names also lists VERCEL_TOKEN (allowed only in the Vercel publishing step), and the SLICE-030 check that looks for that check looks for its new form, with every other earlier workflow check unchanged (INV-07)? "Yes." Source: .factory/local/answers/LOCAL-031.json.
 - Owner's one-time setup, from ADR-0013's consequences: create a Vercel access token scoped to the team james-frauens-projects; store it in the GitHub repository as the Actions secret VERCEL_TOKEN; do not connect the repository through Vercel's own Git integration, so only the refresh publishes; after the first Vercel publish, open the new address and add it to the home screen.
 
 ## Accepted defaults
@@ -201,4 +202,4 @@
 
 ## Open questions
 
-- Should SLICE-032/INV-06 change so that the SLICE-004 check of the stored keys the refresh workflow names also lists VERCEL_TOKEN (allowed only in the Vercel publishing step), and the SLICE-030 check that looks for that check looks for its new form, with every other earlier workflow check unchanged (this slice's INV-07)? Recommended: yes, because ADR-0013 puts the Vercel key in the refresh workflow as a GitHub Actions secret and no workflow can name it while that check stays exactly as it is. Follow up: the product owner (James).
+- None.
