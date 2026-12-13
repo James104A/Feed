@@ -15,7 +15,7 @@ from dataclasses import dataclass
 import httpx
 
 from feed_engine.config import Config, Source
-from feed_engine.fetch import TIMEOUT_SECONDS, Fetcher, FetchError, read_feed
+from feed_engine.fetch import TIMEOUT_SECONDS, Fetcher, FetchError, read_source_feed
 from feed_engine.normalize import SourceUnreadable, normalize_source
 from feed_engine.text import one_line
 
@@ -54,7 +54,7 @@ class LinkFetcher:
         self._clock = clock
 
     def fetch(self, source: Source) -> bytes:
-        return read_feed(self._client, source.url, total_seconds=TIMEOUT_SECONDS, clock=self._clock)
+        return read_source_feed(self._client, source, total_seconds=TIMEOUT_SECONDS, clock=self._clock)
 
 
 def _reason(text: str) -> str:

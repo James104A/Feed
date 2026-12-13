@@ -5,6 +5,9 @@
 #   vercel-publish.sh prepare SITE_DIR OUT_DIR
 #       Make OUT_DIR/.vercel/output/static a copy of SITE_DIR and add the hosting settings beside it.
 #
+#   vercel-publish.sh bundle-relay OUT_DIR
+#       Add the feed relay to OUT_DIR/.vercel/output as the function api/relay (run prepare first).
+#
 #   vercel-publish.sh deploy OUT_DIR
 #       Publish OUT_DIR/.vercel/output to Vercel with one pinned release of the Vercel tool. The step's own
 #       settings are read: the stored key, the team, the project and, to shorten the limit only, the limit.
@@ -13,6 +16,8 @@ set -euo pipefail
 VERCEL_CLI="vercel@66.6.0"
 PUBLISH_LIMIT_SECONDS=600
 HOSTING_CONFIG=".github/vercel/config.json"
+BUNDLER="esbuild@0.25.12"
+RELAY_HANDLER=".github/vercel/relay-handler.cjs"
 
 fail() {
   echo "vercel-publish.sh: $1" >&2
@@ -29,6 +34,29 @@ prepare() {
   mkdir -p "$out/.vercel/output/static"
   cp -a "$site/." "$out/.vercel/output/static/"
   cp "$HOSTING_CONFIG" "$out/.vercel/output/config.json"
+}
+
+# SLICE-039 (FR-20): `vercel deploy --prebuilt` sends only .vercel/output, so the relay goes in it as a function
+# that Vercel serves at /api/relay. It is the handler and the relay's sources in one file, made with one pinned
+# release of the bundler, and it is given no key or other value (INV-08).
+bundle_relay() {
+  [ "$#" -eq 1 ] || fail "usage: vercel-publish.sh bundle-relay OUT_DIR"
+  local output="$1/.vercel/output"
+  [ -d "$output/static" ] || fail "the site was not prepared in $1: run prepare first"
+  [ -f "$RELAY_HANDLER" ] || fail "the relay file $RELAY_HANDLER does not exist"
+  local function_dir="$output/functions/api/relay.func"
+  rm -rf "$function_dir"
+  mkdir -p "$function_dir"
+  npx --yes "$BUNDLER" "$RELAY_HANDLER" --bundle --platform=node --target=node22 --format=cjs \
+    "--outfile=$function_dir/index.js" || fail "the relay could not be bundled"
+  [ -f "$function_dir/index.js" ] || fail "the relay bundle was not made"
+  printf '%s\n' '{' \
+    '  "runtime": "nodejs22.x",' \
+    '  "handler": "index.js",' \
+    '  "launcherType": "Nodejs",' \
+    '  "shouldAddHelpers": false,' \
+    '  "maxDuration": 20' \
+    '}' > "$function_dir/.vc-config.json"
 }
 
 deploy() {
@@ -61,6 +89,7 @@ deploy() {
 
 case "${1:-}" in
   prepare) shift && prepare "$@" ;;
+  bundle-relay) shift && bundle_relay "$@" ;;
   deploy) shift && deploy "$@" ;;
-  *) fail "usage: vercel-publish.sh prepare SITE_DIR OUT_DIR | deploy OUT_DIR" ;;
+  *) fail "usage: vercel-publish.sh prepare SITE_DIR OUT_DIR | bundle-relay OUT_DIR | deploy OUT_DIR" ;;
 esac

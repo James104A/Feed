@@ -1,0 +1,9 @@
+{
+  "allowedFeeds": [
+    "https://bengretch.substack.com/feed",
+    "https://cloudedjudgement.substack.com/feed",
+    "https://fintechbusinessweekly.substack.com/feed"
+  ],
+  "userAgent": "Mozilla/5.0 (compatible; feed-engine/0.1.0; +https://github.com/James104A/Feed)",
+  "accept": "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.8"
+}

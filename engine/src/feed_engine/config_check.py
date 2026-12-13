@@ -22,7 +22,9 @@ from feed_engine.config import (
     _whole_number,
     load_config,
     reddit_setting_problems,
+    relay_setting_problems,
 )
+from feed_engine.relay_list import RELAY_FEEDS_FILE, relay_list_problems
 from feed_engine.state import MAX_SETTINGS_BYTES
 from feed_engine.text import one_line
 
@@ -133,6 +135,8 @@ def _located(node: yaml.Node | None, data: Any) -> list[tuple[int, str]]:
                     found.append((_line(node, ("settings", name)), checked))
     # FR-07: each out-of-range Reddit setting at its line, judged by the refresh's own rule.
     found.extend((_line(node, where), reason) for where, reason in reddit_setting_problems(data))
+    # FR-14 to FR-16: each relay problem at its line, judged by the refresh's own rule.
+    found.extend((_line(node, where), reason) for where, reason in relay_setting_problems(data))
     try:
         _RawConfig.model_validate(data)
     except ValidationError as error:
@@ -192,13 +196,30 @@ def _source_list_problems(path: Path) -> list[str]:
     return problems
 
 
+def _relay_list_check(config_path: Path) -> list[str]:
+    """FR-17, FR-18: the relay's list problems for a valid source list, when the project's list is there."""
+    relay_feeds = config_path.parent / RELAY_FEEDS_FILE
+    if not relay_feeds.is_file():
+        return []
+    try:
+        return relay_list_problems(config_path, relay_feeds)
+    except (OSError, ValueError, KeyError, TypeError):
+        return [f"{RELAY_FEEDS_FILE}: the relay's list of allowed feeds cannot be read"]
+
+
 def config_problems(config_path: Path) -> list[str]:
     """Every problem in the source list at `config_path` and the interests file beside it, one line each.
 
-    Source list problems come first, in file order, then interests problems. At most 20 lines are
+    Source list problems come first, in file order (then the relay's list problems, when the project's
+    relay list is beside the source list), then interests problems. At most 20 lines are
     returned, then a count of the rest; each line is on one line and at most 300 characters.
     """
-    problems = _source_list_problems(config_path) + _interests_problems(config_path.parent / INTERESTS_FILE)
+    source_problems = _source_list_problems(config_path)
+    problems = (
+        source_problems
+        + ([] if source_problems else _relay_list_check(config_path))
+        + _interests_problems(config_path.parent / INTERESTS_FILE)
+    )
     lines = [one_line(problem)[:MAX_LINE_CHARS] for problem in problems[:MAX_PROBLEM_LINES]]
     if len(problems) > MAX_PROBLEM_LINES:
         lines.append(f"... and {len(problems) - MAX_PROBLEM_LINES} more problems")

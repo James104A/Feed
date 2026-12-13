@@ -1,0 +1,2103 @@
+[
+  {
+    "id": "R1-1",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-2",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-3",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-4",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-5",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-6",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-7",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-8",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-9",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-10",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-11",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-12",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-13",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-14",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-15",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-16",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-17",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-18",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-19",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-20",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-21",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-22",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-23",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-24",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-25",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-26",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-27",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R1-28",
+    "rule": "R1",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source read directly from its host as today; the relay is not asked",
+    "message": "",
+    "side_effects": "Feed file written as today",
+    "covers": [
+      "FR-02"
+    ]
+  },
+  {
+    "id": "R2-1",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-2",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-3",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-4",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-5",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-6",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-7",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-8",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-9",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-10",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-11",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-12",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-13",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R2-14",
+    "rule": "R2",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with the reason a direct read gives for that failure, such as \"Could not connect to the source\"; refresh completes and other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-11",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R3-1",
+    "rule": "R3",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The relay does not allow this source's link\"; refresh completes and other sources still appear",
+    "message": "The relay does not allow this source's link",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-06",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R3-2",
+    "rule": "R3",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The relay does not allow this source's link\"; refresh completes and other sources still appear",
+    "message": "The relay does not allow this source's link",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-06",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R3-3",
+    "rule": "R3",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The relay does not allow this source's link\"; refresh completes and other sources still appear",
+    "message": "The relay does not allow this source's link",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-06",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R3-4",
+    "rule": "R3",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The relay does not allow this source's link\"; refresh completes and other sources still appear",
+    "message": "The relay does not allow this source's link",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-06",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R3-5",
+    "rule": "R3",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The relay does not allow this source's link\"; refresh completes and other sources still appear",
+    "message": "The relay does not allow this source's link",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-06",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R3-6",
+    "rule": "R3",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The relay does not allow this source's link\"; refresh completes and other sources still appear",
+    "message": "The relay does not allow this source's link",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-06",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R3-7",
+    "rule": "R3",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The relay does not allow this source's link\"; refresh completes and other sources still appear",
+    "message": "The relay does not allow this source's link",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-06",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R4-1",
+    "rule": "R4",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "The source's items appear; the relay was asked once and the source's host was not asked directly",
+    "message": "",
+    "side_effects": "Feed file written with the source's items",
+    "covers": [
+      "FR-01",
+      "FR-03",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R5-1",
+    "rule": "R5",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The source answered with HTTP status <status>\"; other sources still appear",
+    "message": "The source answered with HTTP status <status>",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-03",
+      "INV-07"
+    ]
+  },
+  {
+    "id": "R6-1",
+    "rule": "R6",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The source did not return a readable RSS or Atom feed\"; other sources still appear",
+    "message": "The source did not return a readable RSS or Atom feed",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-03"
+    ]
+  },
+  {
+    "id": "R7-1",
+    "rule": "R7",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The source sent more than 5 MB\"; other sources still appear",
+    "message": "The source sent more than 5 MB",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-07"
+    ]
+  },
+  {
+    "id": "R8-1",
+    "rule": "R8",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The source timed out after 15 seconds\"; other sources still appear",
+    "message": "The source timed out after 15 seconds",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-08"
+    ]
+  },
+  {
+    "id": "R9-1",
+    "rule": "R9",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"Could not connect to the source\"; other sources still appear",
+    "message": "Could not connect to the source",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-09"
+    ]
+  },
+  {
+    "id": "R10-1",
+    "rule": "R10",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Refresh reads a source"
+    },
+    "expected_outcome": "Source listed as failing with \"The source could not be fetched (relay)\"; other sources still appear",
+    "message": "The source could not be fetched (relay)",
+    "side_effects": "Feed file written without this source",
+    "covers": [
+      "FR-10",
+      "INV-12"
+    ]
+  },
+  {
+    "id": "R11-1",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-2",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-3",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-4",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-5",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-6",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-7",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-8",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-9",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-10",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-11",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-12",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-13",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-14",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-15",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-16",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-17",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-18",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-19",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-20",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-21",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-22",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-23",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-24",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-25",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-26",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-27",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "No",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R11-28",
+    "rule": "R11",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "No",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "Refused with \"This feed is not on the relay's list.\" and no feed host is asked",
+    "message": "This feed is not on the relay's list.",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "INV-01",
+      "INV-10"
+    ]
+  },
+  {
+    "id": "R12-1",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R12-2",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R12-3",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R12-4",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R12-5",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R12-6",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R12-7",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R12-8",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R12-9",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R12-10",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Refused",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R12-11",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R12-12",
+    "rule": "R12",
+    "conditions": {
+      "Feed host answer": "Not a feed",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The feed host is asked once with the reader identity and feed formats, and its answer is passed back unchanged",
+    "message": "",
+    "side_effects": "The host's outcome and feed text passed back to the caller",
+    "covers": [
+      "FR-04",
+      "INV-04",
+      "INV-05",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R13-1",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-2",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-3",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-4",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-5",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-6",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-7",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-8",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "Yes",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-9",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-10",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Over 5 MB",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-11",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-12",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Too slow",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-13",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-14",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Unreachable",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-15",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "Yes",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  },
+  {
+    "id": "R13-16",
+    "rule": "R13",
+    "conditions": {
+      "Feed host answer": "Other failure",
+      "Link on the relay's list": "Yes",
+      "Relay reachable": "No",
+      "Source has relay true": "No",
+      "Step": "Relay gets a request"
+    },
+    "expected_outcome": "The relay stops within 5,000,000 bytes and 15 seconds and tells the caller which of the four failures happened, passing back no feed text",
+    "message": "",
+    "side_effects": "The failure passed back to the caller",
+    "covers": [
+      "INV-03",
+      "INV-11",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10"
+    ]
+  }
+]

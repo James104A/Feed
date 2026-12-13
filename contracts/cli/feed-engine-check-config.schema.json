@@ -66,6 +66,18 @@
       "description": "Any reason the refresh's loader refuses the source list that none of the problems above located; the loader's own one-line reason, unchanged. So the check never passes a source list the refresh refuses (FR-01, FR-02).",
       "message": "<path>: <the loader's reason>"
     },
+    "relay-without-address": {
+      "description": "SLICE-039 FR-14: a source has relay: true but settings.relay_url is not set. <line> is the line of that source's relay key. A relay value other than true or false is the existing 'field-type' problem, with <field> topics[<t>].sources[<s>].relay and <kind> 'true or false' (SLICE-039 FR-13).",
+      "message": "<path> line <line>: source <id> has relay: true but settings.relay_url is not set"
+    },
+    "relay-address": {
+      "description": "SLICE-039 FR-15, INV-09: settings.relay_url is set and does not start with \"https://\", is longer than 200 characters, or contains '?', '#' or '@'; a value that is not text counts too. <line> is the line of relay_url. The length is judged before anything else in the value.",
+      "message": "<path> line <line>: relay_url must be an https address of at most 200 characters with no ?, # or @"
+    },
+    "relay-on-reddit": {
+      "description": "SLICE-039 FR-16: a Reddit source (kind: reddit) has relay: true. <line> is the line of that source's relay key.",
+      "message": "<path> line <line>: source <id> is a Reddit source and cannot be read through the relay"
+    },
     "interests-missing": {
       "description": "interests.md does not exist (FR-01, FR-02).",
       "message": "<interests path>: the interests file is missing"

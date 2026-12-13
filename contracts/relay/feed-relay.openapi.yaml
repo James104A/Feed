@@ -1,0 +1,187 @@
+openapi: 3.1.0
+# SLICE-039: the feed relay, one read-only server function on Feed's own Vercel site (ADR-0012, ADR-0013).
+# Callers: the engine's refresh and weekly link check (engine/src/feed_engine/fetch.py). Change additively only.
+info:
+  title: Feed relay
+  version: 1.0.0
+  description: >-
+    Reads one feed on the relay's fixed list of allowed feeds and passes the feed host's answer back
+    unchanged (SLICE-039 FR-04). It asks for nothing else, so it is never an open proxy (INV-01). It holds
+    no key, password or sign-in and needs none (INV-08); ADR-0013 asks no passcode of a read-only function
+    with a fixed list. The list is part of the relay itself and is changed only by a reviewed change to
+    the project (INV-02).
+  x-limits:
+    max_link_chars:
+      description: A requested link longer than this is refused before it is compared with the list (INV-10).
+      const: 2048
+    max_feed_bytes:
+      description: >-
+        The most of a feed host's answer the relay reads; past it the relay stops and answers 'too-large'
+        (INV-03, FR-07). The engine reads at most 5,000,000 bytes of the relay's own answer too
+        (SLICE-026/INV-03).
+      const: 5000000
+    max_seconds:
+      description: >-
+        The longest the relay spends on one request to a feed host, from the first request to the last
+        byte, redirects included; past it the relay stops and answers 'too-slow' (INV-03, FR-08).
+      const: 15
+    max_redirects:
+      description: >-
+        The most redirects the relay follows from an allowed link; one more is the 'failed' answer
+        (INV-11, FR-10). Only redirects to an address starting with "https://" are followed; any other is
+        'failed' too.
+      const: 5
+  x-upstream-request:
+    description: >-
+      What the relay sends a feed host: exactly these two request headers and nothing the caller sent (no
+      cookie, sign-in or other header) (INV-04). They equal the engine's USER_AGENT and FEED_ACCEPT
+      (engine/src/feed_engine/fetch.py, SLICE-036), and a test keeps them equal.
+    headers:
+      User-Agent: "Mozilla/5.0 (compatible; feed-engine/<engine version>; +https://github.com/James104A/Feed)"
+      Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.8"
+  x-failure-kinds:
+    description: >-
+      The value of X-Feed-Relay-Failure on an answer the relay makes itself, and the one-line reason the
+      engine lists a relayed source with for each (FR-06 to FR-10). Any other value, or none on an answer
+      other than 200, is judged as the feed host's answer: "The source answered with HTTP status <status>"
+      (FR-11, INV-12). The engine never takes text from the relay's answer into a reason (INV-12).
+    not-allowed: "The relay does not allow this source's link"
+    too-large: "The source sent more than 5 MB"
+    too-slow: "The source timed out after 15 seconds"
+    unreachable: "Could not connect to the source"
+    failed: "The source could not be fetched (relay)"
+paths:
+  /api/relay:
+    get:
+      operationId: relayFeed
+      summary: Read one allowed feed and pass the host's answer back (FR-04)
+      description: >-
+        The query must be exactly one parameter, url, whose value is, character for character, one of the
+        relay's allowed feed links (INV-01). Any other query (no url, two url values, another parameter, a
+        link over 2,048 characters, a link not on the list, including one that differs only in case or by
+        a query) is refused with 'not-allowed' and no host is asked (FR-05, INV-10). Each accepted request
+        asks the feed host once, afresh (INV-06).
+      parameters:
+        - name: url
+          in: query
+          required: true
+          description: An allowed feed link, exactly as the list holds it (FR-01, FR-04, INV-01).
+          schema:
+            type: string
+            maxLength: 2048
+      responses:
+        default:
+          description: >-
+            The feed host's own answer, passed back unchanged: its status code and its body, with only its
+            Content-Type header (FR-04, INV-05). Cookies and every other header the host sent are dropped
+            (INV-05). No X-Feed-Relay-Failure header.
+          headers:
+            Content-Type:
+              description: The feed host's Content-Type, when it sent one (INV-05).
+              schema: { type: string }
+            Cache-Control:
+              description: Always "no-store", so no copy of the answer is kept anywhere (INV-06).
+              schema: { type: string, const: no-store }
+          content:
+            "*/*":
+              schema: { type: string, format: binary, maxLength: 5000000 }
+        "403":
+          $ref: "#/components/responses/NotAllowed"
+          description: >-
+            The relay's refusal (FR-05); see NotAllowed. A feed host's own answer with status 403 is passed
+            back like any other (FR-04, AC-05, R11): it carries no X-Feed-Relay-Failure header, and the
+            engine judges it as the host's own answer (FR-11, INV-12).
+        "502":
+          $ref: "#/components/responses/RelayFailed"
+          description: >-
+            The relay's own failure (FR-07, FR-09, FR-10); see RelayFailed. A feed host's own answer with
+            status 502 is passed back like any other (FR-04): it carries no X-Feed-Relay-Failure header, and
+            the engine judges it as the host's own answer (FR-11, INV-12).
+        "504":
+          $ref: "#/components/responses/TooSlow"
+          description: >-
+            The relay's own timeout (FR-08); see TooSlow. A feed host's own answer with status 504 is passed
+            back like any other (FR-04): it carries no X-Feed-Relay-Failure header, and the engine judges it
+            as the host's own answer (FR-11, INV-12).
+    head:
+      operationId: refuseHead
+      description: Refused like every method other than GET (FR-05).
+      responses:
+        "403": { $ref: "#/components/responses/NotAllowed" }
+    post:
+      operationId: refusePost
+      description: Refused like every method other than GET (FR-05); the body is never read.
+      responses:
+        "403": { $ref: "#/components/responses/NotAllowed" }
+    put:
+      operationId: refusePut
+      description: Refused like every method other than GET (FR-05); the body is never read.
+      responses:
+        "403": { $ref: "#/components/responses/NotAllowed" }
+    delete:
+      operationId: refuseDelete
+      description: Refused like every method other than GET (FR-05).
+      responses:
+        "403": { $ref: "#/components/responses/NotAllowed" }
+    patch:
+      operationId: refusePatch
+      description: Refused like every method other than GET (FR-05); the body is never read.
+      responses:
+        "403": { $ref: "#/components/responses/NotAllowed" }
+    options:
+      operationId: refuseOptions
+      description: Refused like every method other than GET (FR-05).
+      responses:
+        "403": { $ref: "#/components/responses/NotAllowed" }
+components:
+  headers:
+    Failure:
+      description: Which failure the relay itself answers with (see info.x-failure-kinds).
+      schema:
+        type: string
+        enum: [not-allowed, too-large, too-slow, unreachable, failed]
+    NoStore:
+      description: Always "no-store" (INV-06).
+      schema: { type: string, const: no-store }
+  responses:
+    NotAllowed:
+      description: >-
+        FR-05, INV-01, INV-10: the request is not exactly one link on the list; no feed host was asked. The
+        engine lists the source with "The relay does not allow this source's link" (FR-06).
+      headers:
+        X-Feed-Relay-Failure:
+          schema: { type: string, const: not-allowed }
+        Cache-Control: { $ref: "#/components/headers/NoStore" }
+      content:
+        text/plain:
+          schema: { type: string, const: "This feed is not on the relay's list." }
+    RelayFailed:
+      description: >-
+        The relay could not pass a feed back. 'too-large': the host sent more than 5,000,000 bytes (FR-07,
+        INV-03). 'unreachable': no connection to the host could be made (FR-09). 'failed': any other
+        failure, including a sixth redirect or a redirect to an address not starting with "https://"
+        (FR-10, INV-11). The body is the relay's own fixed sentence for the kind, in this order: too-large,
+        unreachable, failed; never any feed text (INV-05).
+      headers:
+        X-Feed-Relay-Failure:
+          schema: { type: string, enum: [too-large, unreachable, failed] }
+        Cache-Control: { $ref: "#/components/headers/NoStore" }
+      content:
+        text/plain:
+          schema:
+            type: string
+            enum:
+              - The feed is too large.
+              - The feed host could not be reached.
+              - The feed could not be read.
+    TooSlow:
+      description: >-
+        FR-08, INV-03: the host had not finished its answer 15 seconds after the relay first asked it. The
+        body is the relay's own fixed sentence; no feed text is passed back (INV-05).
+      headers:
+        X-Feed-Relay-Failure:
+          schema: { type: string, const: too-slow }
+        Cache-Control: { $ref: "#/components/headers/NoStore" }
+      content:
+        text/plain:
+          schema: { type: string, const: "The feed host was too slow." }
