@@ -9,6 +9,7 @@
 #                       quality of 0.6 instead of 0.5 while AI is off or an item has no score)
 #   kind: <name>        engagement (points, comments) is compared only with sources of the same kind,
 #                       e.g. `kind: hn` for Hacker News; "feed" when absent
+#   relay: true         read the feed through the relay at settings.relay_url, for a host that turns away GitHub
 #
 # URL status: see docs/architecture.md §10. The "validate feeds" GitHub Action checks every URL live.
 
@@ -18,6 +19,7 @@ settings:
   max_items: 60           # the feed's bottom: never more than this many items
   timezone: America/New_York
   active_hours: [6, 24]   # refresh between 6am and midnight local time
+  relay_url: "https://feed-james-frauens-projects.vercel.app/api/relay" # where `relay: true` sources are read
 
 ai:
   model: claude-haiku-5-5 # see docs/adr/0007; claude-opus-5-5 is higher quality but ~$20/month here
@@ -45,7 +47,7 @@ topics:
     sources:
       - { id: reddit-dynastyff, kind: reddit, subreddit: DynastyFF, min_score: 50 }
       - { id: reddit-fantasyfootball, kind: reddit, subreddit: fantasyfootball, min_score: 200 }
-      - { id: stealing-signals, url: "https://bengretch.substack.com/feed" }
+      - { id: stealing-signals, url: "https://bengretch.substack.com/feed", relay: true }
 
   - id: ai
     label: AI
@@ -61,9 +63,9 @@ topics:
       - { id: economist-latest, url: "https://www.economist.com/latest/rss.xml", paywalled: true, max_items: 10 }
       - { id: economist-finance, url: "https://www.economist.com/finance-and-economics/rss.xml", paywalled: true }
       - { id: economist-business, url: "https://www.economist.com/business/rss.xml", paywalled: true }
-      - { id: clouded-judgement, url: "https://cloudedjudgement.substack.com/feed" }
+      - { id: clouded-judgement, url: "https://cloudedjudgement.substack.com/feed", relay: true }
       - { id: net-interest, url: "https://www.netinterest.co/feed" }
-      - { id: fintech-business-weekly, url: "https://fintechbusinessweekly.substack.com/feed" }
+      - { id: fintech-business-weekly, url: "https://fintechbusinessweekly.substack.com/feed", relay: true }
       - { id: fabricated-knowledge, url: "https://www.fabricatedknowledge.com/feed" }
 
   - id: dc

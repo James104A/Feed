@@ -105,7 +105,7 @@ CHECK_MEMORY_COMMAND = (
     'uv run --frozen --project engine feed-engine check-state --artifact "$MEMORY_DIR" '
     "--schema contracts/data/engine-state.schema.json --out state/items.json"
 )
-JOBS = ("guard", "refresh", "save", "publish", "keepalive")
+JOBS = ("guard", "refresh", "save", "publish", "vercel", "keepalive")  # INV-07, AC-10: `vercel` joins
 
 
 def settings_of(step: dict[str, Any]) -> dict[str, Any]:

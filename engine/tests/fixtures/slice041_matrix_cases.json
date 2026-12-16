@@ -1,0 +1,283 @@
+[
+  {
+    "id": "R1-1",
+    "rule": "R1",
+    "conditions": {
+      "Memory saved": "No",
+      "Pages publish succeeds": "Yes",
+      "Vercel key stored": "Yes",
+      "Vercel publish succeeds": "Yes"
+    },
+    "expected_outcome": "Last published feed stays at both addresses; nothing uploaded or published",
+    "message": "",
+    "side_effects": "Refresh recorded as failed",
+    "covers": [
+      "FR-08",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R1-2",
+    "rule": "R1",
+    "conditions": {
+      "Memory saved": "No",
+      "Pages publish succeeds": "No",
+      "Vercel key stored": "Yes",
+      "Vercel publish succeeds": "Yes"
+    },
+    "expected_outcome": "Last published feed stays at both addresses; nothing uploaded or published",
+    "message": "",
+    "side_effects": "Refresh recorded as failed",
+    "covers": [
+      "FR-08",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R1-3",
+    "rule": "R1",
+    "conditions": {
+      "Memory saved": "No",
+      "Pages publish succeeds": "Yes",
+      "Vercel key stored": "Yes",
+      "Vercel publish succeeds": "No"
+    },
+    "expected_outcome": "Last published feed stays at both addresses; nothing uploaded or published",
+    "message": "",
+    "side_effects": "Refresh recorded as failed",
+    "covers": [
+      "FR-08",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R1-4",
+    "rule": "R1",
+    "conditions": {
+      "Memory saved": "No",
+      "Pages publish succeeds": "No",
+      "Vercel key stored": "Yes",
+      "Vercel publish succeeds": "No"
+    },
+    "expected_outcome": "Last published feed stays at both addresses; nothing uploaded or published",
+    "message": "",
+    "side_effects": "Refresh recorded as failed",
+    "covers": [
+      "FR-08",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R1-5",
+    "rule": "R1",
+    "conditions": {
+      "Memory saved": "No",
+      "Pages publish succeeds": "Yes",
+      "Vercel key stored": "No",
+      "Vercel publish succeeds": "Yes"
+    },
+    "expected_outcome": "Last published feed stays at both addresses; nothing uploaded or published",
+    "message": "",
+    "side_effects": "Refresh recorded as failed",
+    "covers": [
+      "FR-08",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R1-6",
+    "rule": "R1",
+    "conditions": {
+      "Memory saved": "No",
+      "Pages publish succeeds": "No",
+      "Vercel key stored": "No",
+      "Vercel publish succeeds": "Yes"
+    },
+    "expected_outcome": "Last published feed stays at both addresses; nothing uploaded or published",
+    "message": "",
+    "side_effects": "Refresh recorded as failed",
+    "covers": [
+      "FR-08",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R1-7",
+    "rule": "R1",
+    "conditions": {
+      "Memory saved": "No",
+      "Pages publish succeeds": "Yes",
+      "Vercel key stored": "No",
+      "Vercel publish succeeds": "No"
+    },
+    "expected_outcome": "Last published feed stays at both addresses; nothing uploaded or published",
+    "message": "",
+    "side_effects": "Refresh recorded as failed",
+    "covers": [
+      "FR-08",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R1-8",
+    "rule": "R1",
+    "conditions": {
+      "Memory saved": "No",
+      "Pages publish succeeds": "No",
+      "Vercel key stored": "No",
+      "Vercel publish succeeds": "No"
+    },
+    "expected_outcome": "Last published feed stays at both addresses; nothing uploaded or published",
+    "message": "",
+    "side_effects": "Refresh recorded as failed",
+    "covers": [
+      "FR-08",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R2-1",
+    "rule": "R2",
+    "conditions": {
+      "Memory saved": "Yes",
+      "Pages publish succeeds": "Yes",
+      "Vercel key stored": "No",
+      "Vercel publish succeeds": "Yes"
+    },
+    "expected_outcome": "New feed and page published at the Pages address; Vercel publish skipped with \"VERCEL_TOKEN is not stored, so Feed was not published to Vercel.\"",
+    "message": "VERCEL_TOKEN is not stored, so Feed was not published to Vercel.",
+    "side_effects": "Working memory saved; refresh not recorded as failed",
+    "covers": [
+      "FR-02",
+      "FR-04"
+    ]
+  },
+  {
+    "id": "R2-2",
+    "rule": "R2",
+    "conditions": {
+      "Memory saved": "Yes",
+      "Pages publish succeeds": "Yes",
+      "Vercel key stored": "No",
+      "Vercel publish succeeds": "No"
+    },
+    "expected_outcome": "New feed and page published at the Pages address; Vercel publish skipped with \"VERCEL_TOKEN is not stored, so Feed was not published to Vercel.\"",
+    "message": "VERCEL_TOKEN is not stored, so Feed was not published to Vercel.",
+    "side_effects": "Working memory saved; refresh not recorded as failed",
+    "covers": [
+      "FR-02",
+      "FR-04"
+    ]
+  },
+  {
+    "id": "R3-1",
+    "rule": "R3",
+    "conditions": {
+      "Memory saved": "Yes",
+      "Pages publish succeeds": "No",
+      "Vercel key stored": "No",
+      "Vercel publish succeeds": "Yes"
+    },
+    "expected_outcome": "Last published feed stays at both addresses; Vercel publish skipped with \"VERCEL_TOKEN is not stored, so Feed was not published to Vercel.\"",
+    "message": "VERCEL_TOKEN is not stored, so Feed was not published to Vercel.",
+    "side_effects": "Working memory saved; refresh recorded as failed",
+    "covers": [
+      "FR-04",
+      "FR-07"
+    ]
+  },
+  {
+    "id": "R3-2",
+    "rule": "R3",
+    "conditions": {
+      "Memory saved": "Yes",
+      "Pages publish succeeds": "No",
+      "Vercel key stored": "No",
+      "Vercel publish succeeds": "No"
+    },
+    "expected_outcome": "Last published feed stays at both addresses; Vercel publish skipped with \"VERCEL_TOKEN is not stored, so Feed was not published to Vercel.\"",
+    "message": "VERCEL_TOKEN is not stored, so Feed was not published to Vercel.",
+    "side_effects": "Working memory saved; refresh recorded as failed",
+    "covers": [
+      "FR-04",
+      "FR-07"
+    ]
+  },
+  {
+    "id": "R4-1",
+    "rule": "R4",
+    "conditions": {
+      "Memory saved": "Yes",
+      "Pages publish succeeds": "Yes",
+      "Vercel key stored": "Yes",
+      "Vercel publish succeeds": "Yes"
+    },
+    "expected_outcome": "New feed and page published at both addresses",
+    "message": "",
+    "side_effects": "Working memory saved before either publish",
+    "covers": [
+      "FR-01",
+      "FR-02",
+      "FR-03",
+      "FR-09",
+      "FR-10",
+      "INV-01",
+      "INV-02",
+      "INV-04",
+      "INV-06"
+    ]
+  },
+  {
+    "id": "R5-1",
+    "rule": "R5",
+    "conditions": {
+      "Memory saved": "Yes",
+      "Pages publish succeeds": "Yes",
+      "Vercel key stored": "Yes",
+      "Vercel publish succeeds": "No"
+    },
+    "expected_outcome": "New feed and page published at the Pages address; last Vercel deployment stays",
+    "message": "",
+    "side_effects": "Working memory saved; refresh recorded as failed",
+    "covers": [
+      "FR-02",
+      "FR-05",
+      "FR-06",
+      "INV-05"
+    ]
+  },
+  {
+    "id": "R6-1",
+    "rule": "R6",
+    "conditions": {
+      "Memory saved": "Yes",
+      "Pages publish succeeds": "No",
+      "Vercel key stored": "Yes",
+      "Vercel publish succeeds": "Yes"
+    },
+    "expected_outcome": "New feed and page published at the Vercel address; last Pages deployment stays",
+    "message": "",
+    "side_effects": "Working memory saved; refresh recorded as failed",
+    "covers": [
+      "FR-01",
+      "FR-07"
+    ]
+  },
+  {
+    "id": "R7-1",
+    "rule": "R7",
+    "conditions": {
+      "Memory saved": "Yes",
+      "Pages publish succeeds": "No",
+      "Vercel key stored": "Yes",
+      "Vercel publish succeeds": "No"
+    },
+    "expected_outcome": "Last published feed stays at both addresses",
+    "message": "",
+    "side_effects": "Working memory saved; refresh recorded as failed",
+    "covers": [
+      "FR-05",
+      "FR-07"
+    ]
+  }
+]
