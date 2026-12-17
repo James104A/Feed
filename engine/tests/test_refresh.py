@@ -111,7 +111,7 @@ def test_inv01_the_feed_holds_no_more_items_than_max_items(
     rss: Callable[..., bytes], fake_fetcher: Callable[..., Any], assert_valid_feed: Callable[[object], None]
 ) -> None:
     """INV-01: the selection is cut to the configured maximum."""
-    config = Config(window_hours=36, max_items=2, topics=CONFIG.topics, sources=(BLOG,))
+    config = Config(window_hours=36, max_items=2, source_share=100, topics=CONFIG.topics, sources=(BLOG,))
     fetcher = fake_fetcher({BLOG.id: rss("Example Blog", [entry(f"Story {n}", n + 1) for n in range(5)])})
 
     feed = run_refresh(config, fetcher, NOW)

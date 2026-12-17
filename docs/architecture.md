@@ -102,6 +102,7 @@ coverage_boost   = min(0.3, 0.1 × len(also_covered_by))
 ```
 
 - The list is cut at **`max_items` (default 60)**: that's the bottom of the feed.
+- **No single source takes over the feed:** one source holds at most **`source_share` percent of `max_items`** (default 15, so 9 of 60; whole numbers 1 to 100, rounded down, never less than 1). A source's own `max_items` can lower its limit, never raise it past that. Items passed over give their places to the next-best items of other sources, so the feed can end up shorter than `max_items`.
 - Ranking is recomputed every refresh, so the feed **reshuffles continuously** with no extra AI cost.
 - **Unseen-first** is client-side: the web app splits the ranked list into *unseen* (in rank order) and *seen* (below a divider), using localStorage. That keeps per-device state out of the engine.
 

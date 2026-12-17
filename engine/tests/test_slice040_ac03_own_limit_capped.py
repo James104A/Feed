@@ -26,8 +26,9 @@ def test_ac03_own_max_items_of_15_cannot_raise_hacker_news_past_the_source_limit
     """AC-03 (FR-04, INV-02, INV-01): max_items 60 and no source_share setting give a source limit of 9
     (15% of 60); "hacker-news" has its own max_items of 15 and 20 eligible items, and three other sources
     have 10 each. The feed holds exactly 9 "hacker-news" items, the 9 highest-ranked of its 20, in rank
-    order, and all 30 items of the others (FR-04: the smaller of the two limits; INV-02: its own setting
-    does not raise the limit; INV-01: no source holds more than its limit).
+    order, and the 9 best of each other source's 10, as the source limit of 9 holds for every source
+    (FR-04: the smaller of the two limits; INV-02: its own setting does not raise the limit; INV-01: no
+    source holds more than its limit).
     """
     hn_minutes = [number * 4 for number in range(1, 21)]
     feeds: dict[str, bytes] = {HACKER_NEWS: blog_feed(HACKER_NEWS, hn_minutes)}
@@ -46,5 +47,5 @@ def test_ac03_own_max_items_of_15_cannot_raise_hacker_news_past_the_source_limit
     held = [item["url"] for item in items if item["source"]["id"] == HACKER_NEWS]
     assert held == [blog_link(HACKER_NEWS, number) for number in range(1, 10)]
     for source_id in OTHERS:
-        assert sum(1 for item in items if item["source"]["id"] == source_id) == 10
-    assert len(items) == 9 + 30
+        assert sum(1 for item in items if item["source"]["id"] == source_id) == 9
+    assert len(items) == 9 + 27

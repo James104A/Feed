@@ -20,7 +20,9 @@ from feed_engine.state import Budget, State, load_state, save_state
 
 NOW = datetime(2026, 5, 1, 12, 0, tzinfo=UTC)
 BLOG = Source(id="example-blog", url="https://example.com/blog.xml", topic="ai", paywalled=False)
-CONFIG = Config(window_hours=36, max_items=60, topics=(Topic(id="ai", label="AI"),), sources=(BLOG,))
+CONFIG = Config(
+    window_hours=36, max_items=60, source_share=100, topics=(Topic(id="ai", label="AI"),), sources=(BLOG,)
+)
 INTERESTS = "I follow AI tools and the Steelers."
 CONTRACTS_DIR = Path(__file__).resolve().parents[2] / "contracts"
 SOURCE_LIST = """\

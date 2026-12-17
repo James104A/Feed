@@ -13,7 +13,7 @@ from feed_engine.config import Config, Source
 from feed_engine.fetch import Fetcher, FetchError, PageFetcher
 from feed_engine.normalize import Item, SourceUnreadable, normalize_source
 from feed_engine.previews import look_up_previews, prune_previews
-from feed_engine.rank import keep_within_limits, rank_items, reddit_limit
+from feed_engine.rank import keep_within_limits, rank_items, reddit_limit, source_limit
 from feed_engine.score import Judge, judge_items
 from feed_engine.selection import select_items
 from feed_engine.sources.reddit import RedditReader, parse_feed
@@ -112,15 +112,18 @@ def run_refresh(
         quality_floor=config.quality_floor,
         max_items=len(eligible),
     )
-    # FR-01, INV-01, INV-02: Reddit keeps its best-ranked items within its limits, then the cut at max_items.
+    # FR-01, FR-04, INV-01, INV-02, INV-05: keep the best-ranked items within every source's limit and the
+    # Reddit limit, then the cut at max_items.
     reddit_sources = [source for source in config.sources if source.kind == "reddit"]
+    feed_source_limit = source_limit(config.source_share, config.max_items)
     ranked = keep_within_limits(
         every_ranked,
         max_items=config.max_items,
         reddit_sources=frozenset(source.id for source in reddit_sources),
         reddit_limit=reddit_limit(config.reddit_share, config.max_items),
         source_limits={
-            source.id: source.max_items for source in reddit_sources if source.max_items is not None
+            source.id: min(feed_source_limit, source.max_items or feed_source_limit)
+            for source in config.sources
         },
     )
     published = [entry.item for entry in ranked]

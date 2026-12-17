@@ -99,7 +99,7 @@ def test_ac04_the_largest_settings_give_the_60_newest_items_in_a_valid_feed(
 ) -> None:
     """AC-04 (INV-01, INV-02): window_hours 168, max_items 60 and 75 recent entries give the 60 newest."""
     monkeypatch.chdir(tmp_path)
-    write_source_list(tmp_path, "168", "60")
+    write_source_list(tmp_path, "168", "60", "100")
     now = datetime.fromisoformat(NOW)
     entries = [
         {
