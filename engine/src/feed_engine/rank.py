@@ -119,6 +119,11 @@ def reddit_limit(reddit_share: int, max_items: int) -> int:
     return reddit_share * max_items // 100
 
 
+def source_limit(source_share: int, max_items: int) -> int:
+    """FR-02: source_share percent of max_items, rounded down; 1 when that is less than 1."""
+    raise NotImplementedError
+
+
 def keep_within_limits(
     ranked: Sequence[Ranked],
     *,

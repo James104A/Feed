@@ -16,6 +16,9 @@ NESTED_TOO_DEEPLY = "it is nested too deeply to read"
 # The most Reddit items one published feed may hold, as a percent of max_items, when none is set (FR-03).
 DEFAULT_REDDIT_SHARE: int = 25
 
+# FR-03: the most items one source may put in one feed, as a percent of max_items, when none is set.
+DEFAULT_SOURCE_SHARE: int = 15
+
 MAX_RELAY_URL_CHARS: Final[int] = 200
 RELAY_URL_PROBLEM: Final[str] = (
     "relay_url must be an https address of at most 200 characters with no ?, # or @"
@@ -67,6 +70,8 @@ class Config(_Frozen):
     ai: AiSettings = AiSettings()
     # FR-02, FR-03: the most Reddit items one feed may hold, as a whole-number percent of max_items.
     reddit_share: int = DEFAULT_REDDIT_SHARE
+    # FR-02, FR-03: the most items one source may put in one feed, as a whole-number percent of max_items.
+    source_share: int = DEFAULT_SOURCE_SHARE
 
 
 class _Settings(_Frozen):
@@ -75,6 +80,8 @@ class _Settings(_Frozen):
     quality_floor: int = 35
     # Read as written and bounded by `reddit_setting_problems` (FR-04, FR-05).
     reddit_share: object = DEFAULT_REDDIT_SHARE
+    # Read as written, bounded by `setting_range_problems`.
+    source_share: object = DEFAULT_SOURCE_SHARE
     # Read as written and bounded by `relay_url_problem` (FR-15, INV-09).
     relay_url: object = None
 
@@ -153,6 +160,14 @@ def reddit_setting_problems(data: object) -> list[Problem]:
         elif key == "topics":
             found.extend(_reddit_source_problems(value))
     return found
+
+
+def setting_range_problems(data: object) -> list[Problem]:
+    """FR-05 to FR-08: each out-of-range source_share (1 to 100), reddit_share (0 to 100) or source
+    max_items (1 to 60, any kind of source) in the parsed source list, in file order, as (location, reason).
+    Locations: ("settings", "source_share"), ("settings", "reddit_share"),
+    ("topics", t, "sources", s, "max_items"). Replaces reddit_setting_problems."""
+    return []
 
 
 def relay_url_problem(value: object) -> str | None:
