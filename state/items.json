@@ -1314,22 +1314,616 @@
       "score": 10,
       "why": "Photo post about a brown pelican with a wildlife rescue appeal; not in any of my listed interests.",
       "scored_by": "claude-haiku-5-5"
+    },
+    "be0c353865ac896c": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 5,
+      "why": "Generic festive viewing recommendations with no clear tie to the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "ecc5bd9b1d0b9571": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 62,
+      "why": "Steelers draft-class update on third-rounder Gennings Dunker, with depth-chart and injury implications.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "572b077652203cba": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 66,
+      "why": "Steelers QB debate about starting young quarterbacks now, from a team-focused analyst during the playoff push.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "b0a2959ebb840220": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 30,
+      "why": "Science feature on the deep ocean; interesting but outside the reader's listed interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "f149c074aad1d87a": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 60,
+      "why": "Steelers WR Roman Wilson's growing role and big-play pattern, a useful workload signal for the team.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "557fe27e9faf0fdd": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 35,
+      "why": "Business story on Lindt's leadership problems, loosely related to markets but low priority.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "b2d342fe2eab5843": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 18,
+      "why": "Light workplace humour piece with little relevance to the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "7cb7006e1560929d": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 38,
+      "why": "Japan defence budget analysis with some geopolitical and markets relevance, but not a core interest.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "17bfc746a243f4be": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 30,
+      "why": "Geopolitics piece on Bangladesh's exiled leader, outside the reader's stated interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "5e92c4d43948b467": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 20,
+      "why": "Light food-culture piece on panettone in Britain; mildly on-topic for food and culture.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "02ba6700055ad8a7": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 30,
+      "why": "Economics-flavoured look at British butchers; mildly interesting but not a core interest.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "4298b18fb2eaefb3": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 40,
+      "why": "Energy grid reliability analysis for Britain; a modest fit with the reader's economics interest.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "8d33d8e99064f285": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 42,
+      "why": "Economist piece on AI reshaping China's film industry via microdramas; touches AI and business interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "1aef939e41c9185c": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 22,
+      "why": "Essay comparing two off-grid figures; a loose cultural read with little tie to interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "99acbeeb7b6f2d42": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 34,
+      "why": "Light piece on people seeking personal advice from AI; some AI relevance but not substantive.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "cbedd9289bdb5d7d": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 28,
+      "why": "History of Hong Kong free trade; economic history with modest relevance to the reader.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "56ea2737cb8bc652": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 26,
+      "why": "Ancient history piece on Roman concrete; interesting but outside the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "fd7a02edb1879750": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 24,
+      "why": "Story on women in Afghanistan reading Kafka online; humanitarian interest but off the reader's list.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "c8874960631f0ce2": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 16,
+      "why": "Light lifestyle piece on saunas and wellness trends with little tie to the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "93fd502bbf9b95b3": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 27,
+      "why": "Feature on the music-industry hub in rural Pennsylvania; mild business interest only.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "3010e665311fbcdc": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 15,
+      "why": "Short seasonal history piece on 19th-century postal scams; low relevance to the reader.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "556cc87dd0d42575": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 25,
+      "why": "Travel-style piece on Asian baseball ballparks; sports interest is minor and not core.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "25629f7863209a37": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 22,
+      "why": "Social piece on how technology has changed attitudes toward sex work; off the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "175bc1d2c7b1ade1": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 33,
+      "why": "Explainer on NBA comebacks; sports interest but not among the reader's core topics.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "a36ed6d529c282ed": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 12,
+      "why": "Empty teaser on a generic economic data roundup; no clear substance to judge.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "4f5c005ff8f32418": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 25,
+      "why": "A French dessert innovation piece; mildly interesting food culture but not a strong match for these interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "80f0e473b2f92651": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 45,
+      "why": "Economist analysis of EU-China trade dynamics touches markets and geopolitics, though the teaser is thin.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "4a4b559167515355": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 45,
+      "why": "Economist-level take on EU industrial policy and protectionism, relevant to markets and regulation interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "2814d3ddb027a173": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 30,
+      "why": "Feature on a tech millionaire funding island conservation in Príncipe; interesting but off the core interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "0334e8229b99bc3f": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 25,
+      "why": "Centenary essay on aviation's social impact; general interest with little tie to the reader's focus areas.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "80eaca162ac1e278": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 20,
+      "why": "Piece on memory and history control in China; outside the reader's stated interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "490798f8784217cb": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 25,
+      "why": "Geopolitics of Himalayan pink salt; a niche business-and-trade story with weak fit.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "9f516cf9ea28ad6e": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 25,
+      "why": "Feature on Crimean-style wine growers resisting Putin; general world news, not a strong match.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "0805aa6c30ce3c34": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 15,
+      "why": "Essay on dark skies and astronomy; outside the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "dde4e16954c546de": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 15,
+      "why": "Editorial on Haiti's gang rule; serious world news but not aligned with the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "83349970da1d1750": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 10,
+      "why": "Opinion piece on fireworks and dogs; low relevance to the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "2772ffbdcac2216e": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 25,
+      "why": "Commentary on Trump school-choice funding; US policy with little link to the reader's stated interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "49d18108d22df3bb": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 10,
+      "why": "Weekly roundup teaser covering mostly unrelated topics; low fit for this reader.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "f253c9f22b02aac4": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 15,
+      "why": "Piece on Johannesburg's new mayor; African local politics, outside the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "0ed045538147749b": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 15,
+      "why": "Analysis of Nigeria's election preparations; world politics outside the reader's focus.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "18ea1ed5052c03cb": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 20,
+      "why": "Obituary of an archaeologist of early coinage; interesting history but a weak fit.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "27c7355e3e80ac91": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 30,
+      "why": "Economist annual future-gazing edition; broad predictions that may touch markets and tech but are unfocused.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "2302336dc11470f9": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 5,
+      "why": "A cartoon about Putin; low-effort content with no real analysis.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "36f09afa0789fbf8": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 10,
+      "why": "Annual world overview with no teaser; generic and not tailored to these interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "67876996aff91610": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 15,
+      "why": "Piece on Congressional farewell speeches; US politics with weak fit for this reader.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "da83e45217bc91df": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 20,
+      "why": "Governors debate over Trump school-choice money; US policy with weak fit for this reader.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "526b949bcbfa9843": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 75,
+      "why": "Steelers Depot breakdown of the run-game problems after the Rodgers change; direct Steelers analysis.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "40d6792effd8c362": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 60,
+      "why": "Christian Kuntz on the Steelers' end-of-half clock mismanagement; relevant Steelers news and analysis.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "9c1a4ff1e449b402": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 45,
+      "why": "Two-hour NFC North podcast with Bob McGinn; long-form NFL talk, though the teaser is about team status.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "cfd39b3b5daa7664": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 50,
+      "why": "Video breakdown of Mason Rudolph's struggles against Jacksonville; Steelers film analysis, though video-only.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "de8f6d27aee50bd0": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 35,
+      "why": "Canadian legislation critique with heavy comments; tangential to the reader's interests, though it touches AI-adjacent policy.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "2d5691fa8074f856": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 20,
+      "why": "A personal account-lockout plea for help; not relevant to the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "f19cad126cff0daa": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 62,
+      "why": "Steelers depth-chart speculation about the offensive line and starting lineup; useful team news with some analysis.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "7f0f9a1592e85328": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 55,
+      "why": "Steelers receiver Roman Wilson's role and usage after the QB change; relevant team analysis.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "b84d3f4b7b091496": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 40,
+      "why": "Economist history piece on London's cruelty; interesting culture read but outside the listed interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "44a17c45867fcafd": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 20,
+      "why": "Economist annual year-end award announcement with little substance from the teaser alone.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "a57067f1b3134e71": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 15,
+      "why": "Christmas puzzles from The Economist; not aligned with any stated interest.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "d5912819c5cd3737": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 30,
+      "why": "UK politics opinion column; not among the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "eeae66b26b6edc2d": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 25,
+      "why": "Light holiday trivia about Christmas crackers; low relevance to the reader.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "543a7626dbd68980": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 30,
+      "why": "Piece on fertility decisions and coaching; personal-life topic outside stated interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "e3b825ff4524235d": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 60,
+      "why": "Steelers QB Mason Rudolph stock evaluation with offensive production stats; solid team analysis.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "e30bc0020a396688": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 15,
+      "why": "Weekly sports trivia quiz; low value for a spare-minutes read.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "074271a9f9a7b61f": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 72,
+      "why": "Go Long in-depth feature on the Detroit Lions and Dan Campbell; a great long read on NFL team culture.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "0bb6be335da1936f": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 35,
+      "why": "Science piece on chimp politics; interesting but outside the listed interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "a9e152d806b78949": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 45,
+      "why": "Bears offensive preview under Ben Johnson; NFL analysis, though a rival team and mostly tactical.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "74e56aa02d18aac2": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 25,
+      "why": "Feature on fireworks restrictions; little connection to the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "60e55a2a96efb2db": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 15,
+      "why": "Lighthearted environmental piece about eating reindeer; not relevant to the reader.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "a3490a1aa7082210": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 50,
+      "why": "Record EU fine on TikTok over addictive design; tech regulation news with some business relevance.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "d2f57d566fa8373e": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 62,
+      "why": "Cam Heyward's candid post-mortem on the Steelers' defense after the Jaguars loss; relevant team analysis.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "7319a68da86da851": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 45,
+      "why": "NFL playoff picture analysis for fringe contenders; useful league context, though not essential.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "6d5e0e30978b7149": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 40,
+      "why": "Economist essay on AI and a world without work; touches on AI themes but is general speculation.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "2d82edaf61ee47d3": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 38,
+      "why": "Essay on what people would do if AI removed work; speculative and overlaps the prior AI-jobs piece.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "d7f826008c35a5e6": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 20,
+      "why": "Daily podcast roundup on Saudi politics and Harry Potter economics; not aligned with interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "4634c397d63b8617": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 58,
+      "why": "Steelers-Ravens rivalry preview with Mike Green quotes; relevant team news with some color.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "fa59ac099849aca2": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 42,
+      "why": "Profile of Jack Bogle and index funds; relevant to markets, though a retrospective rather than news.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "fe4e5567e40b0ed3": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 45,
+      "why": "Week 15 ATS picks are betting-adjacent content with little reader value beyond a light note on coaching pressure.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "f9150f4b243e593e": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 70,
+      "why": "Thoughtful Bengals feature on Joe Burrow's personality and franchise impact, a solid long read for an NFL follower.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "8ede7b2d037cb672": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 55,
+      "why": "Analysis of the 49ers and Shanahan's best teams, reasonable NFL analysis though the teaser is vague.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "b7d7e1f44bf6908b": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 50,
+      "why": "Early look at 2027 head coach candidates; speculative but relevant league-shaping coaching talk.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "1074317984e57eb3": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 40,
+      "why": "Business essay on how AI reshapes company boundaries; the teaser gives too little to judge its substance.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "0900ef298edeee72": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 25,
+      "why": "Agatha Christie disappearance mystery newsletter, outside this reader's listed interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "d2356451a712ee51": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 30,
+      "why": "Staff game picks for Week 15, mostly betting-style prediction content without much analytical depth.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "954071d3ed1e152e": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 80,
+      "why": "Steelers Depot analysis of the pass rush's underperformance and outside linebacker contracts, directly on target.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "281e1cd88f0d37c7": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 30,
+      "why": "Speculative list of surprising playoff scenarios with no teaser content to show real analysis.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "f65342efaa755ba5": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 10,
+      "why": "Punny headline with a one-word teaser; no substantive content visible.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "3c91bb030db7d7f9": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 45,
+      "why": "Economist piece on ultra-processed foods, fitting food culture interests, though the teaser is thin.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "3d390c18efc3bce3": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 40,
+      "why": "Frustrating report of a safeguard blocking a local-model hardware question; mildly relevant to AI tooling.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "357adb7552de1449": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 35,
+      "why": "Daily Steelers blurb with no teaser; likely brief and low on substance.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "90bdff01c29d80a2": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 10,
+      "why": "Penguins daily blurb, outside this reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "e644f8e0c0241426": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 10,
+      "why": "Pirates daily blurb, outside this reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "e7ad20940e85e549": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 70,
+      "why": "Steelers defensive coordinator Patrick Graham reflects on his Jaguars game plan, useful insight on the team.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "f195abfe8d274e74": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 35,
+      "why": "Scout's Eye skill-player piece with no teaser; may be film-based analysis but unclear.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "81808f39852ed45b": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 45,
+      "why": "Steelers Depot daily roundup of short nuggets, moderately useful for quick Steelers news.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "2786623d50990ac8": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 60,
+      "why": "PgBouncer security release fixing ten CVEs, relevant to builders who run Postgres in production.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "0a572194eb253719": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 55,
+      "why": "Linux privilege escalation affecting kernels since 4.20, a notable security item for practitioners.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "2934b9bf608131d3": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 40,
+      "why": "Canadian surveillance bill discussion relevant to privacy and tech policy, though the source is an unverified HN post.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "c81a3d17ff63a6c8": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 45,
+      "why": "Show HN project built with Claude by an 80-year-old; a charming story but a modest AI tool.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "113fa313f9bdecc1": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 40,
+      "why": "VPN provider leaving Canada, a privacy-policy story with modest relevance to tech regulation.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "c8c26da0c20664a3": {
+      "judged_at": "2026-12-17T16:18:13.473458+00:00",
+      "score": 45,
+      "why": "Upcoming critical PHP security release; important for web builders but the teaser is only a link.",
+      "scored_by": "claude-haiku-5-5"
     }
   },
   "budget": {
     "date": "2026-12-17",
-    "items_scored": 31,
-    "input_tokens": 7849,
-    "output_tokens": 2021,
-    "est_usd": 0.0017954
+    "items_scored": 130,
+    "input_tokens": 22955,
+    "output_tokens": 7726,
+    "est_usd": 0.0061585
   },
   "last_refresh": {
-    "at": "2026-12-17T01:18:02.974009+00:00",
+    "at": "2026-12-17T16:18:13.473458+00:00",
     "model": "claude-haiku-5-5",
-    "items_judged": 31,
-    "input_tokens": 7849,
-    "output_tokens": 2021,
-    "est_usd": 0.0017954,
+    "items_judged": 99,
+    "input_tokens": 15106,
+    "output_tokens": 5705,
+    "est_usd": 0.0043631,
     "ai": "on"
   },
   "previews": {
@@ -1880,10 +2474,190 @@
     "bae759d1b1362378": {
       "looked_up_at": "2026-12-17T01:18:02.974009+00:00",
       "image": "https://cdn.sanity.io/images/sy1jschh/production/bda4a9c6461b0d88c3f1e02386debdc8627e0725-1200x628.png?w=1200&h=630&fit=crop"
+    },
+    "526b949bcbfa9843": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/Jaylen-Warren-Jessie-Bates-III-tackle-for-loss2-1000x600.jpg"
+    },
+    "572b077652203cba": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/08/SteelersCampDay9-00317-1000x600.jpg"
+    },
+    "ecc5bd9b1d0b9571": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/10/GenningsDunker-1000x600.jpg"
+    },
+    "f149c074aad1d87a": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/StockRomanWilsonResize15-1000x600.jpg"
+    },
+    "40d6792effd8c362": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/Mason-Rudolph-strip-sack-fumble1-1000x600.jpg"
+    },
+    "f19cad126cff0daa": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/StockGenningsDunkerResize5-1000x600.jpg"
+    },
+    "cfd39b3b5daa7664": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/rudolphjags2-1000x600.jpg"
+    },
+    "80f0e473b2f92651": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "4a4b559167515355": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "954071d3ed1e152e": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/11/NIck-Herbig-pass-rush-pressure-Bo-Nix-1000x600.jpg"
+    },
+    "9c1a4ff1e449b402": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://substackcdn.com/image/fetch/$s_!hzSM!,w_1200,h_600,c_fill,f_jpg,q_auto:good,fl_progressive:steep,g_auto/https%3A%2F%2Fsubstack-video.s3.amazonaws.com%2Fvideo_upload%2Fpost%2F229716785%2F8e751fd1-2969-49ba-b8f8-18a2dd33ba66%2Ftranscoded-1797518081.png"
+    },
+    "8d33d8e99064f285": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "7f0f9a1592e85328": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/Roman-Wilson-1-1000x600.jpg"
+    },
+    "e3b825ff4524235d": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/Mason-Rudolph-strip-sack-fumble3-1000x600.jpg"
+    },
+    "f9150f4b243e593e": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "4298b18fb2eaefb3": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "d2f57d566fa8373e": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/red-zone-defense-Jaguars-J.K.-Dobbins-run-touchdown-1000x600.jpg"
+    },
+    "557fe27e9faf0fdd": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "7cb7006e1560929d": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "de8f6d27aee50bd0": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "a3490a1aa7082210": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "4634c397d63b8617": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/01/Tush-Push-touchdown-offense-red-zone-goal-line-Connor-Heyward-Ravens4-1000x600.jpg"
+    },
+    "8ede7b2d037cb672": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "a9e152d806b78949": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "b84d3f4b7b091496": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "b7d7e1f44bf6908b": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "fe4e5567e40b0ed3": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "7319a68da86da851": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "e7ad20940e85e549": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/Patrick-Graham-1-1000x600.jpg"
+    },
+    "1074317984e57eb3": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "3d390c18efc3bce3": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "fa59ac099849aca2": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "6d5e0e30978b7149": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "3c91bb030db7d7f9": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "0bb6be335da1936f": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "2d82edaf61ee47d3": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "2786623d50990ac8": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "0a572194eb253719": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://seclists.org/images/oss-sec-img.png"
+    },
+    "357adb7552de1449": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://www.dkpittsburghsports.com/files/Daily%20Shot%20Thumbnails/3_-dssteelers.jpeg"
+    },
+    "c81a3d17ff63a6c8": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://wisdomtable.ai/og-image-v2.png"
+    },
+    "81808f39852ed45b": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2018/02/DepoAfterDark.jpg"
+    },
+    "2934b9bf608131d3": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": null
+    },
+    "f195abfe8d274e74": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://www.dkpittsburghsports.com/files/Daily%20Shot%20Thumbnails/0_-scouteye.jpeg"
+    },
+    "113fa313f9bdecc1": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://windscribe.com/blog/content/images/size/w1200/2026/12/Thumbs-Up-Robot-with-Toronto-Skyline.png"
+    },
+    "c8c26da0c20664a3": {
+      "looked_up_at": "2026-12-17T16:18:13.473458+00:00",
+      "image": "https://www.php.net/images/meta-image.png"
     }
   },
   "last_good_config": {
-    "saved_at": "2026-12-17T01:18:02.974009+00:00",
+    "saved_at": "2026-12-17T16:18:13.473458+00:00",
     "feeds": "# Feed sources, grouped by topic. Edit freely from the GitHub app on your iPad.\n# Each source needs an id (unique, lowercase-with-dashes) and a url.\n# Optional per-source flags:\n#   paywalled: true     headline + publisher teaser only, link out, \"paywall\" badge\n#   min_score: N        drop Reddit/HN items below this score\n#   max_items: N        keep at most N items from this source per refresh\n#   kind: reddit        use the Reddit adapter (set `subreddit` instead of url)\n#   prior: N            a small adjustment to the source's ranking, 0 when absent (0.1 gives a middle\n#                       quality of 0.6 instead of 0.5 while AI is off or an item has no score)\n#   kind: <name>        engagement (points, comments) is compared only with sources of the same kind,\n#                       e.g. `kind: hn` for Hacker News; \"feed\" when absent\n#   relay: true         read the feed through the relay at settings.relay_url, for a host that turns away GitHub\n#\n# URL status: see docs/architecture.md §10. The \"validate feeds\" GitHub Action checks every URL live.\n\nsettings:\n  window_hours: 36        # only items newer than this are eligible\n  quality_floor: 35       # Claude quality score (0-100) needed to appear\n  max_items: 60           # the feed's bottom: never more than this many items\n  timezone: America/New_York\n  active_hours: [6, 24]   # refresh between 6am and midnight local time\n  relay_url: \"https://feed-james-frauens-projects.vercel.app/api/relay\" # where `relay: true` sources are read\n\nai:\n  model: claude-haiku-5-5 # see docs/adr/0007; claude-opus-5-5 is higher quality but ~$20/month here\n  max_items_per_run: 150\n  max_items_per_day: 600\n\ntopics:\n  - id: steelers\n    label: Steelers\n    sources:\n      - { id: reddit-steelers, kind: reddit, subreddit: steelers, min_score: 50 }\n      - { id: steelers-depot, url: \"https://steelersdepot.com/feed/\", max_items: 10 }\n      - { id: athletic-steelers, url: \"https://www.nytimes.com/athletic/rss/nfl/steelers/\", paywalled: true }\n      - { id: dk-pittsburgh, url: \"https://www.dkpittsburghsports.com/rss\", paywalled: true }\n\n  - id: nfl\n    label: NFL\n    sources:\n      - { id: reddit-nfl, kind: reddit, subreddit: nfl, min_score: 500 }\n      - { id: athletic-nfl, url: \"https://www.nytimes.com/athletic/rss/nfl/\", paywalled: true, max_items: 15 }\n      - { id: go-long, url: \"https://www.golongtd.com/feed\" }\n\n  - id: fantasy\n    label: Fantasy\n    sources:\n      - { id: reddit-dynastyff, kind: reddit, subreddit: DynastyFF, min_score: 50 }\n      - { id: reddit-fantasyfootball, kind: reddit, subreddit: fantasyfootball, min_score: 200 }\n      - { id: stealing-signals, url: \"https://bengretch.substack.com/feed\", relay: true }\n\n  - id: ai\n    label: AI\n    sources:\n      - { id: reddit-claudeai, kind: reddit, subreddit: ClaudeAI, min_score: 100 }\n      - { id: simon-willison, url: \"https://simonwillison.net/atom/everything/\", max_items: 10 }\n      - { id: one-useful-thing, url: \"https://www.oneusefulthing.org/feed\" }\n      - { id: hacker-news, url: \"https://hnrss.org/frontpage?points=150\", min_score: 150, max_items: 15 }\n\n  - id: markets\n    label: Markets\n    sources:\n      - { id: economist-latest, url: \"https://www.economist.com/latest/rss.xml\", paywalled: true, max_items: 10 }\n      - { id: economist-finance, url: \"https://www.economist.com/finance-and-economics/rss.xml\", paywalled: true }\n      - { id: economist-business, url: \"https://www.economist.com/business/rss.xml\", paywalled: true }\n      - { id: clouded-judgement, url: \"https://cloudedjudgement.substack.com/feed\", relay: true }\n      - { id: net-interest, url: \"https://www.netinterest.co/feed\" }\n      - { id: fintech-business-weekly, url: \"https://fintechbusinessweekly.substack.com/feed\", relay: true }\n      - { id: fabricated-knowledge, url: \"https://www.fabricatedknowledge.com/feed\" }\n\n  - id: dc\n    label: DC\n    sources:\n      - { id: reddit-washingtondc, kind: reddit, subreddit: washingtondc, min_score: 100 }\n\n  - id: wot\n    label: Wheel of Time\n    sources:\n      - { id: reddit-wheeloftime, kind: reddit, subreddit: wheeloftime, min_score: 50 }\n\n  - id: culture\n    label: Culture\n    sources:\n      - { id: vittles, url: \"https://www.vittlesmagazine.com/feed\" }\n      - { id: craig-mod, url: \"https://craigmod.com/index.xml\" }\n",
     "interests": "# What I care about\n\nClaude reads this file on every refresh to decide what's worth my time. Edit it in plain English, anytime.\n\n## More of this\n- **Steelers:** roster moves, injuries, trades, coaching changes, draft talk, thoughtful film breakdowns. Big news should always make it.\n- **NFL:** league-shaping news (trades, signings, firings), sharp analysis, great long reads (Go Long, The Athletic features).\n- **Dynasty fantasy football:** rookie and prospect analysis, trade value, usage and target-share data, Stealing Signals-style \"what the data says\".\n- **AI / Claude:** new model and tooling releases, practical techniques for builders, Claude Code tips, thoughtful takes (Simon Willison, Ethan Mollick). Real launches over hype.\n- **Markets / fintech:** banking and fintech business models, regulation (CFPB, banking-as-a-service), SaaS and cloud metrics, semiconductors, Economist-level analysis.\n- **DC:** things that affect daily life in DC (transit, neighborhood news, events, local policy). Only when notable.\n- **Wheel of Time:** genuinely interesting discussion, show news, great fan art. Only the best.\n- **Food & culture:** Vittles essays, Craig Mod's writing on walking, books and craft.\n\n## Less of this\n- Memes, low-effort image posts, \"who else is watching\" threads, game-day threads.\n- Pure outrage, celebrity gossip, betting promos.\n- Fantasy \"start/sit\" questions from individual users.\n- AI hype without substance, crypto price chatter.\n- Duplicate coverage of the same story (keep the best one).\n\n## Tie-breakers\n- Prefer original reporting and analysis over aggregation.\n- Prefer things I'd actually tap on in a spare few minutes.\n"
   }
