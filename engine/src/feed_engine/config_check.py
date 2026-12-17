@@ -21,8 +21,8 @@ from feed_engine.config import (
     _RawConfig,
     _whole_number,
     load_config,
-    reddit_setting_problems,
     relay_setting_problems,
+    setting_range_problems,
 )
 from feed_engine.relay_list import RELAY_FEEDS_FILE, relay_list_problems
 from feed_engine.state import MAX_SETTINGS_BYTES
@@ -133,8 +133,8 @@ def _located(node: yaml.Node | None, data: Any) -> list[tuple[int, str]]:
                 checked = _whole_number(name, settings[name], highest)
                 if isinstance(checked, str):
                     found.append((_line(node, ("settings", name)), checked))
-    # FR-07: each out-of-range Reddit setting at its line, judged by the refresh's own rule.
-    found.extend((_line(node, where), reason) for where, reason in reddit_setting_problems(data))
+    # FR-07, FR-08: each out-of-range source or Reddit setting at its line, judged by the refresh's own rule.
+    found.extend((_line(node, where), reason) for where, reason in setting_range_problems(data))
     # FR-14 to FR-16: each relay problem at its line, judged by the refresh's own rule.
     found.extend((_line(node, where), reason) for where, reason in relay_setting_problems(data))
     try:

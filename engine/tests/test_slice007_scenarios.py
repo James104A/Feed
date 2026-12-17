@@ -20,7 +20,9 @@ from feed_engine.state import Budget, State, StoredItem
 
 NOW = datetime(2026, 11, 26, 12, 0, tzinfo=UTC)
 BLOG = Source(id="example-blog", url="https://example.com/blog.xml", topic="ai", paywalled=False)
-CONFIG = Config(window_hours=36, max_items=60, topics=(Topic(id="ai", label="AI"),), sources=(BLOG,))
+CONFIG = Config(
+    window_hours=36, max_items=60, source_share=100, topics=(Topic(id="ai", label="AI"),), sources=(BLOG,)
+)
 STAND_IN_REASON = "Stand-in reason"
 
 

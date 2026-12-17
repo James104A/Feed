@@ -22,7 +22,7 @@ def write_workspace(tmp_path: Path, samples: Mapping[str, bytes]) -> tuple[Path,
     Returns the source list path and the sample-feeds folder.
     """
     lines = [
-        "settings: { window_hours: 36, max_items: 60 }",
+        "settings: { window_hours: 36, max_items: 60, source_share: 100 }",
         "topics:",
         "  - id: ai",
         "    label: AI",

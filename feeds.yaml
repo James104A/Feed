@@ -3,7 +3,8 @@
 # Optional per-source flags:
 #   paywalled: true     headline + publisher teaser only, link out, "paywall" badge
 #   min_score: N        drop Reddit/HN items below this score
-#   max_items: N        keep at most N items from this source per refresh
+#   max_items: N        keep at most N items from this source per refresh (1 to 60); it can lower the
+#                       source's limit below settings.source_share, never raise it
 #   kind: reddit        use the Reddit adapter (set `subreddit` instead of url)
 #   prior: N            a small adjustment to the source's ranking, 0 when absent (0.1 gives a middle
 #                       quality of 0.6 instead of 0.5 while AI is off or an item has no score)
@@ -17,6 +18,7 @@ settings:
   window_hours: 36        # only items newer than this are eligible
   quality_floor: 35       # Claude quality score (0-100) needed to appear
   max_items: 60           # the feed's bottom: never more than this many items
+  # source_share: 15      # no one source holds more than this percent of max_items (1 to 100), at least 1 item
   timezone: America/New_York
   active_hours: [6, 24]   # refresh between 6am and midnight local time
   relay_url: "https://feed-james-frauens-projects.vercel.app/api/relay" # where `relay: true` sources are read

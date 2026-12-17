@@ -64,6 +64,41 @@ def thumbnail(url: str) -> str:
     return f'<media:thumbnail url="{url}"/>'
 
 
+def write_source_list(
+    folder: Path,
+    window_hours: str,
+    max_items: str,
+    source_share: str | None = None,
+    *,
+    reddit_share: str | None = None,
+    source_max_items: str | None = None,
+) -> Path:
+    """Write `feeds.yaml` with one source and the given settings, exactly as written.
+
+    `reddit_share` then `source_share`, when given, are written after `max_items` as those settings, in that
+    order; `source_max_items`, when given, is the source's own max_items. When None the setting has none.
+    """
+    reddit = "" if reddit_share is None else f", reddit_share: {reddit_share}"
+    share = "" if source_share is None else f", source_share: {source_share}"
+    own_limit = "" if source_max_items is None else f", max_items: {source_max_items}"
+    path = folder / "feeds.yaml"
+    path.write_text(
+        "\n".join(
+            [
+                f"settings: {{ window_hours: {window_hours}, max_items: {max_items}{reddit}{share} }}",
+                "topics:",
+                "  - id: ai",
+                "    label: AI",
+                "    sources:",
+                f'      - {{ id: example-blog, url: "https://example.com/example-blog.xml"{own_limit} }}',
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return path
+
+
 def state_validator() -> Draft202012Validator:
     """A validator for the state file's contract, contracts/data/engine-state.schema.json."""
     schema = json.loads((CONTRACTS_DIR / "data" / "engine-state.schema.json").read_text(encoding="utf-8"))

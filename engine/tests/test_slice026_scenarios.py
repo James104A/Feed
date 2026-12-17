@@ -12,29 +12,10 @@ from pathlib import Path
 import pytest
 
 from feed_engine.cli import main
+from shared_scaffolding import write_source_list
 
 NOW = "2026-11-24T12:00:00+00:00"
 EARLIER_FEED = b'{"earlier": "feed file"}\n'
-
-
-def write_source_list(folder: Path, window_hours: str, max_items: str) -> Path:
-    """Write `feeds.yaml` with one source and the given settings, exactly as written."""
-    path = folder / "feeds.yaml"
-    path.write_text(
-        "\n".join(
-            [
-                f"settings: {{ window_hours: {window_hours}, max_items: {max_items} }}",
-                "topics:",
-                "  - id: ai",
-                "    label: AI",
-                "    sources:",
-                '      - { id: example-blog, url: "https://example.com/example-blog.xml" }',
-            ]
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    return path
 
 
 def test_ac01_too_many_items_in_the_settings_is_refused(
@@ -118,7 +99,7 @@ def test_ac04_the_largest_settings_give_the_60_newest_items_in_a_valid_feed(
 ) -> None:
     """AC-04 (INV-01, INV-02): window_hours 168, max_items 60 and 75 recent entries give the 60 newest."""
     monkeypatch.chdir(tmp_path)
-    write_source_list(tmp_path, "168", "60")
+    write_source_list(tmp_path, "168", "60", "100")
     now = datetime.fromisoformat(NOW)
     entries = [
         {
