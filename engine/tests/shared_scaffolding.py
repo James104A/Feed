@@ -64,6 +64,32 @@ def thumbnail(url: str) -> str:
     return f'<media:thumbnail url="{url}"/>'
 
 
+def write_source_list(
+    folder: Path, window_hours: str, max_items: str, source_share: str | None = None
+) -> Path:
+    """Write `feeds.yaml` with one source and the given settings, exactly as written.
+
+    `source_share`, when given, is written after `max_items` as that setting; when None the line has none.
+    """
+    share = "" if source_share is None else f", source_share: {source_share}"
+    path = folder / "feeds.yaml"
+    path.write_text(
+        "\n".join(
+            [
+                f"settings: {{ window_hours: {window_hours}, max_items: {max_items}{share} }}",
+                "topics:",
+                "  - id: ai",
+                "    label: AI",
+                "    sources:",
+                '      - { id: example-blog, url: "https://example.com/example-blog.xml" }',
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return path
+
+
 def state_validator() -> Draft202012Validator:
     """A validator for the state file's contract, contracts/data/engine-state.schema.json."""
     schema = json.loads((CONTRACTS_DIR / "data" / "engine-state.schema.json").read_text(encoding="utf-8"))
