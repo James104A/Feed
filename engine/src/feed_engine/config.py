@@ -128,6 +128,8 @@ def _whole_number(name: str, value: object, highest: int, lowest: int = 1) -> in
 
 Problem = tuple[tuple[str | int, ...], str]
 
+_SHARE_LOWEST = {"source_share": 1, "reddit_share": 0}
+
 
 def _source_max_items_problems(topics: object) -> list[Problem]:
     """FR-07: each source whose own max_items is set and is not a whole number from 1 to 60."""
@@ -155,10 +157,10 @@ def setting_range_problems(data: object) -> list[Problem]:
         return found
     for key, value in data.items():  # A parsed mapping keeps the file's key order.
         if key == "settings" and isinstance(value, dict):
-            for name, lowest in (("source_share", 1), ("reddit_share", 0)):
-                if name in value:
+            for name, written in value.items():  # The settings keep the file's key order too.
+                if name in _SHARE_LOWEST:
                     # Bound first: a huge number is only compared, never computed on.
-                    checked = _whole_number(name, value[name], 100, lowest=lowest)
+                    checked = _whole_number(name, written, 100, lowest=_SHARE_LOWEST[name])
                     if isinstance(checked, str):
                         found.append((("settings", name), checked))
         elif key == "topics":
