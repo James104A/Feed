@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from feed_engine.cli import main
 from shared_scaffolding import NOW
 from test_slice037_decision_matrix import blog_feed, blog_link, by_minutes
+from test_slice037_settings import refresh_command
 
 INTERESTS = "I follow the Steelers.\n"
 GOOD_SOURCE_SHARE = "20"
@@ -43,23 +43,6 @@ def source_list(*, source_share: str, depot_max_items: int) -> str:
         f"        max_items: {depot_max_items}\n"
         "      - id: good-blog\n"
         "        url: https://good.example/feed.xml\n"
-    )
-
-
-def refresh_command(now: str = NOW.isoformat()) -> int:
-    """Run `feed-engine refresh` on ./feeds.yaml with the sample feeds, writing ./site/data/feed.json."""
-    return main(
-        [
-            "refresh",
-            "--config",
-            "feeds.yaml",
-            "--sample-feeds",
-            "samples",
-            "--out",
-            str(Path("site") / "data" / "feed.json"),
-            "--now",
-            now,
-        ]
     )
 
 

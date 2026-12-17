@@ -6,9 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from feed_engine.cli import main
-from shared_scaffolding import NOW, write_source_list
-from test_slice037_settings import EARLIER_FEED
+from shared_scaffolding import write_source_list
+from test_slice037_settings import EARLIER_FEED, refresh_command, write_earlier_feed
 
 
 def test_fr05_reddit_share_written_before_source_share_is_named_first(
@@ -17,24 +16,10 @@ def test_fr05_reddit_share_written_before_source_share_is_named_first(
     """FR-05 (INV-03): reddit_share 150 written above source_share 150 is named first, joined by "; "."""
     monkeypatch.chdir(tmp_path)
     write_source_list(tmp_path, "36", "60", "150", reddit_share="150")
-    samples = tmp_path / "samples"
-    samples.mkdir()
-    out = tmp_path / "feed.json"
-    out.write_bytes(EARLIER_FEED)
+    (tmp_path / "samples").mkdir()
+    write_earlier_feed(tmp_path)
 
-    exit_code = main(
-        [
-            "refresh",
-            "--config",
-            "feeds.yaml",
-            "--sample-feeds",
-            str(samples),
-            "--out",
-            str(out),
-            "--now",
-            NOW.isoformat(),
-        ]
-    )
+    exit_code = refresh_command()
 
     captured = capsys.readouterr()
     assert exit_code == 2
@@ -44,4 +29,4 @@ def test_fr05_reddit_share_written_before_source_share_is_named_first(
         "source_share must be a whole number from 1 to 100, not 150\n"
     )
     assert captured.out == ""
-    assert out.read_bytes() == EARLIER_FEED
+    assert (tmp_path / "site" / "data" / "feed.json").read_bytes() == EARLIER_FEED
