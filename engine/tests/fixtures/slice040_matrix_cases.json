@@ -1,0 +1,278 @@
+[
+  {
+    "id": "R1-1",
+    "rule": "R1",
+    "conditions": {
+      "Feed limits in range": "No",
+      "Items past a source's limit": "Yes",
+      "Last good settings exist": "Yes",
+      "Share and source settings in range": "Yes"
+    },
+    "expected_outcome": "Settings handled exactly as shipped: refused with the shipped window_hours or max_items reason, or the feed built from the last good settings",
+    "message": "",
+    "side_effects": "As shipped by SLICE-014 and SLICE-026",
+    "covers": [
+      "INV-04"
+    ]
+  },
+  {
+    "id": "R1-2",
+    "rule": "R1",
+    "conditions": {
+      "Feed limits in range": "No",
+      "Items past a source's limit": "No",
+      "Last good settings exist": "Yes",
+      "Share and source settings in range": "Yes"
+    },
+    "expected_outcome": "Settings handled exactly as shipped: refused with the shipped window_hours or max_items reason, or the feed built from the last good settings",
+    "message": "",
+    "side_effects": "As shipped by SLICE-014 and SLICE-026",
+    "covers": [
+      "INV-04"
+    ]
+  },
+  {
+    "id": "R1-3",
+    "rule": "R1",
+    "conditions": {
+      "Feed limits in range": "No",
+      "Items past a source's limit": "Yes",
+      "Last good settings exist": "No",
+      "Share and source settings in range": "Yes"
+    },
+    "expected_outcome": "Settings handled exactly as shipped: refused with the shipped window_hours or max_items reason, or the feed built from the last good settings",
+    "message": "",
+    "side_effects": "As shipped by SLICE-014 and SLICE-026",
+    "covers": [
+      "INV-04"
+    ]
+  },
+  {
+    "id": "R1-4",
+    "rule": "R1",
+    "conditions": {
+      "Feed limits in range": "No",
+      "Items past a source's limit": "No",
+      "Last good settings exist": "No",
+      "Share and source settings in range": "Yes"
+    },
+    "expected_outcome": "Settings handled exactly as shipped: refused with the shipped window_hours or max_items reason, or the feed built from the last good settings",
+    "message": "",
+    "side_effects": "As shipped by SLICE-014 and SLICE-026",
+    "covers": [
+      "INV-04"
+    ]
+  },
+  {
+    "id": "R1-5",
+    "rule": "R1",
+    "conditions": {
+      "Feed limits in range": "No",
+      "Items past a source's limit": "Yes",
+      "Last good settings exist": "Yes",
+      "Share and source settings in range": "No"
+    },
+    "expected_outcome": "Settings handled exactly as shipped: refused with the shipped window_hours or max_items reason, or the feed built from the last good settings",
+    "message": "",
+    "side_effects": "As shipped by SLICE-014 and SLICE-026",
+    "covers": [
+      "INV-04"
+    ]
+  },
+  {
+    "id": "R1-6",
+    "rule": "R1",
+    "conditions": {
+      "Feed limits in range": "No",
+      "Items past a source's limit": "No",
+      "Last good settings exist": "Yes",
+      "Share and source settings in range": "No"
+    },
+    "expected_outcome": "Settings handled exactly as shipped: refused with the shipped window_hours or max_items reason, or the feed built from the last good settings",
+    "message": "",
+    "side_effects": "As shipped by SLICE-014 and SLICE-026",
+    "covers": [
+      "INV-04"
+    ]
+  },
+  {
+    "id": "R1-7",
+    "rule": "R1",
+    "conditions": {
+      "Feed limits in range": "No",
+      "Items past a source's limit": "Yes",
+      "Last good settings exist": "No",
+      "Share and source settings in range": "No"
+    },
+    "expected_outcome": "Settings handled exactly as shipped: refused with the shipped window_hours or max_items reason, or the feed built from the last good settings",
+    "message": "",
+    "side_effects": "As shipped by SLICE-014 and SLICE-026",
+    "covers": [
+      "INV-04"
+    ]
+  },
+  {
+    "id": "R1-8",
+    "rule": "R1",
+    "conditions": {
+      "Feed limits in range": "No",
+      "Items past a source's limit": "No",
+      "Last good settings exist": "No",
+      "Share and source settings in range": "No"
+    },
+    "expected_outcome": "Settings handled exactly as shipped: refused with the shipped window_hours or max_items reason, or the feed built from the last good settings",
+    "message": "",
+    "side_effects": "As shipped by SLICE-014 and SLICE-026",
+    "covers": [
+      "INV-04"
+    ]
+  },
+  {
+    "id": "R2-1",
+    "rule": "R2",
+    "conditions": {
+      "Feed limits in range": "Yes",
+      "Items past a source's limit": "Yes",
+      "Last good settings exist": "No",
+      "Share and source settings in range": "No"
+    },
+    "expected_outcome": "Refresh refused with \"The source list <path> is not usable: <problems>\"; the last published feed stays",
+    "message": "The source list <path> is not usable: <problems>",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "FR-06",
+      "FR-07",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R2-2",
+    "rule": "R2",
+    "conditions": {
+      "Feed limits in range": "Yes",
+      "Items past a source's limit": "No",
+      "Last good settings exist": "No",
+      "Share and source settings in range": "No"
+    },
+    "expected_outcome": "Refresh refused with \"The source list <path> is not usable: <problems>\"; the last published feed stays",
+    "message": "The source list <path> is not usable: <problems>",
+    "side_effects": "None",
+    "covers": [
+      "FR-05",
+      "FR-06",
+      "FR-07",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R3-1",
+    "rule": "R3",
+    "conditions": {
+      "Feed limits in range": "Yes",
+      "Items past a source's limit": "Yes",
+      "Last good settings exist": "Yes",
+      "Share and source settings in range": "No"
+    },
+    "expected_outcome": "Feed built from the last good settings; status line ends with \" · Using last good config\"",
+    "message": " · Using last good config",
+    "side_effects": "Feed file written",
+    "covers": [
+      "FR-05",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R3-2",
+    "rule": "R3",
+    "conditions": {
+      "Feed limits in range": "Yes",
+      "Items past a source's limit": "No",
+      "Last good settings exist": "Yes",
+      "Share and source settings in range": "No"
+    },
+    "expected_outcome": "Feed built from the last good settings; status line ends with \" · Using last good config\"",
+    "message": " · Using last good config",
+    "side_effects": "Feed file written",
+    "covers": [
+      "FR-05",
+      "INV-03"
+    ]
+  },
+  {
+    "id": "R4-1",
+    "rule": "R4",
+    "conditions": {
+      "Feed limits in range": "Yes",
+      "Items past a source's limit": "No",
+      "Last good settings exist": "Yes",
+      "Share and source settings in range": "Yes"
+    },
+    "expected_outcome": "Every eligible item appears by rank, up to the max_items setting",
+    "message": "",
+    "side_effects": "Feed file written",
+    "covers": [
+      "FR-01"
+    ]
+  },
+  {
+    "id": "R4-2",
+    "rule": "R4",
+    "conditions": {
+      "Feed limits in range": "Yes",
+      "Items past a source's limit": "No",
+      "Last good settings exist": "No",
+      "Share and source settings in range": "Yes"
+    },
+    "expected_outcome": "Every eligible item appears by rank, up to the max_items setting",
+    "message": "",
+    "side_effects": "Feed file written",
+    "covers": [
+      "FR-01"
+    ]
+  },
+  {
+    "id": "R5-1",
+    "rule": "R5",
+    "conditions": {
+      "Feed limits in range": "Yes",
+      "Items past a source's limit": "Yes",
+      "Last good settings exist": "Yes",
+      "Share and source settings in range": "Yes"
+    },
+    "expected_outcome": "Only each source's best-ranked items within its limit appear; the places left go to the next-best items from other sources",
+    "message": "",
+    "side_effects": "Feed file written",
+    "covers": [
+      "FR-01",
+      "FR-02",
+      "FR-03",
+      "FR-04",
+      "INV-01",
+      "INV-02",
+      "INV-05"
+    ]
+  },
+  {
+    "id": "R5-2",
+    "rule": "R5",
+    "conditions": {
+      "Feed limits in range": "Yes",
+      "Items past a source's limit": "Yes",
+      "Last good settings exist": "No",
+      "Share and source settings in range": "Yes"
+    },
+    "expected_outcome": "Only each source's best-ranked items within its limit appear; the places left go to the next-best items from other sources",
+    "message": "",
+    "side_effects": "Feed file written",
+    "covers": [
+      "FR-01",
+      "FR-02",
+      "FR-03",
+      "FR-04",
+      "INV-01",
+      "INV-02",
+      "INV-05"
+    ]
+  }
+]
