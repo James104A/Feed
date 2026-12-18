@@ -2172,22 +2172,310 @@
       "score": 40,
       "why": "Writeup on evolving a coding font for astigmatism; a thoughtful builder-oriented read with a personal angle.",
       "scored_by": "claude-haiku-5-5"
+    },
+    "284a0b6fb3af0e7a": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 35,
+      "why": "Jaguars injury news about a rival team's QB; mildly relevant to NFL watching but low personal stakes.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "34eae473b7f810eb": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 45,
+      "why": "Steelers passing-game speculation from a Steelers Depot opinion piece; mostly opinion, but on-topic for Steelers interest.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "50684cac4fc29c98": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 55,
+      "why": "Steelers injury recovery update on Mason McCormick, a useful roster note though not urgent.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "f09541e2a59b3be2": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 50,
+      "why": "Steelers Depot scouting report on the Ravens defense ahead of the game; useful pre-game read.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "113396be73c27243": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 10,
+      "why": "Generic best-podcasts listicle with no tie to the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "5d93fc46030d5288": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 55,
+      "why": "Positive update on rookie Gennings Dunker's health and practice status from the Steelers coach.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "3db2f4bdda761545": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 60,
+      "why": "Insider speculation on whether DK Metcalf stays with the Steelers in 2027; meaningful roster-future news.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "5bb17b8428f3161a": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 30,
+      "why": "Hacker News link about Anna's Archive with no summary; tangential to AI and tooling interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "7f55a9182002b3b2": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 50,
+      "why": "Steelers Depot breakdown of the Ravens offense with a focus on Jacoby Brissett; useful pre-game context.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "f77a7035493a78fc": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 35,
+      "why": "Live Q&A about Joe Burrow reporting; interesting long-form NFL context but a logistics announcement.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "890f3d1a6ccb2685": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 12,
+      "why": "Gallery-style roundup of illustrations; low relevance to stated interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "5432ec1d02c14418": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 15,
+      "why": "Roundup of a publication's visual journalism; low relevance to stated interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "f516ad936d615ba1": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 50,
+      "why": "Beat writer predicts a wide receiver shakeup for the Steelers; speculative but relevant offseason talk.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "742a545ebc32d344": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 20,
+      "why": "Hacker News discussion about adding a meet page; community meta-topic with little practical value.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "0be6e21ab9878e0b": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 25,
+      "why": "Hacker News essay on enshittification; opinion-heavy with an unclear substance level.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "5427f5c12588a48d": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 60,
+      "why": "Week 15 NFL playoff-picture games ranking; useful for following league-shaping stakes.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "ffcef428754d4def": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 40,
+      "why": "Steelers Depot stock-watch note on CB Jamel Dean; light, opinion-based player evaluation.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "7576c1c04fc6bb74": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 25,
+      "why": "Athletic newsletter teaser about the 49ers and playoff picture; thin content from the teaser alone.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "cdad49cf9370fcc8": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 30,
+      "why": "Hacker News item on German ISP IP retention law; policy news with thin context here.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "3c831c7def647eb0": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 50,
+      "why": "Steelers Depot analysis of the struggling run game and possible fixes; on-topic team analysis.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "c24b0662cd7498f1": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 12,
+      "why": "Light food-science question with little relevance to the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "3da5f310e12e2c4f": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 10,
+      "why": "Daily podcast teaser covering Disney queues and history; not aligned with stated interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "bb8517a07d04b27d": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 45,
+      "why": "Steelers Depot preview of the Ravens matchup, noting Baltimore's losing streak; modest pre-game value.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "86e48a6d2f596055": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 20,
+      "why": "Feature on London's Wigmore Hall; culture piece outside the reader's listed interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "018ad434207bd1a1": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 30,
+      "why": "Explainer on NFL tiebreakers; useful reference for playoff races but generic.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "fe70340c5b292bcf": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 62,
+      "why": "NFC North playoff race with a Lions-Vikings game that could decide division contention; solid NFL league-level news, though not Steelers.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "c6382b4ef5d0c5a4": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 38,
+      "why": "AFC North race overview; mildly relevant NFL division coverage with little concrete news in the teaser.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "00edf95818e74a64": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 30,
+      "why": "Personal Hall of Fame essay about Joe Thomas; a nice read but tangential to the reader's core NFL interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "95d62bb9f86dd868": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 70,
+      "why": "Steelers analysis on Roman Wilson's lost snaps and his big plays, directly on a core interest.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "a433890913413a47": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 45,
+      "why": "Draft prospect preview for the CFP; useful for dynasty and draft watchers but early and generic.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "f9e121a76d7f4c7e": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 55,
+      "why": "Vittles essay roundup, one of the reader's listed food and culture favorites.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "a42ddbd5edf496d4": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 60,
+      "why": "Critical essay on AI benchmarks with substance; fits the interest in AI takes over hype.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "e80cb4a54bf6eb10": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 65,
+      "why": "Simon Willison quoting a sharp take on AI design tools and the designer's shift toward de-construction.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "fb9af5ce31327e66": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 35,
+      "why": "Opinion piece on what Steelers fans want to see, with no teaser content to judge depth.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "b08a8c21b977119f": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 50,
+      "why": "Small plugin release for practical LLM access via existing Codex subscription; useful for builders.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "4be7da71db4834c2": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 10,
+      "why": "Penguins hockey opinion post, outside the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "38ecc9cd9f7ba667": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 45,
+      "why": "Hands-on LTE on a cheap ESP32 with no modem chip; interesting hardware hack, not AI-related.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "2a26ba02543d4e69": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 25,
+      "why": "Small open-source Go project linked to a vaguely named tool; little relevance to the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "e8444914bede80d8": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 72,
+      "why": "Steelers center on the running game plan against the Ravens, a direct Steelers news item with a clear angle.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "174b9762978ab635": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 20,
+      "why": "Hacker News community meetup project; low relevance to the reader's interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "09144c057eb59413": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 55,
+      "why": "Brock Purdy and the 49ers clinching the NFC top seed; notable league news with some MVP-race analysis.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "048797806f15a804": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 40,
+      "why": "Personal hardware project story from Shenzhen; interesting maker read but outside stated interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "bc3b7049edb44023": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 42,
+      "why": "Formal verification of Signal's machine-code security; technical but outside the reader's core interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "61d9f6e1843a3e57": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 60,
+      "why": "Steelers daily roundup covering several quick news nuggets, including a former Steelers TE and a suspension.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "ac56995a57c51b97": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 40,
+      "why": "Quoted commentary on AI-generated writing harming human writers; thoughtful but more a quote than original analysis.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "65a08ffe2499292a": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 35,
+      "why": "Update on a bounty for false AI-detection positives; niche and discussion-driven, with limited substance in the teaser.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "d144393c5f0ecad6": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 35,
+      "why": "Free post-quantum certificate authority in Europe; technical security news outside core interests.",
+      "scored_by": "claude-haiku-5-5"
+    },
+    "ff5abac2887fdba5": {
+      "judged_at": "2026-12-18T16:04:41.252344+00:00",
+      "score": 30,
+      "why": "Gmail policy note on third-party Send-as accounts; minor tech news with little reader relevance.",
+      "scored_by": "claude-haiku-5-5"
     }
   },
   "budget": {
     "date": "2026-12-18",
-    "items_scored": 20,
-    "input_tokens": 4654,
-    "output_tokens": 1247,
-    "est_usd": 0.0010889
+    "items_scored": 68,
+    "input_tokens": 13889,
+    "output_tokens": 4099,
+    "est_usd": 0.0034384000000000003
   },
   "last_refresh": {
-    "at": "2026-12-18T00:13:26.503650+00:00",
+    "at": "2026-12-18T16:04:41.252344+00:00",
     "model": "claude-haiku-5-5",
-    "items_judged": 20,
-    "input_tokens": 4654,
-    "output_tokens": 1247,
-    "est_usd": 0.0010889,
+    "items_judged": 48,
+    "input_tokens": 9235,
+    "output_tokens": 2852,
+    "est_usd": 0.0023495,
     "ai": "on"
   },
   "previews": {
@@ -3034,10 +3322,130 @@
     "f04031cd102b196c": {
       "looked_up_at": "2026-12-18T00:13:26.503650+00:00",
       "image": "https://static.simonwillison.net/static/2026/datasette-enrichments-re2.webp"
+    },
+    "50684cac4fc29c98": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/09/Mason-McCormick-Zach-Frazier-Troy-Fautanu-offensive-line-1000x600.jpg"
+    },
+    "34eae473b7f810eb": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/11/Germie-Bernard-1-1000x600.jpg"
+    },
+    "3db2f4bdda761545": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/DK-Metcalf-2-1000x600.jpg"
+    },
+    "5d93fc46030d5288": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/08/SteelersCampDay9-00636-1000x600.jpg"
+    },
+    "f09541e2a59b3be2": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/StockMikeGreenResize1-1000x600.jpg"
+    },
+    "284a0b6fb3af0e7a": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": null
+    },
+    "7f55a9182002b3b2": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2025/12/Zay-Flowers-1000x600.jpg"
+    },
+    "5427f5c12588a48d": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": null
+    },
+    "95d62bb9f86dd868": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/Roman-Wilson-Travis-Hunter-1000x600.jpg"
+    },
+    "f516ad936d615ba1": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/08/SteelersCampDay9-00411-1000x600.jpg"
+    },
+    "fe70340c5b292bcf": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": null
+    },
+    "a42ddbd5edf496d4": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://hamel.dev/blog/posts/benchmarks/images/cover-v2.png"
+    },
+    "3c831c7def647eb0": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/Jaylen-Warren-tackled-for-loss-run-game-offense-Texans3-1000x600.jpg"
+    },
+    "e80cb4a54bf6eb10": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://static.simonwillison.net/static/2026-12-17/IMG_0670.webp"
+    },
+    "f77a7035493a78fc": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": null
+    },
+    "ffcef428754d4def": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/Jamel-Dean-tackle-for-loss2-1000x600.jpg"
+    },
+    "bb8517a07d04b27d": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/Mason-Rudolph1-2-1000x600.jpg"
+    },
+    "e8444914bede80d8": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2026/12/StockZachFrazierResize6-1000x600.jpg"
+    },
+    "a433890913413a47": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": null
+    },
+    "c6382b4ef5d0c5a4": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": null
+    },
+    "b08a8c21b977119f": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": null
+    },
+    "38ecc9cd9f7ba667": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://opengraph.githubassets.com/602cb906bfff0c62e6791d585759c63ce9e237453ab22d761717ec62d9ea52b1/jonathanmuller/NoModem"
+    },
+    "09144c057eb59413": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": null
+    },
+    "61d9f6e1843a3e57": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://steelersdepot.com/wp-content/uploads/2018/02/DepoAfterDark.jpg"
+    },
+    "fb9af5ce31327e66": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://www.dkpittsburghsports.com/files/Daily%20Shot%20Thumbnails/3_-dssteelers.jpeg"
+    },
+    "bc3b7049edb44023": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://arxiv.org/static/browse/0.3.4/images/arxiv-logo-fb.png"
+    },
+    "048797806f15a804": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://livingmechanisms.com/share.png"
+    },
+    "ac56995a57c51b97": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": null
+    },
+    "65a08ffe2499292a": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://cdn.sanity.io/images/6vunltag/production/cbd8fbb4591a1577dda6cc5c8da0b1adf96e0bff-1600x836.png?fit=max&w=1200&fm=jpg&q=90"
+    },
+    "d144393c5f0ecad6": {
+      "looked_up_at": "2026-12-18T16:04:41.252344+00:00",
+      "image": "https://blog.magnolia-ca.eu/images/magnolia_hello.png"
     }
   },
   "last_good_config": {
-    "saved_at": "2026-12-18T00:13:26.503650+00:00",
+    "saved_at": "2026-12-18T16:04:41.252344+00:00",
     "feeds": "# Feed sources, grouped by topic. Edit freely from the GitHub app on your iPad.\n# Each source needs an id (unique, lowercase-with-dashes) and a url.\n# Optional per-source flags:\n#   paywalled: true     headline + publisher teaser only, link out, \"paywall\" badge\n#   min_score: N        drop Reddit/HN items below this score\n#   max_items: N        keep at most N items from this source per refresh\n#   kind: reddit        use the Reddit adapter (set `subreddit` instead of url)\n#   prior: N            a small adjustment to the source's ranking, 0 when absent (0.1 gives a middle\n#                       quality of 0.6 instead of 0.5 while AI is off or an item has no score)\n#   kind: <name>        engagement (points, comments) is compared only with sources of the same kind,\n#                       e.g. `kind: hn` for Hacker News; \"feed\" when absent\n#   relay: true         read the feed through the relay at settings.relay_url, for a host that turns away GitHub\n#\n# URL status: see docs/architecture.md §10. The \"validate feeds\" GitHub Action checks every URL live.\n\nsettings:\n  window_hours: 36        # only items newer than this are eligible\n  quality_floor: 35       # Claude quality score (0-100) needed to appear\n  max_items: 60           # the feed's bottom: never more than this many items\n  timezone: America/New_York\n  active_hours: [6, 24]   # refresh between 6am and midnight local time\n  relay_url: \"https://feed-james-frauens-projects.vercel.app/api/relay\" # where `relay: true` sources are read\n\nai:\n  model: claude-haiku-5-5 # see docs/adr/0007; claude-opus-5-5 is higher quality but ~$20/month here\n  max_items_per_run: 150\n  max_items_per_day: 600\n\ntopics:\n  - id: steelers\n    label: Steelers\n    sources:\n      - { id: reddit-steelers, kind: reddit, subreddit: steelers, min_score: 50 }\n      - { id: steelers-depot, url: \"https://steelersdepot.com/feed/\", max_items: 10 }\n      - { id: athletic-steelers, url: \"https://www.nytimes.com/athletic/rss/nfl/steelers/\", paywalled: true }\n      - { id: dk-pittsburgh, url: \"https://www.dkpittsburghsports.com/rss\", paywalled: true }\n\n  - id: nfl\n    label: NFL\n    sources:\n      - { id: reddit-nfl, kind: reddit, subreddit: nfl, min_score: 500 }\n      - { id: athletic-nfl, url: \"https://www.nytimes.com/athletic/rss/nfl/\", paywalled: true, max_items: 15 }\n      - { id: go-long, url: \"https://www.golongtd.com/feed\" }\n\n  - id: fantasy\n    label: Fantasy\n    sources:\n      - { id: reddit-dynastyff, kind: reddit, subreddit: DynastyFF, min_score: 50 }\n      - { id: reddit-fantasyfootball, kind: reddit, subreddit: fantasyfootball, min_score: 200 }\n      - { id: stealing-signals, url: \"https://bengretch.substack.com/feed\", relay: true }\n\n  - id: ai\n    label: AI\n    sources:\n      - { id: reddit-claudeai, kind: reddit, subreddit: ClaudeAI, min_score: 100 }\n      - { id: simon-willison, url: \"https://simonwillison.net/atom/everything/\", max_items: 10 }\n      - { id: one-useful-thing, url: \"https://www.oneusefulthing.org/feed\" }\n      - { id: hacker-news, url: \"https://hnrss.org/frontpage?points=150\", min_score: 150, max_items: 15 }\n\n  - id: markets\n    label: Markets\n    sources:\n      - { id: economist-latest, url: \"https://www.economist.com/latest/rss.xml\", paywalled: true, max_items: 10 }\n      - { id: economist-finance, url: \"https://www.economist.com/finance-and-economics/rss.xml\", paywalled: true }\n      - { id: economist-business, url: \"https://www.economist.com/business/rss.xml\", paywalled: true }\n      - { id: clouded-judgement, url: \"https://cloudedjudgement.substack.com/feed\", relay: true }\n      - { id: net-interest, url: \"https://www.netinterest.co/feed\" }\n      - { id: fintech-business-weekly, url: \"https://fintechbusinessweekly.substack.com/feed\", relay: true }\n      - { id: fabricated-knowledge, url: \"https://www.fabricatedknowledge.com/feed\" }\n\n  - id: dc\n    label: DC\n    sources:\n      - { id: reddit-washingtondc, kind: reddit, subreddit: washingtondc, min_score: 100 }\n\n  - id: wot\n    label: Wheel of Time\n    sources:\n      - { id: reddit-wheeloftime, kind: reddit, subreddit: wheeloftime, min_score: 50 }\n\n  - id: culture\n    label: Culture\n    sources:\n      - { id: vittles, url: \"https://www.vittlesmagazine.com/feed\" }\n      - { id: craig-mod, url: \"https://craigmod.com/index.xml\" }\n",
     "interests": "# What I care about\n\nClaude reads this file on every refresh to decide what's worth my time. Edit it in plain English, anytime.\n\n## More of this\n- **Steelers:** roster moves, injuries, trades, coaching changes, draft talk, thoughtful film breakdowns. Big news should always make it.\n- **NFL:** league-shaping news (trades, signings, firings), sharp analysis, great long reads (Go Long, The Athletic features).\n- **Dynasty fantasy football:** rookie and prospect analysis, trade value, usage and target-share data, Stealing Signals-style \"what the data says\".\n- **AI / Claude:** new model and tooling releases, practical techniques for builders, Claude Code tips, thoughtful takes (Simon Willison, Ethan Mollick). Real launches over hype.\n- **Markets / fintech:** banking and fintech business models, regulation (CFPB, banking-as-a-service), SaaS and cloud metrics, semiconductors, Economist-level analysis.\n- **DC:** things that affect daily life in DC (transit, neighborhood news, events, local policy). Only when notable.\n- **Wheel of Time:** genuinely interesting discussion, show news, great fan art. Only the best.\n- **Food & culture:** Vittles essays, Craig Mod's writing on walking, books and craft.\n\n## Less of this\n- Memes, low-effort image posts, \"who else is watching\" threads, game-day threads.\n- Pure outrage, celebrity gossip, betting promos.\n- Fantasy \"start/sit\" questions from individual users.\n- AI hype without substance, crypto price chatter.\n- Duplicate coverage of the same story (keep the best one).\n\n## Tie-breakers\n- Prefer original reporting and analysis over aggregation.\n- Prefer things I'd actually tap on in a spare few minutes.\n"
   }
