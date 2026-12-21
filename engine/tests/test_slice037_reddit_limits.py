@@ -84,7 +84,7 @@ def test_ac01_with_no_reddit_share_setting_reddit_holds_at_most_15_of_60_places(
     }
     blogs = {"blog-a": [4 * item + 2 for item in range(15)], "blog-b": [4 * item + 4 for item in range(15)]}
 
-    feed, items = refresh(fake_fetcher, reddit, blogs)
+    feed, items = refresh(fake_fetcher, reddit, blogs, source_share=100)
 
     assert_valid_feed(feed)
     assert failing(feed) == {}
@@ -121,7 +121,7 @@ def test_ac02_the_places_reddit_cannot_take_go_to_the_next_best_other_items(
     }
     blogs = {"blog-a": list(range(101, 141)), "blog-b": list(range(141, 181))}
 
-    feed, _ = refresh(fake_fetcher, reddit, blogs, reddit_share=25)
+    feed, _ = refresh(fake_fetcher, reddit, blogs, source_share=100, reddit_share=25)
 
     assert_valid_feed(feed)
     assert failing(feed) == {}
@@ -160,7 +160,9 @@ def test_ac04_a_reddit_share_of_100_leaves_only_the_feeds_own_bottom(
         subreddit_source(f"sub{index}"): [25 * index + post for post in range(1, 26)] for index in range(7)
     }
 
-    feed, _ = refresh(fake_fetcher, reddit, {"blog-a": list(range(200, 210))}, reddit_share=100)
+    feed, _ = refresh(
+        fake_fetcher, reddit, {"blog-a": list(range(200, 210))}, source_share=100, reddit_share=100
+    )
 
     assert_valid_feed(feed)
     assert failing(feed) == {}
@@ -181,7 +183,9 @@ def test_ac05_a_subreddits_own_max_items_keeps_only_its_best_ranked_posts(
     # "reddit-nfl"'s posts are the newest, so without its own limit they would take more places.
     reddit = {nfl: list(range(1, 26)), steelers: list(range(26, 36))}
 
-    feed, _ = refresh(fake_fetcher, reddit, {"blog-a": list(range(36, 56))}, reddit_share=50)
+    feed, _ = refresh(
+        fake_fetcher, reddit, {"blog-a": list(range(36, 56))}, source_share=100, reddit_share=50
+    )
 
     assert_valid_feed(feed)
     assert failing(feed) == {}

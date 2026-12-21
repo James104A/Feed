@@ -119,6 +119,11 @@ def reddit_limit(reddit_share: int, max_items: int) -> int:
     return reddit_share * max_items // 100
 
 
+def source_limit(source_share: int, max_items: int) -> int:
+    """FR-02: source_share percent of max_items, rounded down; 1 when that is less than 1."""
+    return max(1, source_share * max_items // 100)
+
+
 def keep_within_limits(
     ranked: Sequence[Ranked],
     *,
@@ -127,9 +132,9 @@ def keep_within_limits(
     reddit_limit: int,
     source_limits: Mapping[str, int],
 ) -> list[Ranked]:
-    """FR-01, INV-01, INV-02: walk `ranked` best first, pass over each item whose source is in
-    `reddit_sources` when the Reddit count has reached `reddit_limit` or its source has reached
-    `source_limits[source]`, and stop at `max_items` kept items. Order is kept."""
+    """FR-01, INV-01, INV-02, INV-05: walk `ranked` best first, pass over each item whose source has
+    reached `source_limits[source]` (any source), or whose source is in `reddit_sources` when the Reddit
+    count has reached `reddit_limit`, and stop at `max_items` kept items. Order is kept."""
     kept: list[Ranked] = []
     reddit_kept = 0
     kept_by_source: dict[str, int] = {}
@@ -137,12 +142,14 @@ def keep_within_limits(
         if len(kept) >= max_items:
             break
         source = entry.item.source_id
+        own_limit = source_limits.get(source)
+        from_source = kept_by_source.get(source, 0)
+        if own_limit is not None and from_source >= own_limit:
+            continue
         if source in reddit_sources:
-            own_limit = source_limits.get(source)
-            from_source = kept_by_source.get(source, 0)
-            if reddit_kept >= reddit_limit or (own_limit is not None and from_source >= own_limit):
+            if reddit_kept >= reddit_limit:
                 continue
             reddit_kept += 1
-            kept_by_source[source] = from_source + 1
+        kept_by_source[source] = from_source + 1
         kept.append(entry)
     return kept

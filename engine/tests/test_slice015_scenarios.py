@@ -41,7 +41,13 @@ def test_ac04_at_most_60_previews_are_looked_up_for_90_items_with_no_pictures(
 ) -> None:
     """AC-04 (INV-01): 90 eligible items, the most items the setting allows, and the refresh completes."""
     blog = Source(id="example-blog", url="https://example.com/feed.xml", topic="ai")
-    config = Config(window_hours=168, max_items=60, topics=(Topic(id="ai", label="AI"),), sources=(blog,))
+    config = Config(
+        window_hours=168,
+        max_items=60,
+        source_share=100,
+        topics=(Topic(id="ai", label="AI"),),
+        sources=(blog,),
+    )
     state = blank_state()
     pages = FakePages(article(FOUND))
 
