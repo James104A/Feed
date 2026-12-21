@@ -25,6 +25,15 @@ RELAY_URL_PROBLEM: Final[str] = (
 )
 
 
+# SLICE-044: at most this many games may be listed, and a game's name at most this many characters.
+MAX_GAMES: Final[int] = 10
+MAX_GAME_NAME_CHARS: Final[int] = 60
+
+# The day a game card belongs to is read in this zone, from this hour, unless the settings say otherwise.
+DEFAULT_TIMEZONE: Final[str] = "America/New_York"
+DEFAULT_FIRST_ACTIVE_HOUR: Final[int] = 6
+
+
 class ConfigError(Exception):
     """The source list cannot be used; the message is a one-line reason."""
 
@@ -53,6 +62,13 @@ class Topic(_Frozen):
     label: str
 
 
+class Game(_Frozen):
+    """One listed game (SLICE-044 FR-01): its name and its https link."""
+
+    name: str
+    link: str
+
+
 class AiSettings(_Frozen):
     """How items are judged: the model and the most items judged per refresh and per day (ADR-0007)."""
 
@@ -72,12 +88,19 @@ class Config(_Frozen):
     reddit_share: int = DEFAULT_REDDIT_SHARE
     # FR-02, FR-03: the most items one source may put in one feed, as a whole-number percent of max_items.
     source_share: int = DEFAULT_SOURCE_SHARE
+    # SLICE-044 FR-01: the games that get a daily card, and the day those cards belong to.
+    games: tuple[Game, ...] = ()
+    timezone: str = DEFAULT_TIMEZONE
+    first_active_hour: int = DEFAULT_FIRST_ACTIVE_HOUR
 
 
 class _Settings(_Frozen):
     window_hours: object
     max_items: object
     quality_floor: int = 35
+    # Read as written and bounded before use (SLICE-044), so pydantic never refuses them first (INV-05).
+    timezone: object = None
+    active_hours: object = None
     # Read as written and bounded by `setting_range_problems` (FR-04, FR-05).
     reddit_share: object = DEFAULT_REDDIT_SHARE
     # Read as written, bounded by `setting_range_problems`.
@@ -110,6 +133,8 @@ class _RawConfig(_Frozen):
     settings: _Settings
     topics: tuple[_RawTopic, ...]
     ai: AiSettings = AiSettings()
+    # Read as written and bounded by `game_problems` (SLICE-044 FR-08, FR-09, INV-05).
+    games: object = None
 
 
 def _written(value: object) -> str:
@@ -207,6 +232,17 @@ def relay_setting_problems(data: object) -> list[Problem]:
             elif not relay_url_set:
                 found.append((where, f"source {name} has relay: true but settings.relay_url is not set"))
     return found
+
+
+def game_problems(data: object) -> list[Problem]:
+    """FR-08, FR-09, INV-03: each games problem in the parsed source list, in file order, as
+    (location, reason). A missing or null `games` key is not a problem (FR-11).
+    Locations: ("games",) for the list itself, ("games", i, "name"), ("games", i, "link"), i counted from 0.
+    Reasons: "games must list at most 10 games, not N" (N the count; then no game is judged),
+    "game K name must be text of 1 to 60 characters", "game K link must start with https://"
+    (K the game's place, counted from 1), and "games must be a list of games, each with a name and a link"
+    for a games value that is not a list."""
+    return []
 
 
 def _read_yaml(path: Path) -> object:
