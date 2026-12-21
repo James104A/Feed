@@ -29,7 +29,7 @@ def test_ac04_when_too_few_other_items_are_left_the_feed_is_shorter(
 ) -> None:
     """AC-04 (FR-01, INV-01): with max_items 60 and source_share 15, "steelers-depot" sends 30 eligible items
     and "good-blog" 5; the refresh publishes 14 items, the 9 highest-ranked of "steelers-depot" and all 5 of
-    "good-blog", in rank order, and the feed is valid.
+    "good-blog", the two sources alternating until "good-blog" runs out (SLICE-045), and the feed is valid.
     """
     # steelers-depot: 30 items published 1, 3, ..., 59 minutes ago; good-blog: 5 items 10, 20, ..., 50 ago.
     steelers = [2 * number - 1 for number in range(1, 31)]
@@ -56,6 +56,11 @@ def test_ac04_when_too_few_other_items_are_left_the_feed_is_shorter(
     published |= {blog_link("good-blog", n): good_blog[n - 1] for n in range(1, 6)}
     assert len(links) == 14  # FR-01: the feed is shorter than max_items, never padded
     assert sorted(links) == sorted(published)
-    assert links == sorted(published, key=published.__getitem__)  # FR-01: in rank order, newest first
+    # FR-01: each source's items newest first; SLICE-045 FR-03, FR-04: the sources alternate while both have
+    # items left, and the last 4 items of "steelers-depot" sit together at the end.
+    alternating = [
+        blog_link(source, number) for number in range(1, 6) for source in ("steelers-depot", "good-blog")
+    ]
+    assert links == alternating + [blog_link("steelers-depot", number) for number in range(6, 10)]
     per_source = Counter(item["source"]["id"] for item in feed["items"])
     assert per_source == {"steelers-depot": 9, "good-blog": 5}  # INV-01: no source over its limit of 9
