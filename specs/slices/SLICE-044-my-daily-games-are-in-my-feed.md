@@ -43,7 +43,7 @@
 ## Functional requirements
 
 - **FR-01:** [Event-driven] When a refresh writes the feed file, the system SHALL add one card for each listed game, for the day of the refresh.
-- **FR-02:** [Ubiquitous] The system SHALL title a game's card "<name> · <weekday>, <month> <day>", with the weekday and month in short English form, such as "Krillion · Wed, Dec 17".
+- **FR-02:** [Ubiquitous] The system SHALL title a game's card "<name> · <weekday>, <month> <day>", with the weekday and month in short English form, such as "Krillion · Thu, Dec 17".
 - **FR-03:** [Ubiquitous] The system SHALL give a game's card the teaser "Today's puzzle", no picture, the game's link, the topic "Games", and the game's name as its source.
 - **FR-04:** [Ubiquitous] The system SHALL date a game's card at the first hour of the reader's active hours on the day of the refresh, in the reader's timezone.
 - **FR-05:** [Ubiquitous] The system SHALL rank a game's card with the other items by freshness at a middle quality, with no boosts.
@@ -72,16 +72,16 @@
 
 - **Covers:** FR-01, FR-02, FR-03, FR-04, INV-01
 - **Given** a source list with timezone America/New_York, active hours from 6, and the games "Krillion" at "https://krillion.io/" and "Daily Orbs" at "https://dailyorbs.com/"
-- **When** refreshes run at 10:00 and at 14:00 New York time on Wednesday 17 December 2026
-- **Then** after each refresh the feed holds exactly one card titled "Krillion · Wed, Dec 17" and exactly one titled "Daily Orbs · Wed, Dec 17"
+- **When** refreshes run at 10:00 and at 14:00 New York time on Thursday 17 December 2026
+- **Then** after each refresh the feed holds exactly one card titled "Krillion · Thu, Dec 17" and exactly one titled "Daily Orbs · Thu, Dec 17"
 - **And** each has the teaser "Today's puzzle", no picture, the topic "Games", its game's name as its source, its game's link, and the date 06:00 New York time on 17 December 2026
 
 #### AC-02: A new day brings a new card
 
 - **Covers:** FR-01, FR-02, INV-01
-- **Given** the game "Krillion" at "https://krillion.io/", and a feed whose last refresh added "Krillion · Wed, Dec 17"
-- **When** a refresh runs at 07:00 New York time on Thursday 18 December 2026
-- **Then** the feed holds one Krillion card, titled "Krillion · Thu, Dec 18"
+- **Given** the game "Krillion" at "https://krillion.io/", and a feed whose last refresh added "Krillion · Thu, Dec 17"
+- **When** a refresh runs at 07:00 New York time on Friday 18 December 2026
+- **Then** the feed holds one Krillion card, titled "Krillion · Fri, Dec 18"
 
 #### AC-03: Game cards are extra places
 
@@ -155,7 +155,7 @@
 | Shipped rule | Effect | In this slice | Note |
 |---|---|---|---|
 | SLICE-001/INV-01 | changed | INV-02 | The owner chose game cards as extra: the feed holds at most 60 articles plus one card per listed game, at most 70 cards. |
-| SLICE-037/FR-01 | kept | AC-03 | The feed still keeps the highest-ranked eligible articles up to max_items within their limits; game cards come on top. |
+| SLICE-045/FR-02 | kept | AC-03 | The feed still keeps the eligible articles with the highest spread rank up to max_items within their limits; game cards come on top. |
 | SLICE-007/FR-02 | kept | AC-04 | The quality floor still applies to articles; game cards are never judged. |
 | SLICE-010/FR-01 | kept | AC-05 | Chips still show "All" first, then each topic with items; "Games" is one more such topic. |
 | SLICE-014/R2 | kept | AC-09 | Broken settings with last good settings still build the feed from the last good ones. |
@@ -182,3 +182,11 @@
 ## Open questions
 
 - None.
+
+## Amendments
+
+Decisions a person made in the Factory that amended this spec, recorded by MACH. Each amends the product manager's revision named in it.
+
+| Amendment | Date | Decided by | Their words | What changed |
+|---|---|---|---|---|
+| 1 (rNone) | 2026-12-21 | James | Correct the example weekdays: 17 December 2026 is a Thursday and 18 December 2026 a Friday, so the examples read 'Thu, Dec 17' and 'Fri, Dec 18'. The card format is unchanged. | Example weekdays corrected (17 Dec 2026 is Thu, 18 Dec is Fri); shipped-rule row now names the rule in force |
