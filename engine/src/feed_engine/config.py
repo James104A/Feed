@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Final, cast
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 from pydantic import BaseModel, ConfigDict, StrictBool, ValidationError
@@ -22,6 +23,19 @@ DEFAULT_SOURCE_SHARE: int = 15
 MAX_RELAY_URL_CHARS: Final[int] = 200
 RELAY_URL_PROBLEM: Final[str] = (
     "relay_url must be an https address of at most 200 characters with no ?, # or @"
+)
+
+
+# SLICE-044: at most this many games may be listed, and a game's name at most this many characters.
+MAX_GAMES: Final[int] = 10
+MAX_GAME_NAME_CHARS: Final[int] = 60
+
+# The day a game card belongs to is read in this zone, from this hour, unless the settings say otherwise.
+DEFAULT_TIMEZONE: Final[str] = "America/New_York"
+DEFAULT_FIRST_ACTIVE_HOUR: Final[int] = 6
+MAX_TIMEZONE_CHARS: Final[int] = 64
+_TIMEZONE_CHARACTERS: Final[frozenset[str]] = frozenset(
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_+-/"
 )
 
 
@@ -53,6 +67,13 @@ class Topic(_Frozen):
     label: str
 
 
+class Game(_Frozen):
+    """One listed game (SLICE-044 FR-01): its name and its https link."""
+
+    name: str
+    link: str
+
+
 class AiSettings(_Frozen):
     """How items are judged: the model and the most items judged per refresh and per day (ADR-0007)."""
 
@@ -72,12 +93,19 @@ class Config(_Frozen):
     reddit_share: int = DEFAULT_REDDIT_SHARE
     # FR-02, FR-03: the most items one source may put in one feed, as a whole-number percent of max_items.
     source_share: int = DEFAULT_SOURCE_SHARE
+    # SLICE-044 FR-01: the games that get a daily card, and the day those cards belong to.
+    games: tuple[Game, ...] = ()
+    timezone: str = DEFAULT_TIMEZONE
+    first_active_hour: int = DEFAULT_FIRST_ACTIVE_HOUR
 
 
 class _Settings(_Frozen):
     window_hours: object
     max_items: object
     quality_floor: int = 35
+    # Read as written and bounded before use (SLICE-044), so pydantic never refuses them first (INV-05).
+    timezone: object = None
+    active_hours: object = None
     # Read as written and bounded by `setting_range_problems` (FR-04, FR-05).
     reddit_share: object = DEFAULT_REDDIT_SHARE
     # Read as written, bounded by `setting_range_problems`.
@@ -110,6 +138,8 @@ class _RawConfig(_Frozen):
     settings: _Settings
     topics: tuple[_RawTopic, ...]
     ai: AiSettings = AiSettings()
+    # Read as written and bounded by `game_problems` (SLICE-044 FR-08, FR-09, INV-05).
+    games: object = None
 
 
 def _written(value: object) -> str:
@@ -209,6 +239,61 @@ def relay_setting_problems(data: object) -> list[Problem]:
     return found
 
 
+def game_problems(data: object) -> list[Problem]:
+    """FR-08, FR-09, INV-03: each games problem in the parsed source list, in file order, as
+    (location, reason). A missing or null `games` key is not a problem (FR-11).
+    Locations: ("games",) for the list itself, ("games", i, "name"), ("games", i, "link"), i counted from 0.
+    Reasons: "games must list at most 10 games, not N" (N the count; then no game is judged),
+    "game K name must be text of 1 to 60 characters", "game K link must start with https://"
+    (K the game's place, counted from 1), and "games must be a list of games, each with a name and a link"
+    for a games value that is not a list."""
+    games = data.get("games") if isinstance(data, dict) else None
+    if games is None or games == [] or games == {}:
+        return []
+    if not isinstance(games, list):
+        return [(("games",), "games must be a list of games, each with a name and a link")]
+    if len(games) > MAX_GAMES:
+        # Bound first: a very long list costs one length check, and no game is judged.
+        return [(("games",), f"games must list at most {MAX_GAMES} games, not {len(games)}")]
+    found: list[Problem] = []
+    for index, game in enumerate(games):
+        number = index + 1
+        mapping = game if isinstance(game, dict) else {}
+        if not _game_name_ok(mapping.get("name")):
+            reason = f"game {number} name must be text of 1 to {MAX_GAME_NAME_CHARS} characters"
+            found.append((("games", index, "name"), reason))
+        link = mapping.get("link")
+        if not (isinstance(link, str) and link.startswith("https://")):
+            found.append((("games", index, "link"), f"game {number} link must start with https://"))
+    return found
+
+
+def _game_name_ok(name: object) -> bool:
+    """A game's name is text of 1 to MAX_GAME_NAME_CHARS characters, not blank after trimming spaces."""
+    return isinstance(name, str) and len(name) <= MAX_GAME_NAME_CHARS and bool(name.strip())
+
+
+def _reader_timezone(value: object) -> str:
+    """The timezone setting when it is short zone-name text naming a known zone, else DEFAULT_TIMEZONE."""
+    if not isinstance(value, str) or not 0 < len(value) <= MAX_TIMEZONE_CHARS:
+        return DEFAULT_TIMEZONE
+    if not all(character in _TIMEZONE_CHARACTERS for character in value):
+        return DEFAULT_TIMEZONE
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        return DEFAULT_TIMEZONE
+    return value
+
+
+def _first_active_hour(value: object) -> int:
+    """The first of active_hours when it is a whole number from 0 to 23, else DEFAULT_FIRST_ACTIVE_HOUR."""
+    first = value[0] if isinstance(value, list) and value else None
+    if isinstance(first, int) and not isinstance(first, bool) and 0 <= first <= 23:
+        return first
+    return DEFAULT_FIRST_ACTIVE_HOUR
+
+
 def _read_yaml(path: Path) -> object:
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -247,6 +332,11 @@ def load_config(path: Path) -> Config:
     relay_problems = [reason for _, reason in relay_setting_problems(data)]
     if relay_problems:
         raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(relay_problems)}"))
+    # SLICE-044 FR-08, FR-09, INV-03: a games list out of range refuses the whole source list, after the
+    # shipped checks above so their reasons stay exactly as shipped (INV-05).
+    games_problems = [reason for _, reason in game_problems(data)]
+    if games_problems:
+        raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(games_problems)}"))
     relay_url = raw.settings.relay_url if isinstance(raw.settings.relay_url, str) else None
     sources: list[Source] = []
     for topic in raw.topics:
@@ -287,4 +377,19 @@ def load_config(path: Path) -> Config:
         reddit_share=cast(int, raw.settings.reddit_share),
         # FR-02, FR-03: bounded above; a missing source_share keeps DEFAULT_SOURCE_SHARE.
         source_share=cast(int, raw.settings.source_share),
+        # SLICE-044: judged above; the reader's day falls back to the shipped zone and hour.
+        games=tuple(_read_games(raw.games)),
+        timezone=_reader_timezone(raw.settings.timezone),
+        first_active_hour=_first_active_hour(raw.settings.active_hours),
     )
+
+
+def _read_games(value: object) -> list[Game]:
+    """The games of a games list that `game_problems` found nothing wrong with."""
+    if not isinstance(value, list):
+        return []
+    return [
+        Game(name=cast("str", game["name"]).strip(), link=cast("str", game["link"]))
+        for game in value
+        if isinstance(game, dict)
+    ]

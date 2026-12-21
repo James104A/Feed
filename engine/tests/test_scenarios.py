@@ -142,7 +142,10 @@ def test_ac03_old_items_are_left_out(
 def test_ac04_the_feed_stops_at_60_items(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], rss: Callable[..., bytes]
 ) -> None:
-    """AC-04 (INV-01, FR-02): 75 entries across three sources give exactly the 60 newest items."""
+    """AC-04 (INV-01, FR-02): 75 entries across three sources give exactly the 60 newest items.
+
+    SLICE-044 INV-02: the cut counts articles; game cards come on top of it, and none is listed here.
+    """
     source_ids = ["source-a", "source-b", "source-c"]
     entries: dict[str, list[dict[str, Any]]] = {source_id: [] for source_id in source_ids}
     for n in range(75):

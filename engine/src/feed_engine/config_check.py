@@ -20,6 +20,7 @@ from feed_engine.config import (
     ConfigError,
     _RawConfig,
     _whole_number,
+    game_problems,
     load_config,
     relay_setting_problems,
     setting_range_problems,
@@ -110,6 +111,16 @@ def _line(node: yaml.Node | None, parts: tuple[str | int, ...]) -> int:
     return int(node.start_mark.line) + 1
 
 
+def _games_line(node: yaml.Node | None, where: tuple[str | int, ...]) -> int:
+    """The line of a games problem; a problem with the list itself is at the line of its `games:` key, not
+    at the first game below it."""
+    if where == ("games",) and isinstance(node, yaml.MappingNode):
+        key = next((key for key, _ in node.value if getattr(key, "value", None) == "games"), None)
+        if key is not None:
+            return int(key.start_mark.line) + 1
+    return _line(node, where)
+
+
 def _field(loc: tuple[str | int, ...]) -> str:
     name = "".join(f"[{part}]" if isinstance(part, int) else f".{part}" for part in loc)
     return name.removeprefix(".") or "the source list"
@@ -137,6 +148,8 @@ def _located(node: yaml.Node | None, data: Any) -> list[tuple[int, str]]:
     found.extend((_line(node, where), reason) for where, reason in setting_range_problems(data))
     # FR-14 to FR-16: each relay problem at its line, judged by the refresh's own rule.
     found.extend((_line(node, where), reason) for where, reason in relay_setting_problems(data))
+    # SLICE-044 FR-09, FR-10: each games problem at its line, judged by the refresh's own rule.
+    found.extend((_games_line(node, where), reason) for where, reason in game_problems(data))
     try:
         _RawConfig.model_validate(data)
     except ValidationError as error:

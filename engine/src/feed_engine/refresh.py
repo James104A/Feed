@@ -11,10 +11,13 @@ from feed_engine.build import build_feed
 from feed_engine.clean import clean_items
 from feed_engine.config import Config, Source
 from feed_engine.fetch import Fetcher, FetchError, PageFetcher
+from feed_engine.games import game_cards
 from feed_engine.normalize import Item, SourceUnreadable, normalize_source
 from feed_engine.previews import look_up_previews, prune_previews
 from feed_engine.rank import (
+    Ranked,
     keep_within_limits,
+    merge_cards,
     place_items,
     rank_items,
     reddit_limit,
@@ -139,14 +142,29 @@ def run_refresh(
     if pictures is not None:
         published = look_up_previews(published, pictures.state, pictures.pages, now, pictures.clock)
         pictures.state.previews = prune_previews(pictures.state.previews, eligible, now, config.window_hours)
+    # SLICE-044 FR-05, INV-02, INV-04: the daily game cards come on top of the cut. They are made after the
+    # SLICE-045 steps, so they take no place, no limit and no spreading, and are never judged or looked up.
+    cards = game_cards(
+        config.games, now=now, timezone=config.timezone, first_active_hour=config.first_active_hour
+    )
+    card_ranks = rank_items(
+        cards,
+        now=now,
+        scores=None,
+        priors={},
+        kinds={},
+        quality_floor=0,
+        max_items=len(cards),
+    )
+    merged = merge_cards([Ranked(item, base_ranks[item.id]) for item in published], card_ranks)
     return build_feed(
         config,
         now,
-        published,
+        [entry.item for entry in merged],
         failing,
         reasons=reasons,
         ai_on=ai_on,
-        rank_scores={entry.item.id: base_ranks[entry.item.id] for entry in ranked},
+        rank_scores={entry.item.id: entry.hot for entry in merged},
     )
 
 

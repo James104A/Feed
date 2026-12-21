@@ -149,6 +149,25 @@ def place_items(kept: Sequence[Ranked]) -> list[Ranked]:
     return placed
 
 
+def merge_cards(placed: Sequence[Ranked], cards: Iterable[Ranked]) -> list[Ranked]:
+    """SLICE-044 FR-05, INV-02: return `placed` (the placed articles, in their placed order, each with its
+    base rank) with each of `cards` (each with its rank) put directly above the first article that the
+    shipped order of equal ranks (`_order_key`) puts after it; cards that order after every article go at
+    the end. The articles keep their order; the cards are taken best first by `_order_key`."""
+    article_keys = [_order_key(entry) for entry in placed]
+    above: dict[int, list[Ranked]] = {}
+    for card in sorted(cards, key=_order_key):
+        key = _order_key(card)
+        at = next((index for index, other in enumerate(article_keys) if other > key), len(placed))
+        above.setdefault(at, []).append(card)
+    merged: list[Ranked] = []
+    for index, article in enumerate(placed):
+        merged.extend(above.get(index, []))
+        merged.append(article)
+    merged.extend(above.get(len(placed), []))
+    return merged
+
+
 def reddit_limit(reddit_share: int, max_items: int) -> int:
     """FR-02: reddit_share percent of max_items, rounded down."""
     return reddit_share * max_items // 100

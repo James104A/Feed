@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-17T15:00:00Z",
+  "next_refresh_at": "2026-12-18T12:00:00Z",
+  "status": {
+    "item_count": 12,
+    "source_count": 1,
+    "sources_failing": [],
+    "ai": "off"
+  },
+  "topics": [
+    { "id": "steelers", "label": "Steelers" },
+    { "id": "games", "label": "Games" }
+  ],
+  "items": [
+    {
+      "id": "c0a1000000000001",
+      "title": "Krillion · Thu, Dec 17",
+      "url": "https://krillion.io/",
+      "source": { "id": "game-krillion", "name": "Krillion" },
+      "topic": "games",
+      "published_at": "2026-12-17T14:30:00Z",
+      "summary": "Today's Krillion is ready.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "c0a1000000000002",
+      "title": "Daily Orbs · Thu, Dec 17",
+      "url": "https://dailyorbs.com/",
+      "source": { "id": "game-daily-orbs", "name": "Daily Orbs" },
+      "topic": "games",
+      "published_at": "2026-12-17T14:29:00Z",
+      "summary": "Today's Daily Orbs is ready.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "c0a1000000000011",
+      "title": "Steelers story number 1: Defence holds firm",
+      "url": "https://example.com/steelers-01",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "steelers",
+      "published_at": "2026-12-17T14:20:00Z",
+      "summary": "Pittsburgh's defence kept the game close.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "c0a1000000000012",
+      "title": "Steelers story number 2: Kicker signs an extension",
+      "url": "https://example.com/steelers-02",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "steelers",
+      "published_at": "2026-12-17T14:10:00Z",
+      "summary": "A one-year extension was agreed.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "c0a1000000000013",
+      "title": "Steelers story number 3: Quarterback practises in full",
+      "url": "https://example.com/steelers-03",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "steelers",
+      "published_at": "2026-12-17T14:00:00Z",
+      "summary": "He took every snap on Wednesday.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "c0a1000000000014",
+      "title": "Steelers story number 4: Rookie earns a starting spot",
+      "url": "https://example.com/steelers-04",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "steelers",
+      "published_at": "2026-12-17T13:50:00Z",
+      "summary": "The coach named him on Wednesday.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "c0a1000000000015",
+      "title": "Steelers story number 5: Injury report is short this week",
+      "url": "https://example.com/steelers-05",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "steelers",
+      "published_at": "2026-12-17T13:40:00Z",
+      "summary": "Only two players are listed.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "c0a1000000000016",
+      "title": "Steelers story number 6: Trade rumour cools",
+      "url": "https://example.com/steelers-06",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "steelers",
+      "published_at": "2026-12-17T13:30:00Z",
+      "summary": "The team says nothing is close.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "c0a1000000000017",
+      "title": "Steelers story number 7: Stadium plans a new scoreboard",
+      "url": "https://example.com/steelers-07",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "steelers",
+      "published_at": "2026-12-17T13:20:00Z",
+      "summary": "It will be ready next season.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "c0a1000000000018",
+      "title": "Steelers story number 8: Coach praises the line",
+      "url": "https://example.com/steelers-08",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "steelers",
+      "published_at": "2026-12-17T13:10:00Z",
+      "summary": "Blocking was the difference on Sunday.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "c0a1000000000019",
+      "title": "Steelers story number 9: Fans fill the practice field",
+      "url": "https://example.com/steelers-09",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "steelers",
+      "published_at": "2026-12-17T13:00:00Z",
+      "summary": "Open practice drew a big crowd.",
+      "paywalled": false,
+      "kind": "link"
+    },
+    {
+      "id": "c0a100000000001a",
+      "title": "Steelers story number 10: Playoff picture comes into focus",
+      "url": "https://example.com/steelers-10",
+      "source": { "id": "example-sports", "name": "Example Sports" },
+      "topic": "steelers",
+      "published_at": "2026-12-17T12:50:00Z",
+      "summary": "Two wins would clinch a spot.",
+      "paywalled": false,
+      "kind": "link"
+    }
+  ]
+}

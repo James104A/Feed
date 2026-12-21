@@ -110,7 +110,8 @@ def test_fr02_items_are_newest_first_links_with_paywalled_from_the_source_list_a
 def test_inv01_the_feed_holds_no_more_items_than_max_items(
     rss: Callable[..., bytes], fake_fetcher: Callable[..., Any], assert_valid_feed: Callable[[object], None]
 ) -> None:
-    """INV-01: the selection is cut to the configured maximum."""
+    """INV-01: the selection of articles is cut to the configured maximum (SLICE-044 INV-02: game cards come
+    on top of it, and none is listed here)."""
     config = Config(window_hours=36, max_items=2, source_share=100, topics=CONFIG.topics, sources=(BLOG,))
     fetcher = fake_fetcher({BLOG.id: rss("Example Blog", [entry(f"Story {n}", n + 1) for n in range(5)])})
 
