@@ -12,6 +12,11 @@
 #                       e.g. `kind: hn` for Hacker News; "feed" when absent
 #   relay: true         read the feed through the relay at settings.relay_url, for a host that turns away GitHub
 #
+# games:                a list at the end of this file (at most 10): each game gets one "Today's puzzle" card
+#                       a day under the "Games" topic, dated at the first of active_hours in timezone. Each
+#                       game has a name (1 to 60 characters) and a link (starting with https://). The cards
+#                       come on top of max_items and are never judged.
+#
 # URL status: see docs/architecture.md §10. The "validate feeds" GitHub Action checks every URL live.
 
 settings:
@@ -85,3 +90,7 @@ topics:
     sources:
       - { id: vittles, url: "https://www.vittlesmagazine.com/feed" }
       - { id: craig-mod, url: "https://craigmod.com/index.xml" }
+
+games:
+  - { name: Krillion, link: "https://krillion.io/" }
+  - { name: Daily Orbs, link: "https://dailyorbs.com/" }
