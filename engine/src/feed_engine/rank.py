@@ -114,6 +114,21 @@ def rank_items(
     return ranked[:max_items]
 
 
+def spread_multiplier(place: int) -> float:
+    """FR-01 (stub): no spreading yet."""
+    return 1.0
+
+
+def spread_rank(ranked: Sequence[Ranked]) -> list[Ranked]:
+    """FR-01, INV-02, INV-04 (stub): no spreading yet."""
+    return list(ranked)
+
+
+def place_items(kept: Sequence[Ranked]) -> list[Ranked]:
+    """FR-03, FR-04, INV-01 (stub): no placing yet."""
+    return list(kept)
+
+
 def reddit_limit(reddit_share: int, max_items: int) -> int:
     """FR-02: reddit_share percent of max_items, rounded down."""
     return reddit_share * max_items // 100
