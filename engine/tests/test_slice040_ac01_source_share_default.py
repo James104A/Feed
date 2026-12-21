@@ -10,10 +10,13 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from feed_engine.config import DEFAULT_SOURCE_SHARE, Config, Source, Topic
+from feed_engine.normalize import normalize_source
 from feed_engine.rank import source_limit
 from feed_engine.refresh import run_refresh
 from shared_scaffolding import NOW
+from slice045_scaffolding import assert_spread
 from test_slice037_decision_matrix import blog_feed, blog_link
+from test_slice037_reddit_limits import spread_ranked
 
 FakeFetcherMaker = Callable[[Mapping[str, bytes | Exception]], Any]
 BUSY = "steelers-depot"
@@ -35,7 +38,7 @@ def test_ac01_with_no_source_share_setting_one_busy_source_holds_9_of_60_places(
     """AC-01 (FR-01, FR-02, FR-03, INV-01): max_items 60, no source_share setting, "steelers-depot" with no
     max_items and 25 items all ranked above 70 items of other sources (none with more than 9); the feed holds
     exactly 9 items from "steelers-depot", its 9 highest-ranked, and 60 items in all, the other 51 being the
-    51 highest-ranked of the others, in rank order.
+    51 of the others with the highest spread rank (SLICE-045), the busy source's items opening the feed.
     """
     busy_minutes = list(range(1, 26))  # published 1 to 25 minutes ago: all newer than every other item
     # Seven other sources of 9 items and one of 7: 70 items, none from one source above 9.
@@ -63,11 +66,11 @@ def test_ac01_with_no_source_share_setting_one_busy_source_holds_9_of_60_places(
     assert len(from_busy) == 9  # INV-01: no more than the source's limit
     assert from_busy == [blog_link(BUSY, number) for number in range(1, 10)]  # the 9 highest-ranked of 25
     assert len(urls) == 60
-    ranked_others = sorted(
-        (minute, blog_link(source_id, number))
-        for source_id, minutes in other_minutes.items()
-        for number, minute in enumerate(minutes, start=1)
-    )
-    expected_others = [link for _, link in ranked_others[:51]]
-    assert urls[:9] == from_busy  # all of the busy source's items rank above the others
-    assert urls[9:] == expected_others  # the other 51, the highest-ranked of the others, in rank order
+    # SLICE-045 FR-01, FR-02: the other 51 are the 51 of highest spread rank; the busy source's 9 are placed
+    # between them, so its first item still opens the feed and no two neighbours share a source (FR-03).
+    items = [item for source in sources for item in normalize_source(source, feeds[source.id])]
+    spread = spread_ranked(items, [])
+    ranked_others = [entry.item.url for entry in spread if entry.item.source_id != BUSY][:51]
+    assert sorted(urls) == sorted(from_busy + ranked_others)
+    assert urls[0] == blog_link(BUSY, 1)
+    assert_spread(feed["items"])
