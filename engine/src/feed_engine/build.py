@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from feed_engine.config import Config
+from feed_engine.games import GAMES_TOPIC_ID, GAMES_TOPIC_LABEL
 from feed_engine.normalize import Item
 
 FEED_VERSION = 1
@@ -54,7 +55,15 @@ def build_feed(
             ],
             "ai": "on" if ai_on else "off",
         },
-        "topics": [{"id": topic.id, "label": topic.label} for topic in config.topics],
+        "topics": [
+            *({"id": topic.id, "label": topic.label} for topic in config.topics),
+            # SLICE-044 FR-07, FR-11: the Games topic is listed only when the feed holds a game card.
+            *(
+                [{"id": GAMES_TOPIC_ID, "label": GAMES_TOPIC_LABEL}]
+                if any(item.topic == GAMES_TOPIC_ID for item in items)
+                else []
+            ),
+        ],
         "items": [
             {
                 "id": item.id,
@@ -64,7 +73,8 @@ def build_feed(
                 "topic": item.topic,
                 "published_at": item.published_at.isoformat(),
                 "summary": item.summary,
-                "paywalled": paywalled[item.source_id],
+                # A game card's source is no listed source, so it is never paywalled.
+                "paywalled": paywalled.get(item.source_id, False),
                 "kind": item.kind,
                 "also_covered_by": list(item.also_covered_by),
                 "engagement": _engagement(item),

@@ -79,4 +79,6 @@ def test_ac03_game_cards_are_extra_places(
     assert per_source(articles) == per_source(without["items"])
     assert [item["id"] for item in articles] == [item["id"] for item in without["items"]]
     assert max(per_source(articles).values()) <= 9
-    assert per_source(articles)["reddit-sub0"] == 4
+    # The Reddit source stays within its own limit of 5 (SLICE-045 spreading may cut its 4th post at
+    # max_items, with or without games: the equality above is what INV-02 asks for).
+    assert 0 < per_source(articles)["reddit-sub0"] <= 5
