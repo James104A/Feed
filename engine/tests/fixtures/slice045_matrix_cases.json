@@ -1,0 +1,61 @@
+[
+  {
+    "id": "R1-1",
+    "rule": "R1",
+    "conditions": {
+      "Another source has an unplaced item": "Yes",
+      "Best unplaced item shares the source above": "No"
+    },
+    "expected_outcome": "The best unplaced item by spread rank fills the place",
+    "message": "",
+    "side_effects": "Feed file written",
+    "covers": [
+      "FR-01",
+      "FR-03"
+    ]
+  },
+  {
+    "id": "R1-2",
+    "rule": "R1",
+    "conditions": {
+      "Another source has an unplaced item": "No",
+      "Best unplaced item shares the source above": "No"
+    },
+    "expected_outcome": "The best unplaced item by spread rank fills the place",
+    "message": "",
+    "side_effects": "Feed file written",
+    "covers": [
+      "FR-01",
+      "FR-03"
+    ]
+  },
+  {
+    "id": "R2-1",
+    "rule": "R2",
+    "conditions": {
+      "Another source has an unplaced item": "Yes",
+      "Best unplaced item shares the source above": "Yes"
+    },
+    "expected_outcome": "The best unplaced item by spread rank from another source fills the place",
+    "message": "",
+    "side_effects": "Feed file written",
+    "covers": [
+      "FR-03",
+      "INV-01"
+    ]
+  },
+  {
+    "id": "R3-1",
+    "rule": "R3",
+    "conditions": {
+      "Another source has an unplaced item": "No",
+      "Best unplaced item shares the source above": "Yes"
+    },
+    "expected_outcome": "The best unplaced item by spread rank, from the same source, fills the place",
+    "message": "",
+    "side_effects": "Feed file written",
+    "covers": [
+      "FR-04"
+    ]
+  }
+]

@@ -22,7 +22,7 @@ def write_workspace(tmp_path: Path, samples: Mapping[str, bytes]) -> tuple[Path,
     Returns the source list path and the sample-feeds folder.
     """
     lines = [
-        "settings: { window_hours: 36, max_items: 60 }",
+        "settings: { window_hours: 36, max_items: 60, source_share: 100 }",
         "topics:",
         "  - id: ai",
         "    label: AI",
@@ -66,7 +66,8 @@ def test_ac01_recent_items_from_two_sources_become_one_newest_first_feed(
 ) -> None:
     """AC-01: two sample sources of 3 recent entries each give 6 items, fully described.
 
-    The items are in rank order (newest first when nothing else differs).
+    The items are in rank order (newest first when nothing else differs), except that SLICE-045 puts the
+    last blog post above the last sports story, so that no two neighbours share a source (FR-03).
     """
     feed, summary = run_refresh_command(
         FIXTURES / "sources.yaml", FIXTURES / "feeds", tmp_path / "feed.json", capsys
@@ -77,11 +78,9 @@ def test_ac01_recent_items_from_two_sources_become_one_newest_first_feed(
         "Sports story one",
         "Blog post two",
         "Sports story two",
-        "Sports story three",
         "Blog post three",
+        "Sports story three",
     ]
-    published = [item["published_at"] for item in feed["items"]]
-    assert published == sorted(published, reverse=True)
     first, second = feed["items"][0], feed["items"][1]
     assert first["url"] == "https://example.com/blog/post-one"
     assert first["source"] == {"id": "example-blog", "name": "Example Blog"}

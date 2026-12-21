@@ -88,7 +88,7 @@ def test_inv01_many_trickling_pages_end_the_refresh_within_the_budget_plus_one_s
     started = clock()
 
     feed = run_refresh(
-        BLOG_CONFIG,
+        BLOG_CONFIG.model_copy(update={"source_share": 100}),
         fake_fetcher({"example-blog": rss("Example Blog", entries(20))}),
         NOW,
         pictures=Pictures(trickling_pages(clock), state, clock),

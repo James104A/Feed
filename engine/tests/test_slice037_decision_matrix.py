@@ -28,6 +28,7 @@ from reddit_stand_in import NFL, STEELERS, RedditStandIn
 from shared_scaffolding import NOW
 from slice035_scaffolding import failing
 from slice036_scaffolding import asked_as_feed_reader
+from slice045_scaffolding import assert_spread
 from test_slice014_decision_matrix import (
     MARK,
     NINE,
@@ -169,7 +170,7 @@ def assert_read_as(read: str, stand_in: RedditStandIn, subreddit: str) -> None:
 # --- R1 to R3: the refresh command on a written source list. ---
 
 GOOD_FEEDS = (
-    "settings:\n  window_hours: 36\n  max_items: 60\n  reddit_share: 25\n"
+    "settings:\n  window_hours: 36\n  max_items: 60\n  reddit_share: 25\n  source_share: 100\n"
     "topics:\n"
     "  - id: steelers\n    label: Steelers\n    sources:\n"
     "      - id: reddit-steelers\n        kind: reddit\n        subreddit: steelers\n        max_items: 10\n"
@@ -322,16 +323,22 @@ def run_reading_case(
         if case["rule"] == "R4":
             links |= reddit_links("steelers", steelers_minutes)
         expected = by_minutes(links)
-    config = Config(window_hours=36, max_items=60, topics=topics, sources=sources)
+    config = Config(window_hours=36, max_items=60, source_share=100, topics=topics, sources=sources)
     reader = RedditReader(None, client=reddit_client(stand_ins))
     fetcher = fake_fetcher({"good-blog": blog_feed("good-blog", blog_minutes)})
 
     feed = run_refresh(config, fetcher, NOW, reddit=reader)
 
     assert_valid_feed(feed)
-    assert [item["url"] for item in feed["items"]] == expected
-    ranks = [item["rank_score"] for item in feed["items"]]
-    assert ranks == sorted(ranks, reverse=True)
+    if case["rule"] == "R5":
+        # SLICE-045 FR-02, FR-03: the items kept are the same, since a source's best items by spread rank
+        # are its best by rank; they are placed so that no two neighbours share a source.
+        assert sorted(item["url"] for item in feed["items"]) == sorted(expected)
+        assert_spread(feed["items"])
+    else:
+        assert [item["url"] for item in feed["items"]] == expected
+        ranks = [item["rank_score"] for item in feed["items"]]
+        assert ranks == sorted(ranks, reverse=True)
     for subreddit, stand_in in stand_ins.items():
         assert_read_as(read, stand_in, subreddit)
     if case["rule"] == "R6":  # FR-11, INV-06: failing with the old Reddit read's reason; the rest appears.

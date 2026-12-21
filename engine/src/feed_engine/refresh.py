@@ -13,7 +13,14 @@ from feed_engine.config import Config, Source
 from feed_engine.fetch import Fetcher, FetchError, PageFetcher
 from feed_engine.normalize import Item, SourceUnreadable, normalize_source
 from feed_engine.previews import look_up_previews, prune_previews
-from feed_engine.rank import keep_within_limits, rank_items, reddit_limit
+from feed_engine.rank import (
+    keep_within_limits,
+    place_items,
+    rank_items,
+    reddit_limit,
+    source_limit,
+    spread_rank,
+)
 from feed_engine.score import Judge, judge_items
 from feed_engine.selection import select_items
 from feed_engine.sources.reddit import RedditReader, parse_feed
@@ -112,17 +119,22 @@ def run_refresh(
         quality_floor=config.quality_floor,
         max_items=len(eligible),
     )
-    # FR-01, INV-01, INV-02: Reddit keeps its best-ranked items within its limits, then the cut at max_items.
+    # SLICE-045 FR-01 to FR-04: keep the items of best spread rank within every source's limit and the Reddit
+    # limit, then the cut at max_items, and place them so neighbours do not share a source.
     reddit_sources = [source for source in config.sources if source.kind == "reddit"]
-    ranked = keep_within_limits(
-        every_ranked,
+    feed_source_limit = source_limit(config.source_share, config.max_items)
+    kept = keep_within_limits(
+        spread_rank(every_ranked),
         max_items=config.max_items,
         reddit_sources=frozenset(source.id for source in reddit_sources),
         reddit_limit=reddit_limit(config.reddit_share, config.max_items),
         source_limits={
-            source.id: source.max_items for source in reddit_sources if source.max_items is not None
+            source.id: min(feed_source_limit, source.max_items or feed_source_limit)
+            for source in config.sources
         },
     )
+    ranked = place_items(kept)
+    base_ranks = {entry.item.id: entry.hot for entry in every_ranked}
     published = [entry.item for entry in ranked]
     if pictures is not None:
         published = look_up_previews(published, pictures.state, pictures.pages, now, pictures.clock)
@@ -134,7 +146,7 @@ def run_refresh(
         failing,
         reasons=reasons,
         ai_on=ai_on,
-        rank_scores={entry.item.id: entry.hot for entry in ranked},
+        rank_scores={entry.item.id: base_ranks[entry.item.id] for entry in ranked},
     )
 
 

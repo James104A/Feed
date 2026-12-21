@@ -16,6 +16,9 @@ NESTED_TOO_DEEPLY = "it is nested too deeply to read"
 # The most Reddit items one published feed may hold, as a percent of max_items, when none is set (FR-03).
 DEFAULT_REDDIT_SHARE: int = 25
 
+# FR-03: the most items one source may put in one feed, as a percent of max_items, when none is set.
+DEFAULT_SOURCE_SHARE: int = 15
+
 MAX_RELAY_URL_CHARS: Final[int] = 200
 RELAY_URL_PROBLEM: Final[str] = (
     "relay_url must be an https address of at most 200 characters with no ?, # or @"
@@ -67,14 +70,18 @@ class Config(_Frozen):
     ai: AiSettings = AiSettings()
     # FR-02, FR-03: the most Reddit items one feed may hold, as a whole-number percent of max_items.
     reddit_share: int = DEFAULT_REDDIT_SHARE
+    # FR-02, FR-03: the most items one source may put in one feed, as a whole-number percent of max_items.
+    source_share: int = DEFAULT_SOURCE_SHARE
 
 
 class _Settings(_Frozen):
     window_hours: object
     max_items: object
     quality_floor: int = 35
-    # Read as written and bounded by `reddit_setting_problems` (FR-04, FR-05).
+    # Read as written and bounded by `setting_range_problems` (FR-04, FR-05).
     reddit_share: object = DEFAULT_REDDIT_SHARE
+    # Read as written, bounded by `setting_range_problems`.
+    source_share: object = DEFAULT_SOURCE_SHARE
     # Read as written and bounded by `relay_url_problem` (FR-15, INV-09).
     relay_url: object = None
 
@@ -87,7 +94,7 @@ class _RawSource(_Frozen):
     min_score: int | None = None
     prior: float = 0.0
     subreddit: str | None = None
-    # Read as written and bounded by `reddit_setting_problems` for Reddit sources (FR-06).
+    # Read as written and bounded by `setting_range_problems` (FR-06, FR-07).
     max_items: object = None
     # FR-13: only YAML true or false.
     relay: StrictBool = False
@@ -121,14 +128,16 @@ def _whole_number(name: str, value: object, highest: int, lowest: int = 1) -> in
 
 Problem = tuple[tuple[str | int, ...], str]
 
+_SHARE_LOWEST = {"source_share": 1, "reddit_share": 0}
 
-def _reddit_source_problems(topics: object) -> list[Problem]:
-    """FR-06: each Reddit source whose own max_items is set and is not a whole number from 1 to 60."""
+
+def _source_max_items_problems(topics: object) -> list[Problem]:
+    """FR-07: each source whose own max_items is set and is not a whole number from 1 to 60."""
     found: list[Problem] = []
     for topic_index, topic in enumerate(topics if isinstance(topics, list) else []):
         sources = topic.get("sources") if isinstance(topic, dict) else None
         for source_index, source in enumerate(sources if isinstance(sources, list) else []):
-            if not isinstance(source, dict) or source.get("kind") != "reddit" or "max_items" not in source:
+            if not isinstance(source, dict) or "max_items" not in source:
                 continue
             name = f"source {_written(source.get('id'))} max_items"
             checked = _whole_number(name, source["max_items"], 60)
@@ -137,21 +146,25 @@ def _reddit_source_problems(topics: object) -> list[Problem]:
     return found
 
 
-def reddit_setting_problems(data: object) -> list[Problem]:
-    """FR-04, FR-05, FR-06, INV-03: each out-of-range Reddit setting in the parsed source list, in file
-    order, as (location, reason). Location is ("settings", "reddit_share") or
-    ("topics", t, "sources", s, "max_items"); reason is FR-05's or FR-06's wording. A missing reddit_share
-    is not a problem; an empty or null one is."""
+def setting_range_problems(data: object) -> list[Problem]:
+    """FR-04 to FR-08, INV-03: each out-of-range source_share (1 to 100), reddit_share (0 to 100) or source
+    max_items (1 to 60, any kind of source) in the parsed source list, in file order, as (location, reason).
+    Locations: ("settings", "source_share"), ("settings", "reddit_share"),
+    ("topics", t, "sources", s, "max_items"). A missing source_share or reddit_share is not a problem; an
+    empty or null one is."""
     found: list[Problem] = []
     if not isinstance(data, dict):
         return found
     for key, value in data.items():  # A parsed mapping keeps the file's key order.
-        if key == "settings" and isinstance(value, dict) and "reddit_share" in value:
-            checked = _whole_number("reddit_share", value["reddit_share"], 100, lowest=0)
-            if isinstance(checked, str):
-                found.append((("settings", "reddit_share"), checked))
+        if key == "settings" and isinstance(value, dict):
+            for name, written in value.items():  # The settings keep the file's key order too.
+                if name in _SHARE_LOWEST:
+                    # Bound first: a huge number is only compared, never computed on.
+                    checked = _whole_number(name, written, 100, lowest=_SHARE_LOWEST[name])
+                    if isinstance(checked, str):
+                        found.append((("settings", name), checked))
         elif key == "topics":
-            found.extend(_reddit_source_problems(value))
+            found.extend(_source_max_items_problems(value))
     return found
 
 
@@ -225,10 +238,10 @@ def load_config(path: Path) -> Config:
     if isinstance(window_hours, str) or isinstance(max_items, str):
         problems = [found for found in (window_hours, max_items) if isinstance(found, str)]
         raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(problems)}"))
-    # INV-05: the Reddit settings are judged only once window_hours and max_items are in range.
-    reddit_problems = [reason for _, reason in reddit_setting_problems(data)]
-    if reddit_problems:
-        raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(reddit_problems)}"))
+    # INV-03, INV-04: source and Reddit settings are judged only once window_hours and max_items pass.
+    range_problems = [reason for _, reason in setting_range_problems(data)]
+    if range_problems:
+        raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(range_problems)}"))
 
     # FR-14 to FR-16, INV-09: a relay address the refresh will not use refuses the whole source list.
     relay_problems = [reason for _, reason in relay_setting_problems(data)]
@@ -255,8 +268,8 @@ def load_config(path: Path) -> Config:
                     prior=source.prior,
                     kind=source.kind or "feed",
                     subreddit=source.subreddit,
-                    # INV-02: bounded above; only a Reddit source has a limit of its own.
-                    max_items=cast("int | None", source.max_items) if source.kind == "reddit" else None,
+                    # FR-04, INV-02: bounded above; each source's own limit, whatever its kind.
+                    max_items=cast("int | None", source.max_items),
                     # FR-01, FR-02: only a source marked relay: true is read through the relay's address.
                     relay_url=relay_url if source.relay else None,
                 )
@@ -272,4 +285,6 @@ def load_config(path: Path) -> Config:
         ai=raw.ai,
         # FR-02, FR-03: bounded above; a missing reddit_share keeps DEFAULT_REDDIT_SHARE.
         reddit_share=cast(int, raw.settings.reddit_share),
+        # FR-02, FR-03: bounded above; a missing source_share keeps DEFAULT_SOURCE_SHARE.
+        source_share=cast(int, raw.settings.source_share),
     )

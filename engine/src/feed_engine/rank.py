@@ -20,6 +20,10 @@ _DECAY_POWER = 1.4
 _MAX_ENGAGEMENT_BOOST = 0.5
 _MAX_COVERAGE_BOOST = 0.3
 _DEFAULT_KIND = "feed"
+# FR-01: fixed spreading values, the step of 0.5 and the floor of 0.2 (settings are SLICE-046).
+_SPREAD_STEP = 0.5
+_SPREAD_FLOOR = 0.2
+_SPREAD_RANGE = 1 - _SPREAD_FLOOR
 
 
 @dataclass(frozen=True)
@@ -103,20 +107,56 @@ def rank_items(
             quality = score / 100
         boost = engagement[item.id] + coverage_boost(len(item.also_covered_by))
         ranked.append(Ranked(item, quality * freshness(item.published_at, now=now) * (1 + boost)))
-    ranked.sort(
-        key=lambda entry: (
-            -entry.hot,
-            -entry.item.published_at.timestamp(),
-            entry.item.source_id,
-            entry.item.url,
-        )
-    )
+    ranked.sort(key=_order_key)
     return ranked[:max_items]
+
+
+def spread_multiplier(place: int) -> float:
+    """FR-01: 0.8 x 0.5 ^ place + 0.2 for an item at `place` among its source's items (0 is the first):
+    1, 0.6, 0.4, 0.3, 0.25 and so on, never below 0.2."""
+    return _SPREAD_RANGE * _SPREAD_STEP ** max(0, place) + _SPREAD_FLOOR
+
+
+def _order_key(entry: Ranked) -> tuple[float, float, str, str]:
+    """The shipped order of equal ranks: newest first, then by source id, then by link."""
+    return (-entry.hot, -entry.item.published_at.timestamp(), entry.item.source_id, entry.item.url)
+
+
+def spread_rank(ranked: Sequence[Ranked]) -> list[Ranked]:
+    """FR-01, INV-02, INV-04: give each entry of `ranked` (every eligible item in rank order) its spread rank,
+    its rank times the multiplier for its place among its source's items counted in that order, and return
+    the entries best spread rank first, ties ordered as `rank_items` orders them."""
+    places: dict[str, int] = {}
+    spread: list[Ranked] = []
+    for entry in ranked:
+        place = places.get(entry.item.source_id, 0)
+        places[entry.item.source_id] = place + 1
+        spread.append(Ranked(entry.item, entry.hot * spread_multiplier(place)))
+    spread.sort(key=_order_key)
+    return spread
+
+
+def place_items(kept: Sequence[Ranked]) -> list[Ranked]:
+    """FR-03, FR-04, INV-01: fill each place from the top with the first of the still unplaced entries of
+    `kept` (best spread rank first) whose source differs from the entry just above; when every one left
+    shares that source, with the first of them."""
+    unplaced = list(kept)
+    placed: list[Ranked] = []
+    while unplaced:
+        above = placed[-1].item.source_id if placed else None
+        index = next((at for at, entry in enumerate(unplaced) if entry.item.source_id != above), 0)
+        placed.append(unplaced.pop(index))
+    return placed
 
 
 def reddit_limit(reddit_share: int, max_items: int) -> int:
     """FR-02: reddit_share percent of max_items, rounded down."""
     return reddit_share * max_items // 100
+
+
+def source_limit(source_share: int, max_items: int) -> int:
+    """FR-02: source_share percent of max_items, rounded down; 1 when that is less than 1."""
+    return max(1, source_share * max_items // 100)
 
 
 def keep_within_limits(
@@ -127,9 +167,9 @@ def keep_within_limits(
     reddit_limit: int,
     source_limits: Mapping[str, int],
 ) -> list[Ranked]:
-    """FR-01, INV-01, INV-02: walk `ranked` best first, pass over each item whose source is in
-    `reddit_sources` when the Reddit count has reached `reddit_limit` or its source has reached
-    `source_limits[source]`, and stop at `max_items` kept items. Order is kept."""
+    """FR-01, INV-01, INV-02, INV-05: walk `ranked` best first, pass over each item whose source has
+    reached `source_limits[source]` (any source), or whose source is in `reddit_sources` when the Reddit
+    count has reached `reddit_limit`, and stop at `max_items` kept items. Order is kept."""
     kept: list[Ranked] = []
     reddit_kept = 0
     kept_by_source: dict[str, int] = {}
@@ -137,12 +177,14 @@ def keep_within_limits(
         if len(kept) >= max_items:
             break
         source = entry.item.source_id
+        own_limit = source_limits.get(source)
+        from_source = kept_by_source.get(source, 0)
+        if own_limit is not None and from_source >= own_limit:
+            continue
         if source in reddit_sources:
-            own_limit = source_limits.get(source)
-            from_source = kept_by_source.get(source, 0)
-            if reddit_kept >= reddit_limit or (own_limit is not None and from_source >= own_limit):
+            if reddit_kept >= reddit_limit:
                 continue
             reddit_kept += 1
-            kept_by_source[source] = from_source + 1
+        kept_by_source[source] = from_source + 1
         kept.append(entry)
     return kept
