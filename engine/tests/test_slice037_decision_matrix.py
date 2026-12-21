@@ -28,6 +28,7 @@ from reddit_stand_in import NFL, STEELERS, RedditStandIn
 from shared_scaffolding import NOW
 from slice035_scaffolding import failing
 from slice036_scaffolding import asked_as_feed_reader
+from slice045_scaffolding import assert_spread
 from test_slice014_decision_matrix import (
     MARK,
     NINE,
@@ -329,9 +330,15 @@ def run_reading_case(
     feed = run_refresh(config, fetcher, NOW, reddit=reader)
 
     assert_valid_feed(feed)
-    assert [item["url"] for item in feed["items"]] == expected
-    ranks = [item["rank_score"] for item in feed["items"]]
-    assert ranks == sorted(ranks, reverse=True)
+    if case["rule"] == "R5":
+        # SLICE-045 FR-02, FR-03: the items kept are the same, since a source's best items by spread rank
+        # are its best by rank; they are placed so that no two neighbours share a source.
+        assert sorted(item["url"] for item in feed["items"]) == sorted(expected)
+        assert_spread(feed["items"])
+    else:
+        assert [item["url"] for item in feed["items"]] == expected
+        ranks = [item["rank_score"] for item in feed["items"]]
+        assert ranks == sorted(ranks, reverse=True)
     for subreddit, stand_in in stand_ins.items():
         assert_read_as(read, stand_in, subreddit)
     if case["rule"] == "R6":  # FR-11, INV-06: failing with the old Reddit read's reason; the rest appears.
