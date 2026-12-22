@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Final, cast
+from typing import Any, Final, cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
@@ -19,6 +21,16 @@ DEFAULT_REDDIT_SHARE: int = 25
 
 # FR-03: the most items one source may put in one feed, as a percent of max_items, when none is set.
 DEFAULT_SOURCE_SHARE: int = 15
+
+# The most X posts read in one UTC day when none is set. X charges $0.005 for each post it returns, so 32 a
+# day is at most $4.96 in any 31 days (ADR-0014).
+DEFAULT_X_POSTS_PER_DAY: Final[int] = 32
+# X returns at least 10 posts' worth of results per request when there are that many, so a lower limit
+# could never be kept to and nothing would be read.
+MIN_X_POSTS_PER_DAY: Final[int] = 10
+MAX_X_POSTS_PER_DAY: Final[int] = 200
+MAX_X_ACCOUNTS: Final[int] = 20
+_X_ACCOUNT: Final[re.Pattern[str]] = re.compile(r"[A-Za-z0-9_]{1,15}")
 
 MAX_RELAY_URL_CHARS: Final[int] = 200
 RELAY_URL_PROBLEM: Final[str] = (
@@ -56,6 +68,8 @@ class Source(_Frozen):
     prior: float = 0.0
     kind: str = "feed"
     subreddit: str | None = None
+    # The X handle an X source (`kind: x`) reads, without the @.
+    account: str | None = None
     # INV-02: a Reddit source's own limit; None means no limit of its own.
     max_items: int | None = None
     # The relay address this source is read through; None reads directly.
@@ -93,6 +107,8 @@ class Config(_Frozen):
     reddit_share: int = DEFAULT_REDDIT_SHARE
     # FR-02, FR-03: the most items one source may put in one feed, as a whole-number percent of max_items.
     source_share: int = DEFAULT_SOURCE_SHARE
+    # The most X posts read in one UTC day, over all X sources.
+    x_posts_per_day: int = DEFAULT_X_POSTS_PER_DAY
     # SLICE-044 FR-01: the games that get a daily card, and the day those cards belong to.
     games: tuple[Game, ...] = ()
     timezone: str = DEFAULT_TIMEZONE
@@ -110,6 +126,8 @@ class _Settings(_Frozen):
     reddit_share: object = DEFAULT_REDDIT_SHARE
     # Read as written, bounded by `setting_range_problems`.
     source_share: object = DEFAULT_SOURCE_SHARE
+    # Read as written, bounded by `setting_range_problems`.
+    x_posts_per_day: object = DEFAULT_X_POSTS_PER_DAY
     # Read as written and bounded by `relay_url_problem` (FR-15, INV-09).
     relay_url: object = None
 
@@ -122,6 +140,8 @@ class _RawSource(_Frozen):
     min_score: int | None = None
     prior: float = 0.0
     subreddit: str | None = None
+    # Read as written and judged by `x_source_problems`.
+    account: object = None
     # Read as written and bounded by `setting_range_problems` (FR-06, FR-07).
     max_items: object = None
     # FR-13: only YAML true or false.
@@ -158,29 +178,63 @@ def _whole_number(name: str, value: object, highest: int, lowest: int = 1) -> in
 
 Problem = tuple[tuple[str | int, ...], str]
 
-_SHARE_LOWEST = {"source_share": 1, "reddit_share": 0}
+# The lowest and highest value of each whole-number setting that `setting_range_problems` judges.
+_SETTING_RANGES = {
+    "source_share": (1, 100),
+    "reddit_share": (0, 100),
+    "x_posts_per_day": (MIN_X_POSTS_PER_DAY, MAX_X_POSTS_PER_DAY),
+}
+
+
+def _written_sources(topics: object) -> Iterator[tuple[tuple[str | int, ...], dict[Any, Any]]]:
+    """Each source in the parsed `topics` that is a mapping, in file order, with its location."""
+    for topic_index, topic in enumerate(topics if isinstance(topics, list) else []):
+        sources = topic.get("sources") if isinstance(topic, dict) else None
+        for source_index, source in enumerate(sources if isinstance(sources, list) else []):
+            if isinstance(source, dict):
+                yield ("topics", topic_index, "sources", source_index), source
 
 
 def _source_max_items_problems(topics: object) -> list[Problem]:
     """FR-07: each source whose own max_items is set and is not a whole number from 1 to 60."""
     found: list[Problem] = []
-    for topic_index, topic in enumerate(topics if isinstance(topics, list) else []):
-        sources = topic.get("sources") if isinstance(topic, dict) else None
-        for source_index, source in enumerate(sources if isinstance(sources, list) else []):
-            if not isinstance(source, dict) or "max_items" not in source:
-                continue
-            name = f"source {_written(source.get('id'))} max_items"
-            checked = _whole_number(name, source["max_items"], 60)
-            if isinstance(checked, str):
-                found.append((("topics", topic_index, "sources", source_index, "max_items"), checked))
+    for where, source in _written_sources(topics):
+        if "max_items" not in source:
+            continue
+        name = f"source {_written(source.get('id'))} max_items"
+        checked = _whole_number(name, source["max_items"], 60)
+        if isinstance(checked, str):
+            found.append(((*where, "max_items"), checked))
+    return found
+
+
+def x_source_problems(data: object) -> list[Problem]:
+    """Each problem with an X source (`kind: x`) in the parsed source list, in file order, as (location,
+    reason): an account that is not an X handle, relay: true, and each X source after the first
+    MAX_X_ACCOUNTS."""
+    found: list[Problem] = []
+    count = 0
+    for where, source in _written_sources(data.get("topics") if isinstance(data, dict) else None):
+        if source.get("kind") != "x":
+            continue
+        name = f"source {_written(source.get('id'))}"
+        count += 1
+        if count > MAX_X_ACCOUNTS:
+            found.append((where, f"{name} is one X source too many: at most {MAX_X_ACCOUNTS} can be read"))
+            break
+        account = source.get("account")
+        if not isinstance(account, str) or _X_ACCOUNT.fullmatch(account) is None:
+            reason = "account must be an X handle without the @: 1 to 15 letters, digits or _"
+            found.append(((*where, "account"), f"{name} {reason}"))
+        if source.get("relay") is True:
+            found.append(((*where, "relay"), f"{name} is an X source and cannot be read through the relay"))
     return found
 
 
 def setting_range_problems(data: object) -> list[Problem]:
-    """FR-04 to FR-08, INV-03: each out-of-range source_share (1 to 100), reddit_share (0 to 100) or source
-    max_items (1 to 60, any kind of source) in the parsed source list, in file order, as (location, reason).
-    Locations: ("settings", "source_share"), ("settings", "reddit_share"),
-    ("topics", t, "sources", s, "max_items"). A missing source_share or reddit_share is not a problem; an
+    """FR-04 to FR-08, INV-03: each out-of-range setting of `_SETTING_RANGES` or source max_items (1 to 60,
+    any kind of source) in the parsed source list, in file order, as (location, reason). Locations:
+    ("settings", name), ("topics", t, "sources", s, "max_items"). A missing setting is not a problem; an
     empty or null one is."""
     found: list[Problem] = []
     if not isinstance(data, dict):
@@ -188,9 +242,10 @@ def setting_range_problems(data: object) -> list[Problem]:
     for key, value in data.items():  # A parsed mapping keeps the file's key order.
         if key == "settings" and isinstance(value, dict):
             for name, written in value.items():  # The settings keep the file's key order too.
-                if name in _SHARE_LOWEST:
+                if name in _SETTING_RANGES:
                     # Bound first: a huge number is only compared, never computed on.
-                    checked = _whole_number(name, written, 100, lowest=_SHARE_LOWEST[name])
+                    lowest, highest = _SETTING_RANGES[name]
+                    checked = _whole_number(name, written, highest, lowest=lowest)
                     if isinstance(checked, str):
                         found.append((("settings", name), checked))
         elif key == "topics":
@@ -223,19 +278,16 @@ def relay_setting_problems(data: object) -> list[Problem]:
         problem = relay_url_problem(cast("dict[str, object]", settings)["relay_url"])
         if problem is not None:
             found.append((("settings", "relay_url"), problem))
-    topics = data.get("topics")
-    for topic_index, topic in enumerate(topics if isinstance(topics, list) else []):
-        sources = topic.get("sources") if isinstance(topic, dict) else None
-        for source_index, source in enumerate(sources if isinstance(sources, list) else []):
-            if not isinstance(source, dict) or source.get("relay") is not True:
-                continue
-            name = _written(source.get("id"))
-            where = ("topics", topic_index, "sources", source_index, "relay")
-            if source.get("kind") == "reddit":
-                reason = f"source {name} is a Reddit source and cannot be read through the relay"
-                found.append((where, reason))
-            elif not relay_url_set:
-                found.append((where, f"source {name} has relay: true but settings.relay_url is not set"))
+    for source_at, source in _written_sources(data.get("topics")):
+        if source.get("relay") is not True or source.get("kind") == "x":
+            continue  # `x_source_problems` refuses relay: true on an X source.
+        name = _written(source.get("id"))
+        where = (*source_at, "relay")
+        if source.get("kind") == "reddit":
+            reason = f"source {name} is a Reddit source and cannot be read through the relay"
+            found.append((where, reason))
+        elif not relay_url_set:
+            found.append((where, f"source {name} has relay: true but settings.relay_url is not set"))
     return found
 
 
@@ -337,6 +389,9 @@ def load_config(path: Path) -> Config:
     games_problems = [reason for _, reason in game_problems(data)]
     if games_problems:
         raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(games_problems)}"))
+    x_problems = [reason for _, reason in x_source_problems(data)]
+    if x_problems:
+        raise ConfigError(one_line(f"The source list {path} is not usable: {'; '.join(x_problems)}"))
     relay_url = raw.settings.relay_url if isinstance(raw.settings.relay_url, str) else None
     sources: list[Source] = []
     for topic in raw.topics:
@@ -346,6 +401,10 @@ def load_config(path: Path) -> Config:
             url = source.url
             if source.kind == "reddit":
                 url = f"https://old.reddit.com/r/{source.subreddit}/"
+            # Judged above: an X source's account is a handle.
+            account = cast("str", source.account) if source.kind == "x" else None
+            if account is not None:
+                url = f"https://x.com/{account}"
             if url is None:
                 raise ConfigError(f"Source {source.id} in the source list {path} has no url")
             sources.append(
@@ -358,6 +417,7 @@ def load_config(path: Path) -> Config:
                     prior=source.prior,
                     kind=source.kind or "feed",
                     subreddit=source.subreddit,
+                    account=account,
                     # FR-04, INV-02: bounded above; each source's own limit, whatever its kind.
                     max_items=cast("int | None", source.max_items),
                     # FR-01, FR-02: only a source marked relay: true is read through the relay's address.
@@ -377,6 +437,8 @@ def load_config(path: Path) -> Config:
         reddit_share=cast(int, raw.settings.reddit_share),
         # FR-02, FR-03: bounded above; a missing source_share keeps DEFAULT_SOURCE_SHARE.
         source_share=cast(int, raw.settings.source_share),
+        # Bounded above; a missing x_posts_per_day keeps DEFAULT_X_POSTS_PER_DAY.
+        x_posts_per_day=cast(int, raw.settings.x_posts_per_day),
         # SLICE-044: judged above; the reader's day falls back to the shipped zone and hour.
         games=tuple(_read_games(raw.games)),
         timezone=_reader_timezone(raw.settings.timezone),

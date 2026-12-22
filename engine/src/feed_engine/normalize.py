@@ -120,6 +120,11 @@ def _published_at(entry: Any) -> datetime | None:
     return datetime(*stamp[:6], tzinfo=UTC)
 
 
+def item_id(link: str) -> str:
+    """The feed item id of the item whose link is `link`."""
+    return hashlib.sha256(link.encode("utf-8")).hexdigest()[:16]
+
+
 def _item(source: Source, source_name: str, entry: Any) -> Item | None:
     title = to_plain_text(entry.get("title") or "", MAX_TITLE_CHARS)
     link = _lower_case_scheme((entry.get("link") or "").strip())
@@ -129,7 +134,7 @@ def _item(source: Source, source_name: str, entry: Any) -> Item | None:
     raw_summary = entry.get("summary") or ""
     whole_text = to_plain_text(raw_summary, len(raw_summary))
     return Item(
-        id=hashlib.sha256(link.encode("utf-8")).hexdigest()[:16],
+        id=item_id(link),
         title=title,
         url=link,
         source_id=source.id,

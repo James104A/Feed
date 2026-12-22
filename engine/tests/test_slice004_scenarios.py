@@ -308,7 +308,7 @@ def test_ac07_changes_and_proposed_changes_are_checked_without_any_stored_key() 
     assert browser < commands.index("make test")
 
     # No workflow uses `pull_request_target`, and a workflow a change can trigger reads no stored key.
-    forbidden = {"ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"}
+    forbidden = {"ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "X_BEARER_TOKEN"}
     names = sorted(path.name for path in WORKFLOWS_DIR.iterdir() if path.suffix in (".yml", ".yaml"))
     assert "refresh.yml" in names
     for name in names:
@@ -327,6 +327,7 @@ def test_ac07_changes_and_proposed_changes_are_checked_without_any_stored_key() 
         "REDDIT_CLIENT_ID",
         "REDDIT_CLIENT_SECRET",
         "VERCEL_TOKEN",  # INV-07, AC-10: SLICE-041 stores one more key, for the Vercel publish.
+        "X_BEARER_TOKEN",  # ADR-0014: the key X sources are read with.
     ]
     holders = [
         (job_name, key)

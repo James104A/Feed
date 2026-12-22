@@ -79,6 +79,7 @@ State is pruned to the last 72h on every run, so it stays well under 1 MB.
 |------|-----|----------|
 | RSS/Atom (Substack, blogs, Economist, Athletic, Steelers Depot, Vittles, Craig Mod, HN via hnrss) | feedparser | Mark source failing and show it in the status line |
 | **Reddit** | **Official Reddit API, app-only OAuth** (`client_credentials` on a free personal "script" app): `GET https://oauth.reddit.com/r/<sub>/top?t=day&limit=25`. That gives score, comments, `is_self`, `url`, `selftext`, preview images. | No secrets configured → try `https://www.reddit.com/r/<sub>/top/.rss?t=day`. Blocked → mark failing. Reddit never blocks the run. |
+| **X** | **Official X API, pay per post read** (ADR-0014): one recent search per account for posts newer than the last one kept. Posts are kept in the state for 72 hours, and `x_posts_per_day` limits the reads. | No key, or X refuses → mark failing and still show the kept posts. X never blocks the run. |
 
 ### 3.4 Running modes
 
@@ -203,7 +204,7 @@ Single route (`/`):
 | `refresh.yml` | `schedule: */30 10-23,0-4 * * *` (UTC, covers 6am–midnight ET in both EST and EDT, with a script guard that skips outside 06:00–24:00 America/New_York), `workflow_dispatch` ("Refresh now") | Check out main + `data` branch → `feed_engine refresh` → build web → upload Pages artifact → deploy → commit state to `data` → keepalive check. Uses `concurrency: refresh` so runs never overlap. Least-privilege permissions: `contents: write`, `pages: write`, `id-token: write`. |
 | `validate-feeds.yml` | weekly + `workflow_dispatch` | Live check of every URL in `feeds.yaml` **from GitHub's network** (this dev session can't reach feed hosts). Writes a Markdown report to the job summary (FR-21). |
 
-**Secrets (GitHub → Settings → Secrets → Actions):** `ANTHROPIC_API_KEY`, `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`. All optional: each missing one degrades a feature, never the run. Secrets are never used in `pull_request` workflows, and `pull_request_target` is never used.
+**Secrets (GitHub → Settings → Secrets → Actions):** `ANTHROPIC_API_KEY`, `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `X_BEARER_TOKEN`. All optional: each missing one degrades a feature, never the run. Secrets are never used in `pull_request` workflows, and `pull_request_target` is never used.
 
 **Repository settings (owner steps):** make the repo public, Pages source "GitHub Actions", turn on secret scanning and push protection.
 

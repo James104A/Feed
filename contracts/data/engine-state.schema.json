@@ -95,6 +95,32 @@
         }
       }
     },
+    "x": {
+      "description": "Optional; added by ADR-0014. The X posts still in use, so that each is paid for once, and the day's count of posts X returned, which is held under settings.x_posts_per_day. Absent until an X source has been read. A malformed 'x' value is read as absent without discarding the rest of the state. A post is pruned 72 hours after it was posted.",
+      "type": "object",
+      "required": ["date", "posts_read", "posts"],
+      "additionalProperties": false,
+      "properties": {
+        "date": { "description": "The UTC day 'posts_read' counts.", "type": "string", "format": "date" },
+        "posts_read": { "type": "integer", "minimum": 0 },
+        "posts": {
+          "description": "The posts, keyed by X's post id.",
+          "type": "object",
+          "maxProperties": 1000,
+          "propertyNames": { "pattern": "^[0-9]{1,19}$" },
+          "additionalProperties": {
+            "type": "object",
+            "required": ["account", "posted_at", "text"],
+            "additionalProperties": false,
+            "properties": {
+              "account": { "description": "The handle that posted it, in lower case.", "type": "string", "pattern": "^[a-z0-9_]{1,15}$" },
+              "posted_at": { "type": "string", "format": "date-time" },
+              "text": { "description": "The post as plain text without its t.co links; empty for a picture alone, which is not shown.", "type": "string", "maxLength": 4000 }
+            }
+          }
+        }
+      }
+    },
     "last_good_config": {
       "description": "Optional; added by SLICE-014 (FR-02, FR-03, INV-01). The last good settings: the source list (feeds.yaml) and the interests file (interests.md) of the most recent refresh that ran with both valid, kept word for word as one pair (FR-03). A refresh that finds either file broken (the source list refused by the loader; the interests file missing, blank, unreadable, not UTF-8 or over the size bound) uses this pair, both files together, and marks the feed (FR-02, INV-01). Absent until a refresh has run with valid settings, and never written by a refresh that did not (R4). A file larger than 100000 bytes is never kept, and the earlier pair stays. A malformed, oversized or no longer loadable 'last_good_config' is read as absent without discarding the rest of the state.",
       "type": "object",

@@ -7,7 +7,6 @@ links are kept, and every reddit.com link is rewritten to old.reddit.com so no l
 from __future__ import annotations
 
 import base64
-import hashlib
 import html
 import io
 import json
@@ -33,6 +32,7 @@ from feed_engine.normalize import (
     _lower_case_scheme,
     _published_at,
     clean_picture_link,
+    item_id,
 )
 from feed_engine.text import MAX_TEASER_CHARS, one_line, to_plain_text
 
@@ -71,10 +71,6 @@ def _count(value: object) -> int | None:
     return None
 
 
-def _item_id(url: str) -> str:
-    return hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
-
-
 def _make_item(
     source: Source,
     *,
@@ -89,7 +85,7 @@ def _make_item(
     removed: bool,
 ) -> Item:
     return Item(
-        id=_item_id(url),
+        id=item_id(url),
         title=title,
         url=url,
         source_id=source.id,

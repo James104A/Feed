@@ -26,6 +26,7 @@ from feed_engine.refresh import Judging, Pictures, run_refresh
 from feed_engine.schedule import eastern, is_due
 from feed_engine.score import make_judge
 from feed_engine.sources.reddit import RedditReader, credentials_from_env
+from feed_engine.sources.x import TOKEN_VARIABLE, XReader
 from feed_engine.state import LastGoodConfig, load_state, prune, save_state
 from feed_engine.text import one_line
 
@@ -102,7 +103,8 @@ def _refresh(args: argparse.Namespace) -> int:
     judging = Judging(judge=judge, interests=chosen.interests or "", state=state)
     reddit = None if args.sample_feeds is not None else RedditReader(credentials_from_env(os.environ))
     pictures = Pictures(fetcher, state, time.monotonic) if isinstance(fetcher, PageFetcher) else None
-    feed = run_refresh(config, fetcher, now, judging=judging, reddit=reddit, pictures=pictures)
+    x = None if args.sample_feeds is not None else XReader(os.environ.get(TOKEN_VARIABLE), config, state, now)
+    feed = run_refresh(config, fetcher, now, judging=judging, reddit=reddit, pictures=pictures, x=x)
     if chosen.fallback:
         feed["status"]["config_note"] = FALLBACK_NOTE
     try:

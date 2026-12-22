@@ -218,10 +218,11 @@ class StandInAnthropic:
 
 
 @pytest.fixture(autouse=True)
-def no_reddit_keys(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Remove the reader's Reddit keys from the environment, so no test can reach for them (INV-01)."""
+def no_source_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Remove the reader's Reddit and X keys from the environment, so no test can reach for them (INV-01)."""
     monkeypatch.delenv("REDDIT_CLIENT_ID", raising=False)
     monkeypatch.delenv("REDDIT_CLIENT_SECRET", raising=False)
+    monkeypatch.delenv("X_BEARER_TOKEN", raising=False)
 
 
 @pytest.fixture(autouse=True)
