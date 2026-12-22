@@ -74,7 +74,10 @@ SLICE032_TESTS = {
 }
 
 OLD_STORED_KEYS = '["ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"]'
-NEW_STORED_KEYS = '["ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "VERCEL_TOKEN"]'
+# ADR-0014 adds the X key to the list SLICE-041 left.
+NEW_STORED_KEYS = (
+    '["ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "VERCEL_TOKEN", "X_BEARER_TOKEN"]'
+)
 OLD_STORED_KEYS_CHECK = f'assert sorted(secret_names("refresh.yml")) == {OLD_STORED_KEYS}'
 NEW_STORED_KEYS_CHECK = f'assert sorted(secret_names("refresh.yml")) == {NEW_STORED_KEYS}'
 # The three other checks of the SLICE-030 `REPLACED_CHECKS` list, which stay as they were.
@@ -138,12 +141,7 @@ def test_ac10_inv07_exactly_the_three_allowed_checks_are_in_their_new_form() -> 
     # SLICE-004: the check of the stored keys the refresh workflow names also lists the Vercel key.
     slice004 = assertions(parse("test_slice004_scenarios.py"))
     assert ast.unparse(ast.parse(OLD_STORED_KEYS_CHECK)) not in slice004
-    stored_keys_check = ast.unparse(
-        ast.parse(
-            'assert sorted(secret_names("refresh.yml")) == '
-            '["ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "VERCEL_TOKEN"]'
-        )
-    )
+    stored_keys_check = ast.unparse(ast.parse(NEW_STORED_KEYS_CHECK))
     assert stored_keys_check in slice004
 
     # SLICE-030: the check that looks for it looks for its new form, and its other entries are as before.
@@ -173,6 +171,7 @@ def test_ac10_inv07_the_three_changed_checks_pass_on_this_slices_workflow_files(
         "REDDIT_CLIENT_ID",
         "REDDIT_CLIENT_SECRET",
         "VERCEL_TOKEN",
+        "X_BEARER_TOKEN",
     ]
     now = datetime(2026, 11, 24, 14, 0, tzinfo=UTC)
     decision = due_decision("schedule", now.isoformat(), tmp_path / "github-output")

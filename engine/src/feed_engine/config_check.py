@@ -24,6 +24,7 @@ from feed_engine.config import (
     load_config,
     relay_setting_problems,
     setting_range_problems,
+    x_source_problems,
 )
 from feed_engine.relay_list import RELAY_FEEDS_FILE, relay_list_problems
 from feed_engine.state import MAX_SETTINGS_BYTES
@@ -150,6 +151,8 @@ def _located(node: yaml.Node | None, data: Any) -> list[tuple[int, str]]:
     found.extend((_line(node, where), reason) for where, reason in relay_setting_problems(data))
     # SLICE-044 FR-09, FR-10: each games problem at its line, judged by the refresh's own rule.
     found.extend((_games_line(node, where), reason) for where, reason in game_problems(data))
+    # Each X source problem at its line, judged by the refresh's own rule.
+    found.extend((_line(node, where), reason) for where, reason in x_source_problems(data))
     try:
         _RawConfig.model_validate(data)
     except ValidationError as error:
@@ -162,7 +165,7 @@ def _located(node: yaml.Node | None, data: Any) -> list[tuple[int, str]]:
     for topic_index, topic in enumerate(topics if isinstance(topics, list) else []):
         sources = topic.get("sources") if isinstance(topic, dict) else None
         for source_index, source in enumerate(sources if isinstance(sources, list) else []):
-            if not isinstance(source, dict) or source.get("kind") == "reddit":
+            if not isinstance(source, dict) or source.get("kind") in ("reddit", "x"):
                 continue
             if source.get("url") is None and isinstance(source.get("id"), str):
                 where = ("topics", topic_index, "sources", source_index)

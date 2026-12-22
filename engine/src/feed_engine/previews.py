@@ -16,6 +16,7 @@ from urllib.parse import urljoin, urlsplit
 
 from feed_engine.fetch import MAX_PAGE_BYTES, FetchError, PageFetcher
 from feed_engine.normalize import MAX_PICTURE_CHARS, Item, clean_picture_link
+from feed_engine.sources.x import X_LINK_START
 from feed_engine.state import KEEP_HOURS, ItemId, Preview, State
 
 MAX_PREVIEW_LOOKUPS = 60
@@ -92,7 +93,8 @@ def look_up_previews(
     looked_up = 0
     shown: list[Item] = []
     for item in items:
-        if item.image is None:
+        # An X post's page is never asked for: X turns such reads away.
+        if item.image is None and not item.url.startswith(X_LINK_START):
             kept = state.previews.get(item.id)
             if kept is None and looked_up < MAX_PREVIEW_LOOKUPS and clock() - started < MAX_LOOKUP_SECONDS:
                 kept = _look_up(item, pages, now)

@@ -1,8 +1,8 @@
 """The live check of every feed link in the source list (SLICE-014, FR-04).
 
 A link works when it gives a readable RSS or Atom feed through the refresh's own reader, within the
-refresh's 5 MB cap and 15 seconds for the whole answer. Reddit sources have no feed link (they are read
-through Reddit's API, ADR-0008), so they are listed as skipped. Everything a server sends back is
+refresh's 5 MB cap and 15 seconds for the whole answer. Reddit and X sources have no feed link (they are
+read through an API, ADR-0008 and ADR-0014), so they are listed as skipped. Everything a server sends back is
 untrusted (ADR-0006): reasons are put on one line, cut, and escaped before they go into the Markdown report.
 """
 
@@ -35,11 +35,13 @@ class LinkFailure:
 
 @dataclass(frozen=True)
 class LinkReport:
-    """The ids of the working links, the failing links with their reasons and the skipped Reddit sources."""
+    """The ids of the working links, the failing links with their reasons and the skipped sources, which are
+    read through an API; `skipped_x` holds those of `skipped` that are X sources."""
 
     working: tuple[str, ...]
     failing: tuple[LinkFailure, ...]
     skipped: tuple[str, ...]
+    skipped_x: tuple[str, ...] = ()
 
     @property
     def checked(self) -> int:
@@ -67,7 +69,7 @@ def check_links(config: Config, fetcher: Fetcher) -> LinkReport:
     failing: list[LinkFailure] = []
     skipped: list[str] = []
     for source in config.sources:
-        if source.kind == "reddit":
+        if source.kind in ("reddit", "x"):
             skipped.append(source.id)
         elif len(working) + len(failing) >= MAX_LINKS:
             failing.append(LinkFailure(source.id, NOT_CHECKED))
@@ -78,7 +80,8 @@ def check_links(config: Config, fetcher: Fetcher) -> LinkReport:
                 failing.append(LinkFailure(source.id, _reason(str(error))))
             else:
                 working.append(source.id)
-    return LinkReport(tuple(working), tuple(failing), tuple(skipped))
+    skipped_x = tuple(source.id for source in config.sources if source.kind == "x")
+    return LinkReport(tuple(working), tuple(failing), tuple(skipped), skipped_x)
 
 
 def _escaped(text: str) -> str:
@@ -91,8 +94,11 @@ def report_markdown(report: LinkReport) -> str:
         "## Feed link check",
         f"{len(report.working)} working, {len(report.failing)} failing, of {report.checked} links",
     ]
-    if report.skipped:
-        parts.append(f"{len(report.skipped)} Reddit sources not checked (read through Reddit's API)")
+    skipped_reddit = len(report.skipped) - len(report.skipped_x)
+    if skipped_reddit:
+        parts.append(f"{skipped_reddit} Reddit sources not checked (read through Reddit's API)")
+    if report.skipped_x:
+        parts.append(f"{len(report.skipped_x)} X sources not checked (read through X's API)")
     if report.failing:
         rows = [f"| {_escaped(failure.id)} | {_escaped(failure.reason)} |" for failure in report.failing]
         parts.append("### Failing")

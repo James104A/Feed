@@ -27,6 +27,7 @@ from feed_engine.rank import (
 from feed_engine.score import Judge, judge_items
 from feed_engine.selection import select_items
 from feed_engine.sources.reddit import RedditReader, parse_feed
+from feed_engine.sources.x import XReader, parse_answer, post_items
 from feed_engine.state import State
 
 
@@ -65,6 +66,16 @@ def _read_source(source: Source, fetcher: Fetcher, reddit: RedditReader | None) 
     return parse_feed(source, fetcher.fetch(source))
 
 
+def _read_x(
+    source: Source, fetcher: Fetcher, x: XReader | None, now: datetime
+) -> tuple[list[Item], str | None]:
+    """The posts of an X source and why it is failing, if it is: posts kept from earlier refreshes are still
+    shown when X refuses. Without a reader the source is read from the `fetcher`'s saved answer."""
+    if x is not None:
+        return x.posts(source)
+    return post_items(source, parse_answer(source.account or "", fetcher.fetch(source), now).posts), None
+
+
 def run_refresh(
     config: Config,
     fetcher: Fetcher,
@@ -72,6 +83,7 @@ def run_refresh(
     judging: Judging | None = None,
     reddit: RedditReader | None = None,
     pictures: Pictures | None = None,
+    x: XReader | None = None,
 ) -> dict[str, Any]:
     """Read each source once and return the feed dictionary.
 
@@ -79,13 +91,21 @@ def run_refresh(
     `judging`, every new item is left unjudged and the feed reports AI off. Reddit sources are read
     through `reddit`; without one they are read from the `fetcher`'s feed bytes. With `pictures`, each
     published item that has no picture and was not looked up before gets its article's preview picture;
-    without it nothing is looked up.
+    without it nothing is looked up. X sources are read through
+    `x`, which keeps their posts and the day's count in the state; without one they are read from the
+    `fetcher`'s saved answers.
     """
     items: list[Item] = []
     failing: list[tuple[str, str]] = []
     for source in config.sources:
         try:
-            items.extend(_read_source(source, fetcher, reddit))
+            if source.kind == "x":
+                posts, problem = _read_x(source, fetcher, x, now)
+                items.extend(posts)
+                if problem is not None:
+                    failing.append((source.id, problem))
+            else:
+                items.extend(_read_source(source, fetcher, reddit))
         except (FetchError, SourceUnreadable) as error:
             failing.append((source.id, str(error)))
     cleaned = clean_items(

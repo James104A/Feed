@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from pydantic import ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
+from pydantic import AwareDatetime, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 
 from feed_engine.build import write_feed
@@ -20,6 +20,8 @@ from feed_engine.build import write_feed
 STATE_VERSION = 1
 KEEP_HOURS = 72
 MAX_SETTINGS_BYTES = 100_000
+MAX_X_POSTS = 1000
+MAX_X_TEXT_CHARS = 4000
 
 ItemId = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{16}$")]
 Score = Annotated[int, Field(ge=0, le=100)]
@@ -29,6 +31,10 @@ Dollars = Annotated[float, Field(ge=0)]
 PreviewImage = Annotated[str, StringConstraints(pattern=r"^https?://", max_length=2048)]
 SettingsText = Annotated[str, Field(min_length=1, max_length=MAX_SETTINGS_BYTES)]
 InterestsText = Annotated[str, Field(min_length=1, max_length=MAX_SETTINGS_BYTES, pattern=r"\S")]
+
+XPostId = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,19}$")]
+XAccount = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,15}$")]
+XText = Annotated[str, Field(max_length=MAX_X_TEXT_CHARS)]
 
 
 @dataclass(frozen=True)
@@ -85,6 +91,24 @@ class LastGoodConfig:
     interests: InterestsText
 
 
+@pydantic_dataclass(frozen=True, config=ConfigDict(extra="forbid"))
+class XPost:
+    """A post read from X, kept so that it is paid for once; `text` is plain text, "" for a picture alone."""
+
+    account: XAccount
+    posted_at: AwareDatetime
+    text: XText
+
+
+@pydantic_dataclass(frozen=True, config=ConfigDict(extra="forbid"))
+class XMemory:
+    """The X posts still in use, by post id, and how many posts X returned on the UTC day `date`."""
+
+    date: dt.date
+    posts_read: Count
+    posts: Annotated[dict[XPostId, XPost], Field(max_length=MAX_X_POSTS)]
+
+
 def _zero_budget(day: dt.date) -> Budget:
     return Budget(date=day, items_scored=0, input_tokens=0, output_tokens=0, est_usd=0)
 
@@ -96,6 +120,7 @@ class State:
     last_refresh: LastRefresh | None
     previews: dict[ItemId, Preview] = field(default_factory=dict)
     last_good_config: LastGoodConfig | None = None
+    x: XMemory | None = None
 
 
 def _empty() -> State:
@@ -105,6 +130,7 @@ def _empty() -> State:
 _FILE = TypeAdapter(State)
 _PREVIEWS = TypeAdapter(dict[ItemId, Preview])
 _LAST_GOOD = TypeAdapter(LastGoodConfig)
+_X = TypeAdapter(XMemory)
 
 
 def _previews_of(document: dict[str, Any]) -> dict[ItemId, Preview]:
@@ -115,13 +141,13 @@ def _previews_of(document: dict[str, Any]) -> dict[ItemId, Preview]:
         return {}
 
 
-def _last_good_of(document: dict[str, Any]) -> LastGoodConfig | None:
-    """Take `last_good_config` out of `document` and validate it alone; a bad value reads as none."""
-    value = document.pop("last_good_config", None)
+def _optional_part[Part](document: dict[str, Any], key: str, shape: TypeAdapter[Part]) -> Part | None:
+    """Take `key` out of `document` and validate it alone; a bad value reads as none."""
+    value = document.pop(key, None)
     if value is None:
         return None
     try:
-        return _LAST_GOOD.validate_python(value)
+        return shape.validate_python(value)
     except ValidationError:
         return None
 
@@ -135,10 +161,12 @@ def load_state(path: Path) -> State:
         if document.get("last_refresh") is None:
             return _empty()
         previews = _previews_of(document)
-        last_good = _last_good_of(document)
+        last_good = _optional_part(document, "last_good_config", _LAST_GOOD)
+        x = _optional_part(document, "x", _X)
         state = _FILE.validate_python(document)
         state.previews = previews
         state.last_good_config = last_good
+        state.x = x
         return state
     except (OSError, ValueError, ValidationError):
         return _empty()
@@ -186,6 +214,15 @@ def _document(state: State) -> dict[str, Any]:
             "feeds": state.last_good_config.feeds,
             "interests": state.last_good_config.interests,
         }
+    if state.x is not None:
+        document["x"] = {
+            "date": state.x.date.isoformat(),
+            "posts_read": state.x.posts_read,
+            "posts": {
+                post_id: {"account": post.account, "posted_at": post.posted_at.isoformat(), "text": post.text}
+                for post_id, post in state.x.posts.items()
+            },
+        }
     return document
 
 
@@ -195,15 +232,19 @@ def save_state(state: State, path: Path) -> None:
 
 
 def prune(state: State, now: dt.datetime) -> State:
-    """Return `state` without the items judged more than 72 hours before `now`."""
+    """Return `state` without the items judged, and the X posts posted, more than 72 hours before `now`."""
     oldest = now - dt.timedelta(hours=KEEP_HOURS)
     kept = {item_id: item for item_id, item in state.items.items() if item.judged_at >= oldest}
+    x = state.x
+    if x is not None:
+        x = replace(x, posts={key: post for key, post in x.posts.items() if post.posted_at >= oldest})
     return State(
         items=kept,
         budget=state.budget,
         last_refresh=state.last_refresh,
         previews=state.previews,
         last_good_config=state.last_good_config,
+        x=x,
     )
 
 

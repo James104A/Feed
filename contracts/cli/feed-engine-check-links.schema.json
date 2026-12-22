@@ -46,7 +46,8 @@
     "lines": [
       "## Feed link check",
       "<working> working, <failing> failing, of <checked> links",
-      "<skipped> Reddit sources not checked (read through Reddit's API)  — only when skipped is not empty",
+      "<skipped> Reddit sources not checked (read through Reddit's API)  — only when a Reddit source is skipped",
+      "<skipped> X sources not checked (read through X's API)  — only when an X source is skipped",
       "### Failing  — only when failing is not empty",
       "| Source | Reason |",
       "|---|---|",
@@ -83,7 +84,7 @@
       }
     },
     "skipped": {
-      "description": "The ids of the Reddit sources, which have no feed link to check (ADR-0008).",
+      "description": "The ids of the Reddit and X sources, which have no feed link to check (ADR-0008, ADR-0014).",
       "type": "array",
       "items": { "type": "string" }
     }

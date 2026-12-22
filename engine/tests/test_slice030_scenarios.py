@@ -99,7 +99,7 @@ def test_ac02_workflow_values_reach_shell_commands_only_through_named_settings(t
     assert result.jobs["keepalive"].status == "success"
 
 
-SIGN_IN_KEYS = ("ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET")
+SIGN_IN_KEYS = ("ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "X_BEARER_TOKEN")
 
 
 def test_ac10_only_the_feed_building_step_receives_the_scoring_and_reddit_keys() -> None:
@@ -356,7 +356,8 @@ REPLACED_CHECKS = {
         'assert steps["keepalive"]["env"]["DEFAULT_BRANCH"] == default_branch',
         "assert '\"$DEFAULT_BRANCH\"' in command",
         'assert sorted(secret_names("refresh.yml")) == '
-        '["ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "VERCEL_TOKEN"]',  # INV-07, AC-10
+        '["ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "VERCEL_TOKEN", '
+        '"X_BEARER_TOKEN"]',  # INV-07, AC-10
         'assert ran.index(("refresh", "build-page")) < ran.index(("save", "save-memory")) '
         '< ran.index(("publish", "upload"))',
     ],

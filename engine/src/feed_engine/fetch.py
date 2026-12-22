@@ -48,6 +48,14 @@ class FetchError(Exception):
     """A source could not be fetched; the message is a one-line reason of at most 300 characters."""
 
 
+class StatusError(FetchError):
+    """The source answered with an HTTP status other than 200, kept in `status`."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"The source answered with HTTP status {status}")
+        self.status = status
+
+
 class Fetcher(Protocol):
     def fetch(self, source: Source) -> bytes:
         """Return the source's feed bytes, or raise `FetchError`."""
@@ -139,7 +147,7 @@ def _read(
                 kind = response.headers.get(RELAY_FAILURE_HEADER, "") if failure_reasons else ""
                 if failure_reasons and kind in failure_reasons:
                     raise FetchError(failure_reasons[kind])
-                raise FetchError(f"The source answered with HTTP status {response.status_code}")
+                raise StatusError(response.status_code)
             declared = response.headers.get("content-length", "")
             if not cut_at_cap and declared.isdigit() and int(declared) > max_bytes:
                 raise FetchError(TOO_LARGE)

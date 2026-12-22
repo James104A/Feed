@@ -6,6 +6,7 @@
 #   max_items: N        keep at most N items from this source per refresh (1 to 60); it can lower the
 #                       source's limit below settings.source_share, never raise it
 #   kind: reddit        use the Reddit adapter (set `subreddit` instead of url)
+#   kind: x             read an X account (set `account`, the handle without the @, instead of url)
 #   prior: N            a small adjustment to the source's ranking, 0 when absent (0.1 gives a middle
 #                       quality of 0.6 instead of 0.5 while AI is off or an item has no score)
 #   kind: <name>        engagement (points, comments) is compared only with sources of the same kind,
@@ -24,6 +25,7 @@ settings:
   quality_floor: 35       # Claude quality score (0-100) needed to appear
   max_items: 60           # the feed's bottom: never more than this many items
   # source_share: 15      # no one source holds more than this percent of max_items (1 to 100), at least 1 item
+  x_posts_per_day: 32     # X charges $0.005 per post read: 32 a day is under $5 a month (10 to 200)
   timezone: America/New_York
   active_hours: [6, 24]   # refresh between 6am and midnight local time
   relay_url: "https://feed-james-frauens-projects.vercel.app/api/relay" # where `relay: true` sources are read
@@ -41,6 +43,7 @@ topics:
       - { id: steelers-depot, url: "https://steelersdepot.com/feed/", max_items: 10 }
       - { id: athletic-steelers, url: "https://www.nytimes.com/athletic/rss/nfl/steelers/", paywalled: true }
       - { id: dk-pittsburgh, url: "https://www.dkpittsburghsports.com/rss", paywalled: true }
+      - { id: x-gerry-dulac, kind: x, account: gerrydulac, max_items: 3 }
 
   - id: nfl
     label: NFL
@@ -55,6 +58,7 @@ topics:
       - { id: reddit-dynastyff, kind: reddit, subreddit: DynastyFF, min_score: 50 }
       - { id: reddit-fantasyfootball, kind: reddit, subreddit: fantasyfootball, min_score: 200 }
       - { id: stealing-signals, url: "https://bengretch.substack.com/feed", relay: true }
+      - { id: x-ben-gretch, kind: x, account: YardsPerGretch, max_items: 3 }
 
   - id: ai
     label: AI
@@ -63,6 +67,7 @@ topics:
       - { id: simon-willison, url: "https://simonwillison.net/atom/everything/", max_items: 10 }
       - { id: one-useful-thing, url: "https://www.oneusefulthing.org/feed" }
       - { id: hacker-news, url: "https://hnrss.org/frontpage?points=150", min_score: 150, max_items: 15 }
+      - { id: x-karpathy, kind: x, account: karpathy, max_items: 3 }
 
   - id: markets
     label: Markets
@@ -74,11 +79,13 @@ topics:
       - { id: net-interest, url: "https://www.netinterest.co/feed" }
       - { id: fintech-business-weekly, url: "https://fintechbusinessweekly.substack.com/feed", relay: true }
       - { id: fabricated-knowledge, url: "https://www.fabricatedknowledge.com/feed" }
+      - { id: x-jason-mikula, kind: x, account: mikulaja, max_items: 3 }
 
   - id: dc
     label: DC
     sources:
       - { id: reddit-washingtondc, kind: reddit, subreddit: washingtondc, min_score: 100 }
+      - { id: x-popville, kind: x, account: PoPville, max_items: 3 }
 
   - id: wot
     label: Wheel of Time
