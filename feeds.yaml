@@ -79,6 +79,7 @@ topics:
     label: DC
     sources:
       - { id: reddit-washingtondc, kind: reddit, subreddit: washingtondc, min_score: 100 }
+      - { id: axios-dc, url: "https://api.axios.com/feed/audience/washington-dc", max_items: 10 }
 
   - id: wot
     label: Wheel of Time
