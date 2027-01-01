@@ -8,6 +8,9 @@
 #   vercel-publish.sh bundle-relay OUT_DIR
 #       Add the feed relay to OUT_DIR/.vercel/output as the function api/relay (run prepare first).
 #
+#   vercel-publish.sh bundle-refresh OUT_DIR
+#       Add "Get new stories" in the same way, as the function api/refresh.
+#
 #   vercel-publish.sh deploy OUT_DIR
 #       Publish OUT_DIR/.vercel/output to Vercel with one pinned release of the Vercel tool. The step's own
 #       settings are read: the stored key, the team, the project and, to shorten the limit only, the limit.
@@ -17,7 +20,7 @@ VERCEL_CLI="vercel@66.6.0"
 PUBLISH_LIMIT_SECONDS=600
 HOSTING_CONFIG=".github/vercel/config.json"
 BUNDLER="esbuild@0.25.12"
-RELAY_HANDLER=".github/vercel/relay-handler.cjs"
+HANDLERS=".github/vercel"
 
 fail() {
   echo "vercel-publish.sh: $1" >&2
@@ -36,20 +39,22 @@ prepare() {
   cp "$HOSTING_CONFIG" "$out/.vercel/output/config.json"
 }
 
-# SLICE-039 (FR-20): `vercel deploy --prebuilt` sends only .vercel/output, so the relay goes in it as a function
-# that Vercel serves at /api/relay. It is the handler and the relay's sources in one file, made with one pinned
-# release of the bundler, and it is given no key or other value (INV-08).
-bundle_relay() {
-  [ "$#" -eq 1 ] || fail "usage: vercel-publish.sh bundle-relay OUT_DIR"
-  local output="$1/.vercel/output"
+# SLICE-039 (FR-20): `vercel deploy --prebuilt` sends only .vercel/output, so a function goes in it, and Vercel
+# serves it at /api/NAME. It is the handler and its sources in one file, made with one pinned release of the
+# bundler, and it is given no key or other value (INV-08).
+bundle_function() {
+  local name="$1"
+  shift
+  [ "$#" -eq 1 ] || fail "usage: vercel-publish.sh bundle-$name OUT_DIR"
+  local output="$1/.vercel/output" handler="$HANDLERS/$name-handler.cjs"
   [ -d "$output/static" ] || fail "the site was not prepared in $1: run prepare first"
-  [ -f "$RELAY_HANDLER" ] || fail "the relay file $RELAY_HANDLER does not exist"
-  local function_dir="$output/functions/api/relay.func"
+  [ -f "$handler" ] || fail "the $name file $handler does not exist"
+  local function_dir="$output/functions/api/$name.func"
   rm -rf "$function_dir"
   mkdir -p "$function_dir"
-  npx --yes "$BUNDLER" "$RELAY_HANDLER" --bundle --platform=node --target=node22 --format=cjs \
-    "--outfile=$function_dir/index.js" || fail "the relay could not be bundled"
-  [ -f "$function_dir/index.js" ] || fail "the relay bundle was not made"
+  npx --yes "$BUNDLER" "$handler" --bundle --platform=node --target=node22 --format=cjs \
+    "--outfile=$function_dir/index.js" || fail "the $name function could not be bundled"
+  [ -f "$function_dir/index.js" ] || fail "the $name bundle was not made"
   printf '%s\n' '{' \
     '  "runtime": "nodejs22.x",' \
     '  "handler": "index.js",' \
@@ -89,7 +94,8 @@ deploy() {
 
 case "${1:-}" in
   prepare) shift && prepare "$@" ;;
-  bundle-relay) shift && bundle_relay "$@" ;;
+  bundle-relay) shift && bundle_function relay "$@" ;;
+  bundle-refresh) shift && bundle_function refresh "$@" ;;
   deploy) shift && deploy "$@" ;;
-  *) fail "usage: vercel-publish.sh prepare SITE_DIR OUT_DIR | bundle-relay OUT_DIR | deploy OUT_DIR" ;;
+  *) fail "usage: vercel-publish.sh prepare SITE_DIR OUT_DIR | bundle-relay OUT_DIR | bundle-refresh OUT_DIR | deploy OUT_DIR" ;;
 esac

@@ -5,6 +5,7 @@ A personal, home-screen reading feed that replaces Instagram/Reddit scrolling: t
 - **Product docs:** [brief](docs/product-brief.md) · [PRD](docs/prd.md) · [architecture](docs/architecture.md) · [epics](docs/epics.md) · [ADRs](docs/adr/)
 - **Edit what you see:** [`feeds.yaml`](feeds.yaml) (sources by topic) and [`interests.md`](interests.md) (your taste, in plain English)
 - **How it runs:** GitHub Actions rebuilds the feed about every 30 minutes and publishes it to GitHub Pages. No servers.
+- **Refresh on demand:** the "Get new stories" button, once it is [set up](docs/refresh-on-demand.md)
 
 ## Layout
 

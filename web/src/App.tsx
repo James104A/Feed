@@ -3,6 +3,8 @@ import type { FetchFeedFile } from "@/features/feed/feed"
 import { createFeedStore, type FeedStore } from "@/features/offline/storage"
 import { createPositionStore, type PositionStore } from "@/features/position/storage"
 import { createExpandedStore, type ExpandedStore } from "@/features/reddit/storage"
+import type { AskRefresh } from "@/features/refresh/askRefresh"
+import { createPasscodeStore, type PasscodeStore } from "@/features/refresh/storage"
 import { createSeenStore, type SeenStore } from "@/features/seen/storage"
 import type { ViewTrackerDeps } from "@/features/seen/viewTracker"
 import { createTopicStore, type TopicStore } from "@/features/topics/storage"
@@ -23,9 +25,12 @@ interface AppProps {
   scrolling?: Scrolling
   visitStore?: VisitStore
   expandedStore?: ExpandedStore
+  askRefresh?: AskRefresh
+  passcodeStore?: PasscodeStore
 }
 
 const defaultFetchFeedFile: FetchFeedFile = (path, init) => fetch(path, init)
+const defaultAskRefresh: AskRefresh = (path, init) => fetch(path, init)
 const defaultNow = () => new Date()
 const defaultIsOnline = () => navigator.onLine
 
@@ -36,6 +41,7 @@ const defaultTopicStore = createTopicStore(storage)
 const defaultPositionStore = createPositionStore(storage)
 const defaultVisitStore = createVisitStore(storage)
 const defaultExpandedStore = createExpandedStore(storage)
+const defaultPasscodeStore = createPasscodeStore(storage)
 
 const defaultScrolling: Scrolling = {
   scrollY: () => window.scrollY,
@@ -67,6 +73,8 @@ export default function App({
   scrolling = defaultScrolling,
   visitStore = defaultVisitStore,
   expandedStore = defaultExpandedStore,
+  askRefresh = defaultAskRefresh,
+  passcodeStore = defaultPasscodeStore,
 }: AppProps) {
   return (
     <main className="mx-auto min-h-dvh max-w-xl px-4 py-6">
@@ -83,6 +91,8 @@ export default function App({
         positionStore={positionStore}
         scrolling={scrolling}
         expandedStore={expandedStore}
+        askRefresh={askRefresh}
+        passcodeStore={passcodeStore}
       />
       <VisitStats visitStore={visitStore} now={now} />
     </main>
