@@ -9,7 +9,7 @@
 #       Add the feed relay to OUT_DIR/.vercel/output as the function api/relay (run prepare first).
 #
 #   vercel-publish.sh bundle-refresh OUT_DIR
-#       Add "Get new stories" in the same way, as the function api/refresh.
+#       Add pull down to refresh in the same way, as the function api/refresh.
 #
 #   vercel-publish.sh deploy OUT_DIR
 #       Publish OUT_DIR/.vercel/output to Vercel with one pinned release of the Vercel tool. The step's own

@@ -1,4 +1,4 @@
-// "Get new stories": asks for a refresh, then looks for the newer feed until it is published. The reader can
+// Pull down to get new stories: asks for a refresh, then looks for the newer feed until it is published. The reader can
 // keep reading meanwhile. Near the top of the page the new feed is shown at once; further down it waits for
 // a tap, so the story being read does not move.
 import { useEffect, useRef, useState } from "react"
@@ -7,6 +7,7 @@ import type { Feed } from "@/features/feed/feed"
 import { requestRefresh, type Answer, type AskRefresh } from "./askRefresh"
 import { PasscodeSetup } from "./PasscodeSetup"
 import type { PasscodeStore } from "./storage"
+import { PULL_ENOUGH_PX, usePullDown } from "./usePullDown"
 
 const LOOK_EVERY_MS = 15_000
 const GIVE_UP_AFTER_MS = 10 * 60_000
@@ -129,34 +130,62 @@ export function RefreshNow(props: RefreshNowProps) {
     passcodeStore.keep(passcode)
     setProgress({
       step: "idle",
-      note: "Passcode kept on this device. Finish the setup steps, then tap Get new stories.",
+      note: "Passcode kept on this device. Finish the setup steps, then pull down to refresh.",
     })
   }
 
   const busy = progress.step === "asking" || progress.step === "waiting"
+  function refresh() {
+    if (progress.step === "ready") showReady(progress.feed)
+    else void start(passcodeStore.kept())
+  }
+  const pulled = usePullDown({ enabled: !busy, scrollY: props.scrollY, onPull: refresh })
+
   const note =
-    progress.step === "waiting"
-      ? "Getting new stories. It takes about 3 minutes, and you can keep reading."
-      : progress.step === "idle"
-        ? progress.note
-        : null
+    progress.step === "asking"
+      ? "Asking for new stories…"
+      : progress.step === "waiting"
+        ? "Getting new stories. It takes about 3 minutes, and you can keep reading."
+        : progress.step === "idle"
+          ? progress.note
+          : null
 
   return (
-    <div className="mt-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={busy}
-          onClick={() => void start(passcodeStore.kept())}
+    <>
+      {pulled === 0 ? null : (
+        <div
+          data-pull-indicator
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-10 flex justify-center"
+          style={{ transform: `translateY(calc(${pulled}px - 100%))`, opacity: pulled / PULL_ENOUGH_PX }}
         >
-          {busy ? "Refreshing…" : "Get new stories"}
-        </Button>
-        <p role="status" className="text-muted-foreground min-w-0 flex-1 basis-48 text-sm empty:hidden">
-          {note}
-        </p>
-      </div>
+          <span className="bg-primary text-primary-foreground rounded-full px-4 py-2 text-sm font-medium shadow-lg">
+            {pulled >= PULL_ENOUGH_PX ? "↑ Let go to refresh" : "↓ Pull to refresh"}
+          </span>
+        </div>
+      )}
+      {/* Seen only when a keyboard reaches it, for readers who cannot pull: VoiceOver or a computer. */}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        aria-disabled={busy}
+        className="sr-only focus-visible:not-sr-only focus-visible:mt-3"
+        onClick={() => {
+          if (!busy) refresh()
+        }}
+      >
+        Get new stories
+      </Button>
+      <p role="status" className="text-muted-foreground mt-3 flex items-center gap-2 text-sm empty:hidden">
+        {busy ? (
+          <span
+            aria-hidden="true"
+            className="size-4 shrink-0 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
+          />
+        ) : null}
+        {note}
+      </p>
       {progress.step === "setup" ? (
         <PasscodeSetup
           serverReady={progress.serverReady}
@@ -176,6 +205,6 @@ export function RefreshNow(props: RefreshNowProps) {
           </Button>
         </div>
       ) : null}
-    </div>
+    </>
   )
 }

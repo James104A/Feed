@@ -1,8 +1,20 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
-// "Get new stories" in a real phone browser, against the built site (ADR-0004).
+/** Drags a real finger down the page by `distance` pixels and lets go. */
+async function pullDown(page: Page, distance = 200) {
+  const phone = await page.context().newCDPSession(page)
+  const finger = (y: number) => ({ touchPoints: [{ x: 180, y: 60 + y }] })
+  await phone.send("Input.dispatchTouchEvent", { type: "touchStart", ...finger(0) })
+  for (let y = 10; y <= distance; y += 10) {
+    await phone.send("Input.dispatchTouchEvent", { type: "touchMove", ...finger(y) })
+  }
+  await expect(page.getByText("Let go to refresh")).toBeVisible()
+  await phone.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+}
+
+// Pull down to refresh in a real phone browser, against the built site (ADR-0004).
 test("the passcode is entered once, then the refreshed feed appears without reopening Feed", async ({
   page,
 }) => {
@@ -18,13 +30,13 @@ test("the passcode is entered once, then the refreshed feed appears without reop
 
   await page.clock.install({ time: new Date("2026-11-24T19:04:00Z") })
   await page.goto("./")
-  await page.getByRole("button", { name: "Get new stories" }).click()
+  await expect(page.locator("li[data-item-id]").first()).toBeVisible()
+  await pullDown(page)
   await page.getByLabel("Passcode", { exact: true }).fill("01234-56789-abcde-fghjk-mnpqr")
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
   expect(overflow).toBe(false)
   await page.getByRole("button", { name: "Continue" }).click()
   await expect(page.getByText("Getting new stories.")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Refreshing…" })).toBeDisabled()
 
   const [first, ...rest] = feed.items
   if (first === undefined) throw new Error("the fixture has no items")
@@ -34,6 +46,6 @@ test("the passcode is entered once, then the refreshed feed appears without reop
   await expect(page.getByText("Just published")).toBeVisible()
   await expect(page.getByText("1 new story")).toBeVisible()
 
-  await page.getByRole("button", { name: "Get new stories" }).click()
-  await expect(page.getByRole("button", { name: "Refreshing…" })).toBeDisabled()
+  await pullDown(page)
+  await expect(page.getByText("Getting new stories.")).toBeVisible()
 })

@@ -1,4 +1,4 @@
-"""Refresh on demand: each publish to Vercel carries the function behind "Get new stories" (ADR-0013)."""
+"""Refresh on demand: each publish to Vercel carries the function behind pull down to refresh (ADR-0013)."""
 
 from __future__ import annotations
 

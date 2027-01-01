@@ -1,4 +1,4 @@
-// The server function behind "Get new stories", served at /api/refresh. It starts the refresh workflow on
+// The server function behind pull down to refresh, served at /api/refresh. It starts the refresh workflow on
 // GitHub for a reader who knows the passcode (ADR-0013). Its two stored values are handed in by
 // .github/vercel/refresh-handler.cjs and never appear in an answer.
 import { isPasscodeHash, passcodeMatches } from "./passcode"
