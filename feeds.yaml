@@ -74,11 +74,13 @@ topics:
       - { id: net-interest, url: "https://www.netinterest.co/feed" }
       - { id: fintech-business-weekly, url: "https://fintechbusinessweekly.substack.com/feed", relay: true }
       - { id: fabricated-knowledge, url: "https://www.fabricatedknowledge.com/feed" }
+      - { id: axios-dan-primack, url: "https://api.axios.com/feed/author/danprimack" } # his Axios stories; Pro Rata itself is email-only
 
   - id: dc
     label: DC
     sources:
       - { id: reddit-washingtondc, kind: reddit, subreddit: washingtondc, min_score: 100 }
+      - { id: axios-dc, url: "https://api.axios.com/feed/audience/washington-dc", max_items: 10 }
 
   - id: wot
     label: Wheel of Time
