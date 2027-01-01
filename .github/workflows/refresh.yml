@@ -195,6 +195,12 @@ jobs:
         env:
           VERCEL_DIR: ${{ runner.temp }}/vercel
         run: bash .github/scripts/vercel-publish.sh bundle-relay "$VERCEL_DIR"
+      # Pull down to refresh: the function reads its two values from Vercel's own settings, never from here.
+      - name: Add pull down to refresh for Vercel
+        id: bundle-refresh-vercel
+        env:
+          VERCEL_DIR: ${{ runner.temp }}/vercel
+        run: bash .github/scripts/vercel-publish.sh bundle-refresh "$VERCEL_DIR"
       - name: Publish to Vercel
         id: vercel-deploy
         timeout-minutes: 10

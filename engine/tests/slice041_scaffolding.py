@@ -109,10 +109,10 @@ def run_deploy(
     return _run_with_stand_in("deploy", out, env, calls_file)
 
 
-def run_bundle(out: Path, tmp_path: Path) -> PublishRun:
-    """Run `vercel-publish.sh bundle-relay OUT` with a stand-in `npx` that writes the bundle; no key."""
+def run_bundle(out: Path, tmp_path: Path, function: str = "relay") -> PublishRun:
+    """Run `vercel-publish.sh bundle-FUNCTION OUT` with a stand-in `npx` that writes the bundle; no key."""
     env, calls_file = _stand_in_env(tmp_path, "succeeds")
-    return _run_with_stand_in("bundle-relay", out, env, calls_file)
+    return _run_with_stand_in(f"bundle-{function}", out, env, calls_file)
 
 
 def _stand_in_env(tmp_path: Path, tool: str) -> tuple[dict[str, str], Path]:

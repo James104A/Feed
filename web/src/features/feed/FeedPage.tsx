@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Separator } from "@/components/ui/separator"
 import { openFeed } from "@/features/offline/openFeed"
@@ -6,6 +6,9 @@ import type { FeedStore } from "@/features/offline/storage"
 import { findRow, pickAnchor, restoreTarget, type Row } from "@/features/position/anchor"
 import type { PositionStore } from "@/features/position/storage"
 import type { ExpandedStore } from "@/features/reddit/storage"
+import type { AskRefresh } from "@/features/refresh/askRefresh"
+import { RefreshNow } from "@/features/refresh/RefreshNow"
+import type { PasscodeStore } from "@/features/refresh/storage"
 import { orderFeed, type OrderedFeed } from "@/features/seen/order"
 import type { SeenStore } from "@/features/seen/storage"
 import { createViewTracker, type ViewTrackerDeps } from "@/features/seen/viewTracker"
@@ -31,6 +34,8 @@ interface FeedPageProps {
   positionStore: PositionStore
   scrolling: Scrolling
   expandedStore: ExpandedStore
+  askRefresh: AskRefresh
+  passcodeStore: PasscodeStore
 }
 
 /** The page's scroll position, read and set through here so tests can supply their own (ADR-0006). */
@@ -72,6 +77,8 @@ export function FeedPage({
   positionStore,
   scrolling,
   expandedStore,
+  askRefresh,
+  passcodeStore,
 }: FeedPageProps) {
   const [state, setState] = useState<LoadState>({ phase: "loading" })
   // FR-05: the text posts expanded within the last 72 hours, read once when the page opens. A tap adds
@@ -83,16 +90,12 @@ export function FeedPage({
   const listElement = useRef<HTMLUListElement>(null)
   const positionRestored = useRef(false)
 
-  useEffect(() => {
-    let cancelled = false
-    let lastLoad = now().getTime()
-    let checking = false
-
-    // FR-03: each time a feed is shown the order is worked out once and kept, so a card that
-    // becomes seen while the reader scrolls does not move.
-    // FR-04, FR-05: the chosen topic is the remembered one (or, on a newer feed, the one chosen now)
-    // while it still has items, otherwise "All". Falling back stores nothing; only a tap writes.
-    function loaded(feed: Feed, saved: boolean, wanted: string | null): LoadState {
+  // FR-03: each time a feed is shown the order is worked out once and kept, so a card that
+  // becomes seen while the reader scrolls does not move.
+  // FR-04, FR-05: the chosen topic is the remembered one (or, on a newer feed, the one chosen now)
+  // while it still has items, otherwise "All". Falling back stores nothing; only a tap writes.
+  const loaded = useCallback(
+    (feed: Feed, saved: boolean, wanted: string | null): LoadState => {
       // The saved copy shown offline changes nothing on the phone (SLICE-003 R2), so it does not
       // begin a visit; it is shown in feed order, nothing sunk and nothing marked new.
       const snapshot = saved
@@ -107,7 +110,14 @@ export function FeedPage({
       const chosen = chooseTopic(wanted, topicChips(feed))
       chosenTopic.current = chosen
       return { phase: "loaded", feed, saved, ordered: orderFeed(feed.items, snapshot), chosen }
-    }
+    },
+    [seenStore, visitId, now, expandedStore],
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    let lastLoad = now().getTime()
+    let checking = false
 
     void openFeed({ fetchFeedFile, store, isOnline, now }).then((result) => {
       if (cancelled) return
@@ -144,7 +154,7 @@ export function FeedPage({
       cancelled = true
       document.removeEventListener("visibilitychange", onVisibilityChange)
     }
-  }, [fetchFeedFile, store, isOnline, now, seenStore, topicStore, expandedStore, visitId])
+  }, [fetchFeedFile, store, isOnline, now, topicStore, loaded])
 
   // FR-01: an unseen card that stays half on screen for a second is remembered as seen. The
   // tracker lives as long as the feed it watches and is disconnected when the page goes away.
@@ -234,10 +244,27 @@ export function FeedPage({
     </p>
   ) : null
 
+  const refreshNow = state.saved ? null : (
+    <RefreshNow
+      feed={feed}
+      ask={askRefresh}
+      passcodeStore={passcodeStore}
+      loadNewest={async () => {
+        const result = await openFeed({ fetchFeedFile, store, isOnline, now })
+        return result.kind === "fresh" ? result.feed : null
+      }}
+      onShow={(newest) => setState(loaded(newest, false, chosenTopic.current))}
+      scrollY={scrolling.scrollY}
+      scrollToTop={() => scrolling.scrollTo(0)}
+      now={now}
+    />
+  )
+
   if (feed.items.length === 0) {
     return (
       <>
         <StatusLine feed={feed} now={now} />
+        {refreshNow}
         {savedNote}
         <div className="text-muted-foreground mt-4">
           <p>Nothing new worth your time right now</p>
@@ -289,6 +316,7 @@ export function FeedPage({
   return (
     <>
       <StatusLine feed={feed} now={now} />
+      {refreshNow}
       {savedNote}
       <div className="mt-4">
         <TopicChips chips={chips} chosen={chosen} onChoose={choose} />
